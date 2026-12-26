@@ -1,0 +1,9 @@
+# Secrets / signing
+.env
+*.jks
+*.keystore
+
+# Dependencies / build output
+node_modules/
+android/app/build/
+__pycache__/
