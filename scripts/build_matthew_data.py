@@ -49,6 +49,7 @@ EXPECTED_DELITZSCH_VERSES = 1071
 EXPECTED_KRV_VERSES = 1068
 # Verses printed in Delitzsch but absent in 개역한글(1961) — source rows say "(없음)".
 EXPECTED_KO_OMITTED = [(17, 21), (18, 11), (23, 14)]
+KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 
 # Prohibited edition names are stored as code points so that this source file
 # itself never contains them as literal strings (repo-wide grep stays clean).
@@ -63,7 +64,6 @@ FORBIDDEN_CODEPOINTS = [
 FORBIDDEN_STRINGS = ["".join(chr(c) for c in cps) for cps in FORBIDDEN_CODEPOINTS]
 
 HEBREW_LETTER_RE = re.compile(r"[\u05D0-\u05EA]")
-NIQQUD_RE = re.compile(r"[\u0591-\u05C7]")
 
 
 def fail(msg: str) -> None:
@@ -77,6 +77,12 @@ def sha256_file(path: str) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def require_clean_text(text: str, source: str, ref: str) -> None:
+    """Reject leading/trailing whitespace or embedded newlines in a verse."""
+    if text != text.strip() or "\n" in text:
+        fail(f"unexpected whitespace in {source} {ref}")
 
 
 def load_krv(sqlite_path: str):
@@ -99,12 +105,11 @@ def load_krv(sqlite_path: str):
         con.close()
     if not book:
         fail("MAT not found in KRV sqlite")
-    out = {}
+    verses = {}
     for chapter, verse, text in rows:
-        if text != text.strip() or "\n" in text:
-            fail(f"unexpected whitespace in KRV {chapter}:{verse}")
-        out[(int(chapter), int(verse))] = text
-    return out, meta, book
+        require_clean_text(text, "KRV", f"{chapter}:{verse}")
+        verses[(int(chapter), int(verse))] = text
+    return verses, meta, book
 
 
 def load_delitzsch(osis_path: str):
@@ -120,7 +125,7 @@ def load_delitzsch(osis_path: str):
     matt = root.find('.//o:div[@osisID="Matt"]', OSIS_NS)
     if matt is None:
         fail('book div osisID="Matt" not found in OSIS XML')
-    out = {}
+    verses = {}
     for ch_el in matt.findall("o:chapter", OSIS_NS):
         ch_num = int(ch_el.attrib["osisID"].split(".")[1])
         for v_el in ch_el.findall("o:verse", OSIS_NS):
@@ -129,20 +134,14 @@ def load_delitzsch(osis_path: str):
                 fail(f"osisID chapter mismatch: {v_el.attrib['osisID']}")
             verse_num = int(parts[2])
             text = "".join(v_el.itertext())
-            if text != text.strip() or "\n" in text:
-                fail(f"unexpected whitespace in Delitzsch {ch_num}:{verse_num}")
+            require_clean_text(text, "Delitzsch", f"{ch_num}:{verse_num}")
             if not HEBREW_LETTER_RE.search(text):
                 fail(f"no Hebrew letters in Delitzsch {ch_num}:{verse_num}")
-            out[(ch_num, verse_num)] = text
-    return out, digest
+            verses[(ch_num, verse_num)] = text
+    return verses, digest
 
 
-def build(krv_path: str, hebd_path: str):
-    krv, krv_meta, krv_book = load_krv(krv_path)
-    heb, hebd_sha = load_delitzsch(hebd_path)
-
-    if krv_book[4] != EXPECTED_CHAPTERS:
-        fail(f"KRV chapter_count {krv_book[4]} != {EXPECTED_CHAPTERS}")
+def check_source_counts(krv: dict, heb: dict) -> None:
     if len(krv) != EXPECTED_KRV_VERSES:
         fail(f"KRV verse count {len(krv)} != {EXPECTED_KRV_VERSES}")
     if len(heb) != EXPECTED_DELITZSCH_VERSES:
@@ -162,10 +161,31 @@ def build(krv_path: str, hebd_path: str):
         if any(s in text for s in FORBIDDEN_STRINGS):
             fail(f"forbidden string in KRV {key}")
 
+
+def verses_by_chapter(verses: dict) -> dict:
+    grouped: dict[int, list[int]] = {}
+    for chapter, verse in verses:
+        grouped.setdefault(chapter, []).append(verse)
+    return {chapter: sorted(nums) for chapter, nums in grouped.items()}
+
+
+def build_verse(ch: int, v: int, ko: str | None, he: str) -> dict:
+    entry = {"v": v, "ko": ko, "he": he}
+    if ko is None:
+        entry["ko_omitted"] = True
+        entry["ko_note"] = KO_OMITTED_NOTE
+    else:
+        entry["ko_omitted"] = False
+    return entry
+
+
+def build_chapters(heb: dict, krv: dict) -> list[dict]:
+    heb_by_ch = verses_by_chapter(heb)
+    krv_by_ch = verses_by_chapter(krv)
     chapters = []
     for ch in range(1, EXPECTED_CHAPTERS + 1):
-        ch_heb = sorted(v for (c, v) in heb if c == ch)
-        ch_krv = sorted(v for (c, v) in krv if c == ch)
+        ch_heb = heb_by_ch.get(ch, [])
+        ch_krv = krv_by_ch.get(ch, [])
         if not ch_heb:
             fail(f"chapter {ch} missing in Delitzsch")
         if ch_heb != list(range(1, len(ch_heb) + 1)):
@@ -174,17 +194,7 @@ def build(krv_path: str, hebd_path: str):
         if ch_krv != expected_krv:
             fail(f"KRV chapter {ch} verse numbers differ from expected: {ch_krv}")
 
-        verses = []
-        for v in ch_heb:
-            ko = krv.get((ch, v))
-            entry = {"v": v, "ko": ko, "he": heb[(ch, v)]}
-            if ko is None:
-                entry["ko_omitted"] = True
-                entry["ko_note"] = "개역한글(1961)에 수록되지 않은 절입니다."
-            else:
-                entry["ko_omitted"] = False
-            verses.append(entry)
-
+        verses = [build_verse(ch, v, krv.get((ch, v)), heb[(ch, v)]) for v in ch_heb]
         chapters.append(
             {
                 "chapter": ch,
@@ -195,7 +205,81 @@ def build(krv_path: str, hebd_path: str):
                 "verses": verses,
             }
         )
+    return chapters
 
+
+def build_editions(krv_meta: dict, hebd_sha: str) -> dict:
+    return {
+        "ko": {
+            "id": "krv1961",
+            "name": "성경전서 개역한글판 (1961)",
+            "short": "개역한글(1961)",
+            "attribution": "대한성서공회 / 개역한글판(1961)",
+            "rights": "Public Domain — 저작재산권 소멸 (2011-12-31)",
+            "obligations": "성명표시권 · 동일성유지권(본문 임의 수정 금지)",
+            "source": krv_meta.get("source", ""),
+            "source_commit": krv_meta.get("source_commit", ""),
+            "source_sha256": krv_meta.get("source_sha256", ""),
+        },
+        "he": {
+            "id": "delitzsch",
+            "name": "Franz Delitzsch Hebrew New Testament (1877; revised by Gustaf Dalman, 1892)",
+            "short": "Delitzsch (1877/1892)",
+            "attribution": "Franz Delitzsch Hebrew New Testament (1877; rev. Gustaf Dalman, 1892) · Public Domain",
+            "rights": "Public Domain",
+            "is_translation": True,
+            "badge": "번역본",
+            "badge_note": "헬라어 원전을 히브리어로 옮긴 2차 번역본입니다. 원어 원전이 아닙니다.",
+            "source": "https://github.com/HebrewNewTestament/HebDelitzsch",
+            "source_commit": EXPECTED_HEBD_COMMIT,
+            "source_sha256": hebd_sha,
+            "niqqud": True,
+        },
+    }
+
+
+def build_counts(chapters: list[dict]) -> dict:
+    return {
+        "chapters": EXPECTED_CHAPTERS,
+        "verse_slots": sum(c["verse_count"] for c in chapters),
+        "ko_verses": sum(c["ko_count"] for c in chapters),
+        "he_verses": sum(c["he_count"] for c in chapters),
+        "ko_omitted": [{"chapter": c, "verse": v} for (c, v) in EXPECTED_KO_OMITTED],
+    }
+
+
+def build_index(data: dict) -> dict:
+    counts = data["counts"]
+    return {
+        "schema_version": 1,
+        "books": [
+            {
+                "code": BOOK_CODE,
+                "slug": "mat",
+                "name": BOOK_NAME,
+                "name_en": BOOK_NAME_EN,
+                "testament": "NT",
+                "chapters": EXPECTED_CHAPTERS,
+                "verse_slots": counts["verse_slots"],
+                "ko_verses": counts["ko_verses"],
+                "he_verses": counts["he_verses"],
+                "path": "data/books/mat.json",
+                "editions": {"ko": "krv1961", "he": "delitzsch"},
+                "he_is_translation": True,
+            }
+        ],
+    }
+
+
+def build(krv_path: str, hebd_path: str):
+    krv, krv_meta, krv_book = load_krv(krv_path)
+    heb, hebd_sha = load_delitzsch(hebd_path)
+
+    if krv_book[4] != EXPECTED_CHAPTERS:
+        fail(f"KRV chapter_count {krv_book[4]} != {EXPECTED_CHAPTERS}")
+    check_source_counts(krv, heb)
+
+    chapters = build_chapters(heb, krv)
     data = {
         "schema_version": 1,
         "book": {
@@ -206,65 +290,18 @@ def build(krv_path: str, hebd_path: str):
             "testament": "NT",
             "chapters": EXPECTED_CHAPTERS,
         },
-        "editions": {
-            "ko": {
-                "id": "krv1961",
-                "name": "성경전서 개역한글판 (1961)",
-                "short": "개역한글(1961)",
-                "attribution": "대한성서공회 / 개역한글판(1961)",
-                "rights": "Public Domain — 저작재산권 소멸 (2011-12-31)",
-                "obligations": "성명표시권 · 동일성유지권(본문 임의 수정 금지)",
-                "source": krv_meta.get("source", ""),
-                "source_commit": krv_meta.get("source_commit", ""),
-                "source_sha256": krv_meta.get("source_sha256", ""),
-            },
-            "he": {
-                "id": "delitzsch",
-                "name": "Franz Delitzsch Hebrew New Testament (1877; revised by Gustaf Dalman, 1892)",
-                "short": "Delitzsch (1877/1892)",
-                "attribution": "Franz Delitzsch Hebrew New Testament (1877; rev. Gustaf Dalman, 1892) · Public Domain",
-                "rights": "Public Domain",
-                "is_translation": True,
-                "badge": "번역본",
-                "badge_note": "헬라어 원전을 히브리어로 옮긴 2차 번역본입니다. 원어 원전이 아닙니다.",
-                "source": "https://github.com/HebrewNewTestament/HebDelitzsch",
-                "source_commit": EXPECTED_HEBD_COMMIT,
-                "source_sha256": hebd_sha,
-                "niqqud": True,
-            },
-        },
-        "counts": {
-            "chapters": EXPECTED_CHAPTERS,
-            "verse_slots": sum(c["verse_count"] for c in chapters),
-            "ko_verses": sum(c["ko_count"] for c in chapters),
-            "he_verses": sum(c["he_count"] for c in chapters),
-            "ko_omitted": [
-                {"chapter": c, "verse": v} for (c, v) in EXPECTED_KO_OMITTED
-            ],
-        },
+        "editions": build_editions(krv_meta, hebd_sha),
+        "counts": build_counts(chapters),
         "chapters": chapters,
     }
+    return data, build_index(data)
 
-    index = {
-        "schema_version": 1,
-        "books": [
-            {
-                "code": BOOK_CODE,
-                "slug": "mat",
-                "name": BOOK_NAME,
-                "name_en": BOOK_NAME_EN,
-                "testament": "NT",
-                "chapters": EXPECTED_CHAPTERS,
-                "verse_slots": data["counts"]["verse_slots"],
-                "ko_verses": data["counts"]["ko_verses"],
-                "he_verses": data["counts"]["he_verses"],
-                "path": "data/books/mat.json",
-                "editions": {"ko": "krv1961", "he": "delitzsch"},
-                "he_is_translation": True,
-            }
-        ],
-    }
-    return data, index
+
+def write_json(path: str, payload: dict) -> None:
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
 
 
 def main() -> None:
@@ -276,12 +313,8 @@ def main() -> None:
     args = ap.parse_args()
 
     data, index = build(args.krv, args.hebd)
-
-    for path, payload in ((args.out, data), (args.index, index)):
-        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-            f.write("\n")
+    write_json(args.out, data)
+    write_json(args.index, index)
 
     c = data["counts"]
     print(
