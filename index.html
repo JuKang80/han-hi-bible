@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ko" data-lang="both">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>마태복음 한·히 대조 성경 — 개역한글(1961) × Delitzsch(번역본)</title>
+<meta name="description" content="마태복음 1~28장을 성경전서 개역한글판(1961)과 히브리어 프란츠 델리츠 번역본(1877/1892)으로 절 단위 1:1 대조해 읽는 강단 OLED 블랙 웹뷰.">
+<meta property="og:title" content="마태복음 한·히 대조 성경 — 개역한글(1961) × Delitzsch(번역본)">
+<meta property="og:description" content="성경전서 개역한글판(1961)과 히브리어 Franz Delitzsch 번역본(1877/1892, Public Domain)을 절 단위로 대조하는 정적 웹뷰.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='1' y='1' width='62' height='62' rx='13' fill='none' stroke='%23E9B96C' stroke-width='2'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23E9B96C' font-family='serif'%3E%D7%90%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+Hebrew:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/oled.css">
+</head>
+<body>
+<a class="skip-link" href="#verseList">본문으로 건너뛰기</a>
+
+<div class="app" id="app">
+
+  <!-- 장 선택 · 책갈피 패널 (모바일: 드로어 / PC 1024px+: 항상 보이는 사이드바) -->
+  <aside class="side" id="side" aria-label="장 선택과 책갈피">
+    <div class="side-head">
+      <div>
+        <p class="side-kicker">한·히 대조 성경</p>
+        <h2 class="side-title" id="sideBookName">마태복음</h2>
+        <p class="side-sub">1~28장 · 개역한글(1961) × Delitzsch <span class="badge-translation badge-small">번역본</span></p>
+      </div>
+      <button type="button" class="icon-btn side-close" id="sideClose" aria-label="장 선택 패널 닫기">✕</button>
+    </div>
+
+    <section class="side-sec" aria-labelledby="chapGridTitle">
+      <h3 class="side-sec-title" id="chapGridTitle">장 선택</h3>
+      <div class="chapter-grid" id="chapterGrid" role="group" aria-label="마태복음 장 선택 (1~28장)"></div>
+    </section>
+
+    <section class="side-sec side-sec-bm" aria-labelledby="bmListTitle">
+      <h3 class="side-sec-title" id="bmListTitle"><span aria-hidden="true">★</span> 책갈피 <span class="bm-count" id="bmCount">0</span></h3>
+      <p class="bm-empty" id="bmListEmpty">책갈피한 절이 없습니다. 절 오른쪽 ☆를 눌러 저장하세요.</p>
+      <ul class="bm-list" id="bookmarkList"></ul>
+    </section>
+
+    <div class="side-foot">
+      <button type="button" class="tool side-info-btn" id="infoOpenSide">출처·라이선스 정보</button>
+    </div>
+  </aside>
+  <div class="side-backdrop" id="sideBackdrop" aria-hidden="true"></div>
+
+  <div class="main">
+    <!-- 상단 고정 컨트롤 바 -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <div class="bar-row bar-primary">
+          <button type="button" class="icon-btn" id="sideToggle" aria-label="장 선택과 책갈피 패널 열기" aria-controls="side" aria-expanded="false">☰</button>
+          <button type="button" class="book-btn" id="bookBtn" aria-label="장 선택 (현재 마태복음 1장)">
+            <span class="book-name">마태복음</span>
+            <span class="book-ch" id="bookChLabel">1장</span>
+            <span class="caret" aria-hidden="true">▾</span>
+          </button>
+          <span class="verse-count" id="verseCount" aria-live="off"></span>
+          <span class="badge-translation" id="badgeTranslation" title="히브리어 본문은 헬라어 원전을 히브리어로 옮긴 Franz Delitzsch 번역본(1877/1892, Public Domain)입니다. 원어 원전이 아닙니다.">번역본</span>
+          <span class="spacer" aria-hidden="true"></span>
+          <button type="button" class="ppt-open" id="pptOpen" aria-label="PPT 모드 열기 — 교회 TV·프로젝터 송출용 풀스크린 화면">📺 PPT 모드</button>
+        </div>
+        <div class="bar-row bar-tools" role="toolbar" aria-label="보기 설정">
+          <div class="seg" role="group" aria-label="표시 언어">
+            <button type="button" class="seg-btn lang-btn" data-lang="both" aria-pressed="true">한글+히브리어</button>
+            <button type="button" class="seg-btn lang-btn" data-lang="ko" aria-pressed="false">한글만</button>
+            <button type="button" class="seg-btn lang-btn" data-lang="he" aria-pressed="false">히브리어만</button>
+          </div>
+          <button type="button" class="tool" id="niqToggle" aria-pressed="true">니쿠드 ON</button>
+          <button type="button" class="tool" id="fontDown" aria-label="글자 작게">A−</button>
+          <button type="button" class="tool" id="fontUp" aria-label="글자 크게">A+</button>
+          <button type="button" class="tool" id="bmFilter" aria-pressed="false"><span aria-hidden="true">★</span> <span id="bmFilterLabel">책갈피만</span></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <!-- 로딩 상태 -->
+      <div class="state-box" id="loadingBox" role="status" aria-live="polite">
+        <p class="state-msg">마태복음 본문을 불러오는 중…</p>
+      </div>
+
+      <!-- 로딩 실패 상태 -->
+      <div class="state-box" id="errorBox" hidden>
+        <p class="state-msg" id="errorMsg">본문 데이터를 불러오지 못했습니다.</p>
+        <button type="button" class="tool" id="retryBtn">다시 시도</button>
+      </div>
+
+      <!-- 리더 본문 -->
+      <div id="reader" hidden>
+        <div class="chapter-head">
+          <div class="chapter-head-text">
+            <h1 class="chapter-title" id="chapterTitle" tabindex="-1">마태복음 1장</h1>
+            <p class="chapter-meta" id="chapterMeta"></p>
+          </div>
+          <nav class="chapter-nav" aria-label="장 이동">
+            <button type="button" class="nav-btn" id="prevChapter" aria-label="이전 장">← <span id="prevChapLabel">이전</span></button>
+            <button type="button" class="nav-btn" id="nextChapter" aria-label="다음 장"><span id="nextChapLabel">다음</span> →</button>
+          </nav>
+        </div>
+
+        <div class="colheads" id="colheads" aria-hidden="true">
+          <span class="ch-num">절</span>
+          <span class="ch-ko">개역한글 (1961) · 대한성서공회</span>
+          <span class="ch-he">히브리어 <span class="badge-translation badge-small">번역본</span> Delitzsch 1877/1892</span>
+          <span></span>
+        </div>
+
+        <div class="verse-list" id="verseList" aria-label="마태복음 본문"></div>
+
+        <p class="filter-empty" id="filterEmpty" hidden><span id="filterEmptyText">이 장에는 책갈피한 절이 없습니다.</span> <button type="button" class="inline-link" id="filterClear">전체 절 보기</button></p>
+
+        <nav class="chapter-foot" aria-label="장 이동">
+          <button type="button" class="nav-btn nav-btn-wide" id="prevChapterFoot" aria-label="이전 장">← <span id="prevChapLabelFoot">이전 장</span></button>
+          <button type="button" class="nav-btn nav-btn-wide" id="nextChapterFoot" aria-label="다음 장"><span id="nextChapLabelFoot">다음 장</span> →</button>
+        </nav>
+      </div>
+
+      <footer class="site-foot" id="siteFoot">
+        <p class="foot-line"><strong>한글</strong> 성경전서 개역한글판(1961) · 대한성서공회 / 개역한글판(1961) — 저작재산권 소멸(2011-12-31), 성명표시권·동일성유지권 준수</p>
+        <p class="foot-line"><strong>히브리어</strong> <span class="badge-translation badge-small">번역본</span> Franz Delitzsch Hebrew New Testament (1877; revised by Gustaf Dalman, 1892) · Public Domain — 헬라어 원전을 옮긴 번역본이며 원어 원전이 아닙니다</p>
+        <p class="foot-line foot-note">코드 라이선스 MIT(코드 전용 · 성경 본문 제외) · 본문 데이터는 각 판본 라이선스를 따릅니다. <button type="button" class="inline-link" id="infoOpen">출처·라이선스 정보</button></p>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- 출처·라이선스 정보 모달 -->
+<div class="modal-back" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle" hidden>
+  <div class="modal-card" role="document">
+    <div class="modal-head">
+      <h2 class="modal-title" id="infoTitle">출처·라이선스 정보</h2>
+      <button type="button" class="icon-btn" id="infoClose" aria-label="정보 창 닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <section class="info-sec">
+        <h3>한글 본문 — 성경전서 개역한글판 (1961)</h3>
+        <p>대한성서공회 / 개역한글판(1961). 저작재산권은 2011-12-31에 소멸했습니다(Public Domain). 성명표시권(대한성서공회 표기)과 동일성유지권을 지키기 위해 저본의 단어·띄어쓰기·절 구분을 수정하거나 현대어로 다듬지 않고 그대로 실었습니다.</p>
+      </section>
+      <section class="info-sec">
+        <h3>히브리어 본문 — <span class="badge-translation badge-small">번역본</span></h3>
+        <p><strong>Franz Delitzsch Hebrew New Testament (1877; revised by Gustaf Dalman, 1892)</strong> · Public Domain · <a href="https://github.com/HebrewNewTestament/HebDelitzsch" target="_blank" rel="noopener noreferrer">HebrewNewTestament/HebDelitzsch</a></p>
+        <p>이 히브리어 본문은 헬라어 신약 원전을 히브리어로 옮긴 <strong>2차 번역본</strong>이지 원어 원전이 아닙니다. 그래서 화면 머리글과 본문 열에 항상 <strong>“번역본”</strong> 배지를 표시합니다. 모음 기호(니쿠드)는 저본에 있는 그대로 보존하며, 상단 버튼으로 표시만 끌 수 있습니다.</p>
+      </section>
+      <section class="info-sec">
+        <h3>절 정렬과 빠진 절</h3>
+        <p>마태복음 1~28장은 절 번호를 그대로 맞춰 1:1로 대조합니다. 개역한글(1961)에는 수록되지 않은 <strong>마태복음 17:21, 18:11, 23:14</strong> 세 절이 Delitzsch에는 있어, 해당 자리에 히브리어만 표시하고 한글 칸에는 “개역한글(1961)에 수록되지 않은 절입니다.”라는 안내를 둡니다. 어느 쪽 본문도 임의로 더하거나 지우지 않았습니다.</p>
+        <p>수록 절 수: 전체 <strong>1,071</strong>절 자리 — 한글 개역한글(1961) <strong>1,068</strong>절 · 히브리어 Delitzsch <strong>1,071</strong>절.</p>
+      </section>
+      <section class="info-sec">
+        <h3>라이선스 구분</h3>
+        <p>이 저장소의 코드(HTML·CSS·JS·빌드 스크립트)는 MIT 라이선스(코드 전용)입니다. 성경 본문 데이터에는 MIT가 적용되지 않으며 각 판본의 라이선스와 표기 의무를 따릅니다. 저작권이 보호되는 현대 번역본과 비평본은 탑재하지 않았습니다.</p>
+      </section>
+      <section class="info-sec">
+        <h3>조작 방법</h3>
+        <p>PC: 키보드 <strong>← / →</strong>로 이전·다음 장을 이동합니다. 절 오른쪽 <strong>☆</strong>를 누르면 이 기기에 책갈피가 저장됩니다. <strong>PPT 모드</strong>에서는 <strong>← / → / Space</strong>로 이동, <strong>B</strong>로 암전, <strong>1~4</strong>로 한 화면 절 수 조절, <strong>Esc</strong>로 나갑니다.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- PPT 모드 · 교회 TV/프로젝터 송출용 풀스크린 오버레이 -->
+<div class="ppt-overlay" id="pptOverlay" aria-hidden="true" tabindex="-1" role="region" aria-label="PPT 모드">
+  <div class="ppt-stage" id="pptStage">
+    <div class="ppt-holder" id="pptHolder">
+      <div class="ppt-slide" id="pptSlide" data-lang="both"></div>
+    </div>
+  </div>
+  <div class="ppt-corner ppt-ref" id="pptRef"></div>
+  <div class="ppt-corner ppt-page" id="pptPage"></div>
+  <div class="ppt-corner ppt-tr" id="pptTr">히브리어 <span class="badge-translation badge-small">번역본</span> Delitzsch 1877/1892</div>
+  <button type="button" class="ppt-zone ppt-zone-prev" id="pptZonePrev" aria-label="이전 페이지"><span class="ppt-zone-ico" aria-hidden="true">‹</span></button>
+  <button type="button" class="ppt-zone ppt-zone-next" id="pptZoneNext" aria-label="다음 페이지"><span class="ppt-zone-ico" aria-hidden="true">›</span></button>
+  <div class="ppt-blackout" id="pptBlackout" aria-hidden="true"></div>
+  <div class="ppt-ctrl" id="pptCtrl" role="toolbar" aria-label="PPT 모드 컨트롤">
+    <button type="button" class="ppt-btn nav" data-ppt="prev">← 이전</button>
+    <button type="button" class="ppt-btn nav" data-ppt="next">다음 →</button>
+    <button type="button" class="ppt-btn nav" data-ppt="prevChapter" aria-label="이전 장">이전 장</button>
+    <button type="button" class="ppt-btn nav" data-ppt="nextChapter" aria-label="다음 장">다음 장</button>
+    <span class="ppt-seg" role="group" aria-label="한 화면 절 수">
+      <button type="button" class="ppt-btn" data-ppt="per" data-val="1" aria-pressed="false">1절</button>
+      <button type="button" class="ppt-btn" data-ppt="per" data-val="2" aria-pressed="false">2절</button>
+      <button type="button" class="ppt-btn" data-ppt="per" data-val="3" aria-pressed="false">3절</button>
+      <button type="button" class="ppt-btn" data-ppt="per" data-val="4" aria-pressed="false">4절</button>
+    </span>
+    <span class="ppt-seg" role="group" aria-label="표시 언어">
+      <button type="button" class="ppt-btn" data-ppt="lang" data-val="both" aria-pressed="false">한+히</button>
+      <button type="button" class="ppt-btn" data-ppt="lang" data-val="ko" aria-pressed="false">한</button>
+      <button type="button" class="ppt-btn" data-ppt="lang" data-val="he" aria-pressed="false">히</button>
+    </span>
+    <button type="button" class="ppt-btn" data-ppt="niq" id="pptNiq" aria-pressed="false">니쿠드</button>
+    <button type="button" class="ppt-btn" data-ppt="blackout" id="pptDark" aria-pressed="false">암전(B)</button>
+    <button type="button" class="ppt-btn exit" data-ppt="exit">나가기(Esc)</button>
+  </div>
+  <div class="ppt-toast" id="pptToast" role="status" aria-live="polite"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr-only" id="srStatus" role="status" aria-live="polite"></div>
+
+<script src="js/app.js" defer></script>
+<script src="js/ppt.js" defer></script>
+</body>
+</html>
