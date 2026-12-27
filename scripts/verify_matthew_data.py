@@ -68,8 +68,9 @@ def main() -> None:
 
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
-    check("index has 1 book (mat)", len(index.get("books", [])) == 1)
-    entry = index["books"][0]
+    mat_entries = [b for b in index.get("books", []) if b.get("code") == "MAT" or b.get("slug") == "mat"]
+    check("index has exactly one MAT entry", len(mat_entries) == 1, str(len(mat_entries)))
+    entry = mat_entries[0] if mat_entries else {}
     check("index entry path", entry.get("path") == "data/books/mat.json")
     check("index he_is_translation = true", entry.get("he_is_translation") is True)
     check("index chapters == 28", entry.get("chapters") == 28)

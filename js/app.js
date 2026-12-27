@@ -1,4 +1,4 @@
-/* 한·히 대조 성경 — 마태복음 웹뷰 리더 (app.js)
+/* 한·히 대조 성경 — 웹뷰 리더 (app.js)
    core.js(window.HHBCore) 다음에, ppt.js보다 먼저 불러옵니다.
    구조: 1) 상수·상태  2) 저장소  3) 책갈피  4) DOM 참조  5) 알림·설정 반영
         6) 렌더링 7) 장 이동·설정 변경  8) 사이드 패널·정보 모달
@@ -12,7 +12,8 @@
   /* ── 1. 상수 · 상태 ── */
   var STORE_SETTINGS = 'hhb.settings.v1';
   var STORE_BOOKMARKS = 'hhb.bookmarks.v1';
-  var STORE_POSITION = 'hhb.position.v1';
+  var STORE_POSITION = 'hhb.position.v2';
+  var STORE_POSITION_LEGACY = 'hhb.position.v1';
   var FONT_MIN = -4;
   var FONT_MAX = 8;
   var REF_RE = /^\d+:\d+$/;
@@ -21,6 +22,7 @@
   var state = {
     index: null,
     book: null,
+    books: {},
     verseMap: {},
     chapter: 1,
     loadedStart: 1,
@@ -67,7 +69,7 @@
     storage.writeJSON(STORE_SETTINGS, { lang: state.lang, niqqud: state.niqqud, fontStep: state.fontStep });
   }
 
-  /* ── 2-b. 읽던 위치 저장 (새로고침 복원: 장·절·PPT 모드·PPT 글자 크기) ── */
+  /* ── 2-b. 읽던 위치 저장 (책별: 장·절·PPT 모드·PPT 글자 크기) ── */
   var position = {
     ch: 1,
     v: 1,
@@ -76,6 +78,7 @@
     pptV: 1,
     pptFontStep: 0
   };
+  var positionStore = { book: null, books: {} };
   var posTimer = null;
 
   function clampChapter(n) {
@@ -83,27 +86,63 @@
     n = Math.round(Number(n) || 1);
     return Math.max(1, Math.min(total, n));
   }
-  function loadPosition() {
-    var o = storage.readJSON(STORE_POSITION, null);
+  function normalizePos(o) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
-    position.ch = clampChapter(o.ch);
-    position.v = Math.max(1, Math.round(Number(o.v) || 1));
-    position.pptOn = o.pptOn === true;
-    position.pptCh = clampChapter(o.pptCh);
-    position.pptV = Math.max(1, Math.round(Number(o.pptV) || 1));
-    position.pptFontStep = (typeof o.pptFontStep === 'number' && isFinite(o.pptFontStep)) ? Math.round(o.pptFontStep) : 0;
-    return position;
+    return {
+      ch: Math.max(1, Math.round(Number(o.ch) || 1)),
+      v: Math.max(1, Math.round(Number(o.v) || 1)),
+      pptOn: o.pptOn === true,
+      pptCh: Math.max(1, Math.round(Number(o.pptCh) || 1)),
+      pptV: Math.max(1, Math.round(Number(o.pptV) || 1)),
+      pptFontStep: (typeof o.pptFontStep === 'number' && isFinite(o.pptFontStep)) ? Math.round(o.pptFontStep) : 0
+    };
+  }
+  function loadPositionStore() {
+    var o = storage.readJSON(STORE_POSITION, null);
+    if (o && typeof o === 'object' && !Array.isArray(o) && o.books && typeof o.books === 'object') {
+      Object.keys(o.books).forEach(function (slug) {
+        var p = normalizePos(o.books[slug]);
+        if (p) positionStore.books[slug] = p;
+      });
+      if (typeof o.book === 'string') positionStore.book = o.book;
+      return;
+    }
+    var legacy = normalizePos(storage.readJSON(STORE_POSITION_LEGACY, null));
+    if (legacy) positionStore.books.mat = legacy;
+    positionStore.book = 'mat';
+  }
+  function savePositionStore() {
+    storage.writeJSON(STORE_POSITION, { book: positionStore.book, books: positionStore.books });
+  }
+  /* 저장된 책 위치를 현재 position에 반영하고, 저장값이 없으면 맨 처음으로 둔다 */
+  function applyStoredPosition(slug) {
+    var saved = positionStore.books[slug] ? normalizePos(positionStore.books[slug]) : null;
+    if (!saved) {
+      position.ch = 1; position.v = 1; position.pptOn = false;
+      position.pptCh = 1; position.pptV = 1; position.pptFontStep = 0;
+      return null;
+    }
+    position.ch = clampChapter(saved.ch);
+    position.v = saved.v;
+    position.pptOn = saved.pptOn;
+    position.pptCh = clampChapter(saved.pptCh);
+    position.pptV = saved.pptV;
+    position.pptFontStep = saved.pptFontStep;
+    return saved;
   }
   function persistPosition() {
     if (!state.book) return;
-    storage.writeJSON(STORE_POSITION, {
+    var slug = currentSlug();
+    positionStore.books[slug] = {
       ch: position.ch,
       v: position.v,
       pptOn: !!position.pptOn,
       pptCh: position.pptCh,
       pptV: position.pptV,
       pptFontStep: position.pptFontStep
-    });
+    };
+    positionStore.book = slug;
+    savePositionStore();
   }
 
   function loadBookmarks() {
@@ -135,6 +174,9 @@
   function currentSlug() {
     return (state.book && state.book.book && state.book.book.slug) ? state.book.book.slug : 'mat';
   }
+  function bookName() {
+    return (state.book && state.book.book && state.book.book.name) ? state.book.book.name : '마태복음';
+  }
   function bookmarkList() {
     var s = currentSlug();
     if (!Array.isArray(state.bookmarks[s])) state.bookmarks[s] = [];
@@ -165,18 +207,20 @@
   var $ = C.byId;
   var els = {
     side: $('side'), sideBackdrop: $('sideBackdrop'), sideToggle: $('sideToggle'), sideClose: $('sideClose'),
+    sideBookName: $('sideBookName'), sideSubRange: $('sideSubRange'), bookSwitch: $('bookSwitch'),
     chapterGrid: $('chapterGrid'), bookmarkList: $('bookmarkList'), bmListEmpty: $('bmListEmpty'), bmCount: $('bmCount'),
     infoOpenSide: $('infoOpenSide'),
-    topbar: $('topbar'), bookBtn: $('bookBtn'), bookChLabel: $('bookChLabel'), verseCount: $('verseCount'),
+    topbar: $('topbar'), bookBtn: $('bookBtn'), bookNameTop: $('bookNameTop'), bookChLabel: $('bookChLabel'), verseCount: $('verseCount'),
     badgeTranslation: $('badgeTranslation'), pptOpen: $('pptOpen'),
     niqToggle: $('niqToggle'), fontDown: $('fontDown'), fontUp: $('fontUp'), fontLevel: $('fontLevel'), bmFilter: $('bmFilter'), bmFilterLabel: $('bmFilterLabel'),
-    loadingBox: $('loadingBox'), errorBox: $('errorBox'), errorMsg: $('errorMsg'), retryBtn: $('retryBtn'),
+    loadingBox: $('loadingBox'), loadingMsg: $('loadingMsg'), errorBox: $('errorBox'), errorMsg: $('errorMsg'), retryBtn: $('retryBtn'),
     reader: $('reader'), chapterTitle: $('chapterTitle'), chapterMeta: $('chapterMeta'),
     prevChapter: $('prevChapter'), nextChapter: $('nextChapter'),
     prevChapLabel: $('prevChapLabel'), nextChapLabel: $('nextChapLabel'),
     scrollSentinel: $('scrollSentinel'), bookEndNote: $('bookEndNote'),
     colheads: $('colheads'), verseList: $('verseList'), filterEmpty: $('filterEmpty'), filterEmptyText: $('filterEmptyText'), filterClear: $('filterClear'),
     infoOpen: $('infoOpen'), infoModal: $('infoModal'), infoClose: $('infoClose'),
+    infoCountSlot: $('infoCountSlot'), infoCountKo: $('infoCountKo'), infoCountHe: $('infoCountHe'),
     toast: $('toast'), srStatus: $('srStatus')
   };
 
@@ -210,7 +254,7 @@
     }
     setPressed(els.bmFilter, state.filter);
     els.verseList.classList.toggle('filter-only', state.filter);
-    els.bookBtn.setAttribute('aria-label', '장 선택 (현재 ' + (state.book ? state.book.book.name : '마태복음') + ' ' + state.chapter + '장)');
+    els.bookBtn.setAttribute('aria-label', '장 선택 (현재 ' + bookName() + ' ' + state.chapter + '장)');
   }
 
   /* 상단 높이 측정 (sticky 보정) */
@@ -238,7 +282,7 @@
       id: 'v-' + chNum + '-' + vr.v,
       'data-ch': String(chNum),
       'data-v': String(vr.v),
-      'aria-label': '마태복음 ' + chNum + '장 ' + vr.v + '절'
+      'aria-label': bookName() + ' ' + chNum + '장 ' + vr.v + '절'
     });
     art.appendChild(C.el('span', { className: 'vnum', 'aria-hidden': 'true', text: String(vr.v) }));
     art.appendChild(lines.ko);
@@ -295,6 +339,7 @@
 
   function updateEndNote() {
     if (!state.book || !els.bookEndNote) return;
+    els.bookEndNote.textContent = bookName() + ' 마지막 장(' + state.book.book.chapters + '장)입니다.';
     els.bookEndNote.hidden = state.filter || state.loadedEnd < state.book.book.chapters;
   }
 
@@ -400,7 +445,7 @@
           type: 'button',
           className: 'bm-jump',
           'data-bm-jump': ref,
-          'aria-label': '마태복음 ' + refText + '로 이동'
+          'aria-label': bookName() + ' ' + refText + '로 이동'
         }, [
           C.el('span', { className: 'bm-jump-ref', text: refText }),
           C.el('span', { className: 'bm-jump-text', text: preview })
@@ -585,8 +630,8 @@
         position.v = v;
         persistPosition();
       }
-      showToast('마태복음 ' + ch + '장 ' + v + '절');
-      announce('마태복음 ' + ch + '장 ' + v + '절로 이동');
+      showToast(bookName() + ' ' + ch + '장 ' + v + '절');
+      announce(bookName() + ' ' + ch + '장 ' + v + '절로 이동');
     });
   }
 
@@ -814,6 +859,125 @@
     persistPosition();
   }
 
+  function findEntryBySlug(slug) {
+    if (!state.index || !Array.isArray(state.index.books)) return null;
+    for (var i = 0; i < state.index.books.length; i++) {
+      if (state.index.books[i].slug === slug) return state.index.books[i];
+    }
+    return null;
+  }
+
+  function fetchBook(entry) {
+    if (!entry || typeof entry.path !== 'string') return Promise.reject(new Error('index.json 책 경로가 없습니다'));
+    var slug = entry.slug || entry.code || entry.path;
+    if (state.books[slug]) return Promise.resolve(state.books[slug]);
+    return fetchJSON('./' + entry.path, entry.path).then(function (book) {
+      validateBook(book);
+      state.books[slug] = book;
+      return book;
+    });
+  }
+
+  /* 책 이름·수록 장 범위·수록 절 수를 화면 곳곳에 반영 */
+  function applyBookChrome() {
+    if (!state.book) return;
+    var meta = state.book.book;
+    var total = meta.chapters;
+    var name = meta.name;
+    document.title = name + ' 한·히 대조 성경 — 개역한글(1961) × Delitzsch(번역본)';
+    if (els.bookNameTop) els.bookNameTop.textContent = name;
+    if (els.sideBookName) els.sideBookName.textContent = name;
+    if (els.sideSubRange) els.sideSubRange.textContent = (total === 1 ? '1장' : '1~' + total + '장');
+    if (els.chapterGrid) els.chapterGrid.setAttribute('aria-label', name + ' 장 선택 (1~' + total + '장)');
+    if (els.verseList) els.verseList.setAttribute('aria-label', name + ' 본문');
+    if (els.loadingMsg) els.loadingMsg.textContent = name + ' 본문을 불러오는 중…';
+    if (els.bookEndNote) els.bookEndNote.textContent = name + ' 마지막 장(' + total + '장)입니다.';
+    var c = state.book.counts || {};
+    if (els.infoCountSlot && c.verse_slots != null) els.infoCountSlot.textContent = Number(c.verse_slots).toLocaleString('ko-KR');
+    if (els.infoCountKo && c.ko_verses != null) els.infoCountKo.textContent = Number(c.ko_verses).toLocaleString('ko-KR');
+    if (els.infoCountHe && c.he_verses != null) els.infoCountHe.textContent = Number(c.he_verses).toLocaleString('ko-KR');
+  }
+
+  function buildBookSwitch() {
+    if (!els.bookSwitch || !state.index) return;
+    var frag = document.createDocumentFragment();
+    state.index.books.forEach(function (entry) {
+      frag.appendChild(C.el('button', {
+        type: 'button',
+        className: 'book-switch-btn',
+        'data-book-slug': entry.slug,
+        'aria-pressed': 'false',
+        'aria-label': entry.name + ' (' + entry.chapters + '장 수록)'
+      }, [
+        C.el('span', { text: entry.name }),
+        C.el('span', { className: 'book-switch-meta', text: entry.chapters + '장' })
+      ]));
+    });
+    els.bookSwitch.textContent = '';
+    els.bookSwitch.appendChild(frag);
+  }
+
+  function syncBookSwitch() {
+    if (!els.bookSwitch) return;
+    var btns = els.bookSwitch.querySelectorAll('button[data-book-slug]');
+    var slug = currentSlug();
+    for (var i = 0; i < btns.length; i++) {
+      setPressed(btns[i], btns[i].getAttribute('data-book-slug') === slug);
+    }
+  }
+
+  /* 불러온 책을 화면에 적용한다. initial=true이면 새로고침 복원(PPT 포함)까지 한다. */
+  function activateBook(book, opts) {
+    opts = opts || {};
+    state.book = book;
+    state.verseMap = indexVerseMap(book);
+    applyBookChrome();
+    buildChapterGrid();
+    syncBookSwitch();
+    var saved = applyStoredPosition(book.book.slug);
+    state.chapter = saved ? Math.max(1, Math.min(book.book.chapters, saved.ch)) : 1;
+    applySettings();
+    els.loadingBox.hidden = true;
+    els.reader.hidden = false;
+    renderChapter({ announce: false });
+    updateStickyHeights();
+    updateSideInert();
+    if (opts.initial && saved) {
+      applyRestoredPosition(saved);
+    } else if (saved && !opts.initial) {
+      /* 다른 책으로 옮길 때는 저장된 장·절로만 이동한다(PPT 모드는 자동으로 열지 않음) */
+      position.pptOn = false;
+      window.requestAnimationFrame(function () {
+        scrollToVerseInstant(saved.ch, saved.v);
+        updateReaderAnchor();
+        persistPosition();
+      });
+    } else {
+      scrollToTop();
+    }
+  }
+
+  var bookSwitching = false;
+  function switchBook(slug) {
+    if (bookSwitching || !state.index) return;
+    if (currentSlug() === slug && state.book) { closeSide(); return; }
+    var entry = findEntryBySlug(slug);
+    if (!entry) return;
+    if (!position.pptOn) { updateReaderAnchor(); persistPosition(); }
+    bookSwitching = true;
+    fetchBook(entry).then(function (book) {
+      bookSwitching = false;
+      activateBook(book, { initial: false });
+      persistPosition();
+      closeSide();
+      showToast(book.book.name);
+      announce(book.book.name + '으로 이동');
+    }).catch(function () {
+      bookSwitching = false;
+      showToast('책을 불러오지 못했습니다');
+    });
+  }
+
   function loadData() {
     els.loadingBox.hidden = false;
     els.errorBox.hidden = true;
@@ -823,24 +987,12 @@
       .then(function (index) {
         if (!index || !Array.isArray(index.books) || !index.books.length) throw new Error('index.json에 책 목록이 없습니다');
         state.index = index;
-        var entry = index.books[0];
-        if (!entry || typeof entry.path !== 'string') throw new Error('index.json 책 경로가 없습니다');
-        return fetchJSON('./' + entry.path, entry.path);
+        buildBookSwitch();
+        var entry = findEntryBySlug(positionStore.book) || index.books[0];
+        return fetchBook(entry);
       })
       .then(function (book) {
-        validateBook(book);
-        state.book = book;
-        state.verseMap = indexVerseMap(book);
-        buildChapterGrid();
-        applySettings();
-        els.loadingBox.hidden = true;
-        els.reader.hidden = false;
-        var saved = loadPosition();
-        if (saved) state.chapter = Math.max(1, Math.min(book.book.chapters, saved.ch));
-        renderChapter({ announce: false });
-        updateStickyHeights();
-        updateSideInert();
-        if (saved) applyRestoredPosition(saved);
+        activateBook(book, { initial: true });
       })
       .catch(function (err) {
         showError(err);
@@ -894,6 +1046,15 @@
         }
       }, { rootMargin: '650px 0px' });
       io.observe(els.scrollSentinel);
+    }
+
+    // 책 선택 (마태복음 · 마가복음 …)
+    if (els.bookSwitch) {
+      els.bookSwitch.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('button[data-book-slug]') : null;
+        if (!b) return;
+        switchBook(b.getAttribute('data-book-slug'));
+      });
     }
 
     // 장 그리드
@@ -1059,6 +1220,7 @@
 
   loadSettings();
   loadBookmarks();
+  loadPositionStore();
   applySettings();
   bind();
   updateSideInert();
