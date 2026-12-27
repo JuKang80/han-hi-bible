@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+Hebrew:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/oled.css?v=20261227d">
+<link rel="stylesheet" href="css/oled.css?v=20261227e">
 </head>
 <body>
 <a class="skip-link" href="#verseList">본문으로 건너뛰기</a>
@@ -159,35 +159,29 @@
       </section>
       <section class="info-sec">
         <h3>조작 방법</h3>
-        <p>PC: 키보드 <strong>← / →</strong>로 이전·다음 장을 이동합니다. 절 오른쪽 <strong>☆</strong>를 누르면 이 기기에 책갈피가 저장됩니다. <strong>PPT 모드</strong>에서는 <strong>← / → / Space</strong>로 이동, <strong>B</strong>로 암전, <strong>1~4</strong>로 한 화면 절 수 조절, <strong>Esc</strong>로 나갑니다.</p>
+        <p>PC: 키보드 <strong>← / →</strong>로 이전·다음 장을 이동합니다. 절 오른쪽 <strong>☆</strong>를 누르면 이 기기에 책갈피가 저장됩니다. <strong>PPT 모드</strong>에서는 위아래로 자연스럽게 <strong>연속 스크롤</strong>하며 읽고, <strong>B</strong>로 암전, <strong>+ / −</strong>로 글자 크기 조절, <strong>Esc</strong>로 나갑니다.</p>
       </section>
     </div>
   </div>
 </div>
 
-<!-- PPT 모드 · 교회 TV/프로젝터 송출용 풀스크린 오버레이 -->
+<!-- PPT 모드 · 교회 TV/프로젝터 송출용 풀스크린 연속 스크롤 오버레이 -->
 <div class="ppt-overlay" id="pptOverlay" aria-hidden="true" tabindex="-1" role="region" aria-label="PPT 모드">
   <div class="ppt-stage" id="pptStage">
     <div class="ppt-holder" id="pptHolder">
       <div class="ppt-slide" id="pptSlide" data-lang="both"></div>
+      <div class="ppt-sentinel" id="pptSentinel" aria-hidden="true"></div>
     </div>
   </div>
   <div class="ppt-corner ppt-ref" id="pptRef"></div>
-  <div class="ppt-corner ppt-page" id="pptPage"></div>
   <div class="ppt-corner ppt-tr" id="pptTr">히브리어 <span class="badge-translation badge-small">번역본</span> Delitzsch 1877/1892</div>
-  <button type="button" class="ppt-zone ppt-zone-prev" id="pptZonePrev" aria-label="이전 페이지"><span class="ppt-zone-ico" aria-hidden="true">‹</span></button>
-  <button type="button" class="ppt-zone ppt-zone-next" id="pptZoneNext" aria-label="다음 페이지"><span class="ppt-zone-ico" aria-hidden="true">›</span></button>
   <div class="ppt-blackout" id="pptBlackout" aria-hidden="true"></div>
   <div class="ppt-ctrl" id="pptCtrl" role="toolbar" aria-label="PPT 모드 컨트롤">
-    <button type="button" class="ppt-btn nav" data-ppt="prev">← 이전</button>
-    <button type="button" class="ppt-btn nav" data-ppt="next">다음 →</button>
-    <button type="button" class="ppt-btn nav" data-ppt="prevChapter" aria-label="이전 장">이전 장</button>
-    <button type="button" class="ppt-btn nav" data-ppt="nextChapter" aria-label="다음 장">다음 장</button>
-    <span class="ppt-seg" role="group" aria-label="한 화면 절 수">
-      <button type="button" class="ppt-btn" data-ppt="per" data-val="1" aria-pressed="false">1절</button>
-      <button type="button" class="ppt-btn" data-ppt="per" data-val="2" aria-pressed="false">2절</button>
-      <button type="button" class="ppt-btn" data-ppt="per" data-val="3" aria-pressed="false">3절</button>
-      <button type="button" class="ppt-btn" data-ppt="per" data-val="4" aria-pressed="false">4절</button>
+    <button type="button" class="ppt-btn nav" data-ppt="prevChapter" aria-label="이전 장">← 이전 장</button>
+    <button type="button" class="ppt-btn nav" data-ppt="nextChapter" aria-label="다음 장">다음 장 →</button>
+    <span class="ppt-seg" role="group" aria-label="글자 크기">
+      <button type="button" class="ppt-btn" data-ppt="fontDown" aria-label="글자 작게">A−</button>
+      <button type="button" class="ppt-btn" data-ppt="fontUp" aria-label="글자 크게">A+</button>
     </span>
     <span class="ppt-seg" role="group" aria-label="표시 언어">
       <button type="button" class="ppt-btn" data-ppt="lang" data-val="both" aria-pressed="false">한+히</button>
@@ -204,8 +198,8 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sr-only" id="srStatus" role="status" aria-live="polite"></div>
 
-<script src="js/core.js?v=20261227d" defer></script>
-<script src="js/app.js?v=20261227d" defer></script>
-<script src="js/ppt.js?v=20261227d" defer></script>
+<script src="js/core.js?v=20261227e" defer></script>
+<script src="js/app.js?v=20261227e" defer></script>
+<script src="js/ppt.js?v=20261227e" defer></script>
 </body>
 </html>

@@ -331,11 +331,11 @@
 
   function updateFilterEmpty() {
     if (!state.filter) { els.filterEmpty.hidden = true; return; }
-    var n = countChapterBookmarks(state.chapter);
-    if (n === 0) {
-      els.filterEmptyText.textContent = '이 장에는 책갈피한 절이 없습니다.';
+    var visibleCount = els.verseList.querySelectorAll('.verse.is-bookmarked').length;
+    if (visibleCount === 0) {
+      els.filterEmptyText.textContent = '불러온 장에는 책갈피한 절이 없습니다.';
     } else {
-      els.filterEmptyText.textContent = '★ 책갈피한 절만 보는 중 — 이 장 ' + n + '절';
+      els.filterEmptyText.textContent = '★ 책갈피한 절만 보는 중 — ' + visibleCount + '절';
     }
     els.filterEmpty.hidden = false;
   }
