@@ -28,13 +28,13 @@ Verse alignment
   * Delitzsch verse texts are kept verbatim (with niqqud). Korean texts are kept
     verbatim from the 1961 edition (동일성유지권 — no modernization/editing).
 
-Usage (chapter 1, first run):
+Usage (full book, current state — chapters 1..16):
+  python3 scripts/build_mark_data.py \\
+      --krv /path/to/krv1961.sqlite --hebd /path/to/base.osis --upto 16
+
+Usage (partial — rebuild only chapters 1..N):
   python3 scripts/build_mark_data.py \\
       --krv /path/to/krv1961.sqlite --hebd /path/to/base.osis --upto 1
-
-Usage (next run — add chapter 2):
-  python3 scripts/build_mark_data.py \\
-      --krv /path/to/krv1961.sqlite --hebd /path/to/base.osis --upto 2
 """
 from __future__ import annotations
 
