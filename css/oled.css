@@ -71,6 +71,8 @@ body {
   font-size: 16px;
   line-height: 1.5;
   overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -301,6 +303,25 @@ a { color: var(--accent); }
 
 /* 모바일: 절 목록 1열 스택 (번호 · 한글 · 히브리어 · 책갈피) */
 .verse-list { display: flex; flex-direction: column; min-width: 0; }
+.chapter-block { display: flex; flex-direction: column; min-width: 0; }
+.chapter-divider {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin-top: 28px; padding: 22px 2px 12px;
+  border-top: 2px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: calc(var(--hdr-h, 132px) + var(--sub-h, 0px) + 12px);
+}
+.chapter-divider-title {
+  margin: 0; font-size: clamp(20px, 2vw + 10px, 26px); font-weight: 800;
+  line-height: 1.25; letter-spacing: -.02em; color: var(--accent);
+}
+.chapter-divider-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.scroll-sentinel { height: 1px; width: 100%; }
+.book-end-note {
+  margin: 12px 0 4px; padding: 18px 8px; text-align: center;
+  font-size: 13px; color: var(--muted); border-top: 1px solid var(--line);
+}
+.verse-list.filter-only .chapter-divider { display: none; }
 
 .verse {
   display: grid;
@@ -437,62 +458,68 @@ html[data-lang="he"] .he { grid-row: 1; }
   html[data-lang="he"] .colheads .ch-he { grid-column: 2; border-left: 0; padding-left: 0; }
 }
 
-/* 모바일 가로모드 (orientation: landscape, 세로 높이 <= 540px) */
-@media (orientation: landscape) and (max-height: 540px) {
-  :root { --ko-base: 16.5px; --he-base: 21.5px; }
+/* 모바일 가로모드 (모바일 Chrome/Safari 가로 회전 대응: 상단 1줄 슬림화·폰트 안정화) */
+@media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (pointer: coarse) and (max-width: 1024px) {
+  :root { --ko-base: 15.5px; --he-base: 20px; }
 
   .topbar-inner {
-    flex-direction: row; align-items: center; gap: 8px;
-    padding: 6px max(14px, env(safe-area-inset-right)) 6px max(14px, env(safe-area-inset-left));
+    flex-direction: row; align-items: center; gap: 6px;
+    padding: 4px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
   }
-  .bar-primary { flex: 0 0 auto; gap: 6px; }
-  .bar-primary .spacer { display: none; }
-  .bar-primary .verse-count { display: none; }
+  .bar-primary { flex: 0 0 auto; gap: 5px; }
+  .bar-primary .spacer,
+  .bar-primary .verse-count,
+  .bar-primary .badge-translation { display: none; }
   .bar-tools {
     flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-end;
-    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 6px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 5px;
   }
   .bar-tools::-webkit-scrollbar { display: none; }
 
-  .icon-btn { width: 38px; height: 38px; flex: 0 0 38px; font-size: 16px; }
-  .book-btn { min-height: 38px; padding: 0 10px; font-size: 14px; }
-  .ppt-open { min-height: 38px; padding: 0 10px; font-size: 12px; }
-  .seg { padding: 2px; }
-  .seg-btn { min-height: 34px; padding: 0 8px; font-size: 12px; }
-  .font-ctrl .tool { min-height: 34px; min-width: 34px; padding: 0 6px; font-size: 12px; }
-  .font-level { min-width: 36px; font-size: 11px; }
-  .tool { min-height: 38px; padding: 0 9px; font-size: 12px; }
+  .icon-btn { width: 34px; height: 34px; flex: 0 0 34px; font-size: 15px; border-radius: 8px; }
+  .book-btn { min-height: 34px; padding: 0 9px; font-size: 13px; border-radius: 8px; }
+  .ppt-open { min-height: 34px; padding: 0 9px; font-size: 11.5px; border-radius: 8px; }
+  .seg { padding: 2px; border-radius: 9px; }
+  .seg-btn { min-height: 30px; padding: 0 7px; font-size: 11.5px; border-radius: 7px; }
+  .font-ctrl { padding: 2px; border-radius: 9px; }
+  .font-ctrl .tool { min-height: 30px; min-width: 30px; padding: 0 5px; font-size: 11.5px; border-radius: 7px; }
+  .font-level { min-width: 34px; font-size: 10.5px; }
+  .tool { min-height: 34px; padding: 0 8px; font-size: 11.5px; border-radius: 8px; }
 
   .content {
-    padding-left: max(18px, env(safe-area-inset-left));
-    padding-right: max(18px, env(safe-area-inset-right));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
   }
-  .chapter-head { padding: 14px 2px 10px; }
-  .chapter-title { font-size: clamp(19px, 2vw + 10px, 24px); }
+  .chapter-head { padding: 10px 2px 8px; gap: 10px; }
+  .chapter-title { font-size: 18px; }
+  .chapter-meta { margin-top: 2px; font-size: 11.5px; }
+  .nav-btn { min-width: 36px; min-height: 34px; padding: 0 9px; font-size: 12px; border-radius: 8px; }
+  .chapter-divider { margin-top: 16px; padding: 14px 2px 8px; }
+  .chapter-divider-title { font-size: 17px; }
 
   .colheads {
     position: static;
-    grid-template-columns: 2.2rem minmax(0, 1fr) minmax(0, 1.06fr) 2.5rem;
-    padding: 8px 0 8px 4px;
-    font-size: 11.5px;
+    grid-template-columns: 2.1rem minmax(0, 1fr) minmax(0, 1.06fr) 2.4rem;
+    padding: 6px 0 6px 4px;
+    font-size: 11px;
   }
-  .colheads .ch-ko { padding-right: 20px; }
-  .colheads .ch-he { padding-left: 20px; }
+  .colheads .ch-ko { padding-right: 18px; }
+  .colheads .ch-he { padding-left: 18px; }
 
   .verse {
-    grid-template-columns: 2.2rem minmax(0, 1fr) minmax(0, 1.06fr) 2.5rem;
-    padding: 16px 0 16px 4px;
+    grid-template-columns: 2.1rem minmax(0, 1fr) minmax(0, 1.06fr) 2.4rem;
+    padding: 14px 0 14px 4px;
   }
-  .vnum { font-size: 12.5px; padding-top: 3px; }
-  .ko { padding-right: 20px; line-height: 1.68; }
-  .he { padding-left: 20px; line-height: 1.8; }
-  .bm { width: 40px; height: 40px; margin-top: -6px; }
+  .vnum { font-size: 12px; padding-top: 3px; }
+  .ko { padding-right: 18px; line-height: 1.65; }
+  .he { padding-left: 18px; line-height: 1.76; }
+  .bm { width: 36px; height: 36px; margin-top: -5px; font-size: 17px; }
 
   html[data-lang="ko"] .verse,
   html[data-lang="he"] .verse,
   html[data-lang="ko"] .colheads,
   html[data-lang="he"] .colheads {
-    grid-template-columns: 2.2rem minmax(0, 1fr) 2.5rem;
+    grid-template-columns: 2.1rem minmax(0, 1fr) 2.4rem;
   }
 
   .ppt-stage {

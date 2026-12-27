@@ -22,6 +22,8 @@
     book: null,
     verseMap: {},
     chapter: 1,
+    loadedStart: 1,
+    loadedEnd: 1,
     lang: 'both',
     niqqud: true,
     fontStep: 0,
@@ -132,8 +134,7 @@
     reader: $('reader'), chapterTitle: $('chapterTitle'), chapterMeta: $('chapterMeta'),
     prevChapter: $('prevChapter'), nextChapter: $('nextChapter'),
     prevChapLabel: $('prevChapLabel'), nextChapLabel: $('nextChapLabel'),
-    prevChapterFoot: $('prevChapterFoot'), nextChapterFoot: $('nextChapterFoot'),
-    prevChapLabelFoot: $('prevChapLabelFoot'), nextChapLabelFoot: $('nextChapLabelFoot'),
+    scrollSentinel: $('scrollSentinel'), bookEndNote: $('bookEndNote'),
     colheads: $('colheads'), verseList: $('verseList'), filterEmpty: $('filterEmpty'), filterEmptyText: $('filterEmptyText'), filterClear: $('filterClear'),
     infoOpen: $('infoOpen'), infoModal: $('infoModal'), infoClose: $('infoClose'),
     toast: $('toast'), srStatus: $('srStatus')
@@ -180,15 +181,24 @@
     root.style.setProperty('--sub-h', sub + 'px');
   }
 
-  /* ── 6. 렌더링 ── */
-  function buildVerseEl(vr) {
-    var marked = isBookmarked(state.chapter, vr.v);
+  /* ── 6. 렌더링 (연속 스크롤 지원) ── */
+  function formatChapterMeta(ch) {
+    var meta = ch.verse_count + '절';
+    if (ch.omitted_ko_verses && ch.omitted_ko_verses.length) {
+      meta += ' · 개역한글 ' + ch.ko_count + '절 / 히브리어 ' + ch.he_count + '절 (개역한글 미수록 ' + ch.omitted_ko_verses.join(', ') + '절)';
+    }
+    return meta;
+  }
+
+  function buildVerseEl(chNum, vr) {
+    var marked = isBookmarked(chNum, vr.v);
     var lines = C.verseLines(vr, { koClass: 'ko', heClass: 'he', niqqud: state.niqqud });
     var art = C.el('article', {
       className: 'verse' + (vr.ko_omitted ? ' is-omitted' : '') + (marked ? ' is-bookmarked' : ''),
-      id: 'v-' + vr.v,
+      id: 'v-' + chNum + '-' + vr.v,
+      'data-ch': String(chNum),
       'data-v': String(vr.v),
-      'aria-label': '마태복음 ' + state.chapter + '장 ' + vr.v + '절'
+      'aria-label': '마태복음 ' + chNum + '장 ' + vr.v + '절'
     });
     art.appendChild(C.el('span', { className: 'vnum', 'aria-hidden': 'true', text: String(vr.v) }));
     art.appendChild(lines.ko);
@@ -196,12 +206,98 @@
     art.appendChild(C.el('button', {
       type: 'button',
       className: 'bm',
-      'data-bm': String(vr.v),
-      'aria-label': vr.v + '절 책갈피',
+      'data-bm': refKey(chNum, vr.v),
+      'aria-label': chNum + '장 ' + vr.v + '절 책갈피',
       'aria-pressed': marked ? 'true' : 'false',
       text: marked ? '★' : '☆'
     }));
     return art;
+  }
+
+  function buildChapterBlock(chNum, includeDivider) {
+    var book = state.book;
+    var ch = book.chapters[chNum - 1];
+    if (!ch) return null;
+    var sec = C.el('section', {
+      className: 'chapter-block',
+      id: 'ch-' + chNum,
+      'data-chapter': String(chNum),
+      'aria-label': book.book.name + ' ' + chNum + '장'
+    });
+    if (includeDivider) {
+      sec.appendChild(C.el('header', { className: 'chapter-divider' }, [
+        C.el('h2', { className: 'chapter-divider-title', text: book.book.name + ' ' + chNum + '장' }),
+        C.el('span', { className: 'chapter-divider-meta', text: formatChapterMeta(ch) })
+      ]));
+    }
+    for (var i = 0; i < ch.verses.length; i++) sec.appendChild(buildVerseEl(chNum, ch.verses[i]));
+    return sec;
+  }
+
+  function syncActiveChapterUI(chNum) {
+    if (!state.book) return;
+    var book = state.book;
+    var total = book.book.chapters;
+    var ch = book.chapters[chNum - 1];
+    if (!ch) return;
+    state.chapter = chNum;
+    els.bookChLabel.textContent = chNum + '장';
+    els.verseCount.textContent = ch.verse_count + '절';
+    els.bookBtn.setAttribute('aria-label', '장 선택 (현재 ' + book.book.name + ' ' + chNum + '장)');
+    var hasPrev = chNum > 1;
+    var hasNext = chNum < total;
+    els.prevChapter.disabled = !hasPrev;
+    els.nextChapter.disabled = !hasNext;
+    els.prevChapLabel.textContent = hasPrev ? (chNum - 1) + '장' : '이전';
+    els.nextChapLabel.textContent = hasNext ? (chNum + 1) + '장' : '다음';
+    syncChapterGrid();
+  }
+
+  function updateEndNote() {
+    if (!state.book || !els.bookEndNote) return;
+    els.bookEndNote.hidden = state.filter || state.loadedEnd < state.book.book.chapters;
+  }
+
+  function appendNextChapter() {
+    if (!state.book || state.filter) return false;
+    var total = state.book.book.chapters;
+    if (state.loadedEnd >= total) {
+      updateEndNote();
+      return false;
+    }
+    var nextCh = state.loadedEnd + 1;
+    var block = buildChapterBlock(nextCh, true);
+    if (!block) return false;
+    els.verseList.appendChild(block);
+    state.loadedEnd = nextCh;
+    updateEndNote();
+    return true;
+  }
+
+  function maybeLoadMore() {
+    if (!state.book || state.filter || !els.scrollSentinel) return;
+    var rect = els.scrollSentinel.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 650) {
+      appendNextChapter();
+    }
+  }
+
+  function updateVisibleChapterOnScroll() {
+    if (!state.book) return;
+    var blocks = els.verseList.children;
+    if (!blocks.length) return;
+    var hdr = els.topbar ? els.topbar.offsetHeight : 0;
+    var threshold = hdr + 72;
+    var active = state.loadedStart;
+    for (var i = 0; i < blocks.length; i++) {
+      var r = blocks[i].getBoundingClientRect();
+      if (r.top <= threshold) {
+        active = Number(blocks[i].getAttribute('data-chapter')) || active;
+      } else {
+        break;
+      }
+    }
+    if (active !== state.chapter) syncActiveChapterUI(active);
   }
 
   function buildChapterGrid() {
@@ -285,46 +381,36 @@
     opts = opts || {};
     if (!state.book) return;
     var book = state.book;
-    var total = book.book.chapters;
-    var ch = book.chapters[state.chapter - 1];
+    var startCh = state.chapter;
+    var ch = book.chapters[startCh - 1];
     if (!ch) return;
 
-    els.bookChLabel.textContent = state.chapter + '장';
-    els.chapterTitle.textContent = book.book.name + ' ' + state.chapter + '장';
+    var endCh = opts.preserveRange ? Math.max(startCh, Math.min(book.book.chapters, state.loadedEnd)) : startCh;
+    state.loadedStart = startCh;
+    state.loadedEnd = endCh;
 
-    var meta = ch.verse_count + '절';
-    if (ch.omitted_ko_verses && ch.omitted_ko_verses.length) {
-      meta += ' · 개역한글 ' + ch.ko_count + '절 / 히브리어 ' + ch.he_count + '절 (개역한글 미수록 ' + ch.omitted_ko_verses.join(', ') + '절)';
-    }
-    els.chapterMeta.textContent = meta;
-    els.verseCount.textContent = ch.verse_count + '절';
-
-    var hasPrev = state.chapter > 1;
-    var hasNext = state.chapter < total;
-    els.prevChapter.disabled = !hasPrev;
-    els.nextChapter.disabled = !hasNext;
-    els.prevChapterFoot.disabled = !hasPrev;
-    els.nextChapterFoot.disabled = !hasNext;
-    els.prevChapLabel.textContent = hasPrev ? (state.chapter - 1) + '장' : '이전';
-    els.nextChapLabel.textContent = hasNext ? (state.chapter + 1) + '장' : '다음';
-    els.prevChapLabelFoot.textContent = hasPrev ? book.book.name + ' ' + (state.chapter - 1) + '장' : '이전 장';
-    els.nextChapLabelFoot.textContent = hasNext ? book.book.name + ' ' + (state.chapter + 1) + '장' : '다음 장';
+    els.chapterTitle.textContent = book.book.name + ' ' + startCh + '장';
+    els.chapterMeta.textContent = formatChapterMeta(ch);
 
     var frag = document.createDocumentFragment();
-    for (var i = 0; i < ch.verses.length; i++) frag.appendChild(buildVerseEl(ch.verses[i]));
+    for (var c = startCh; c <= endCh; c++) {
+      var block = buildChapterBlock(c, c > startCh);
+      if (block) frag.appendChild(block);
+    }
     els.verseList.textContent = '';
     els.verseList.appendChild(frag);
     els.verseList.classList.toggle('filter-only', state.filter);
 
-    syncChapterGrid();
+    syncActiveChapterUI(startCh);
     updateBookmarkList();
     updateFilterEmpty();
     applySettings();
     updateStickyHeights();
+    updateEndNote();
 
     if (opts.announce) {
-      showToast(book.book.name + ' ' + state.chapter + '장');
-      announce(book.book.name + ' ' + state.chapter + '장');
+      showToast(book.book.name + ' ' + startCh + '장');
+      announce(book.book.name + ' ' + startCh + '장');
     }
   }
 
@@ -359,13 +445,13 @@
     if (!state.book) return;
     var total = state.book.book.chapters;
     if (ch < 1 || ch > total) return;
-    if (state.chapter !== ch) {
+    if (ch < state.loadedStart || ch > state.loadedEnd) {
       state.chapter = ch;
       renderChapter({ announce: false });
     }
     closeSide();
     window.requestAnimationFrame(function () {
-      var el = document.getElementById('v-' + v);
+      var el = document.getElementById('v-' + ch + '-' + v);
       if (el) {
         try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         catch (e) { el.scrollIntoView(); }
@@ -391,8 +477,15 @@
   function setNiqqud(on) {
     state.niqqud = !!on;
     saveSettings();
-    if (state.book) renderChapter({ announce: false });
-    else applySettings();
+    if (state.book) {
+      var prevY = window.scrollY;
+      state.chapter = state.loadedStart;
+      renderChapter({ announce: false, preserveRange: true });
+      window.scrollTo(0, prevY);
+      updateVisibleChapterOnScroll();
+    } else {
+      applySettings();
+    }
   }
 
   function changeFont(delta) {
@@ -423,23 +516,32 @@
     showToast('전체 절 보기');
   }
 
-  function toggleVerseBookmark(v, btn) {
-    var on = toggleBookmark(state.chapter, v);
-    var row = document.getElementById('v-' + v);
+  function toggleVerseBookmark(ref, btn) {
+    var p = parseRef(ref);
+    var on = toggleBookmark(p.ch, p.v);
+    var row = document.getElementById('v-' + p.ch + '-' + p.v);
     if (row) row.classList.toggle('is-bookmarked', on);
     btn.textContent = on ? '★' : '☆';
     setPressed(btn, on);
     updateBookmarkList();
     updateFilterEmpty();
     syncChapterGrid();
-    showToast(on ? v + '절 책갈피 저장' : v + '절 책갈피 해제');
+    showToast(on ? p.ch + '장 ' + p.v + '절 책갈피 저장' : p.ch + '장 ' + p.v + '절 책갈피 해제');
   }
 
   function deleteBookmarkFromList(ref) {
     var p = parseRef(ref);
     if (!isBookmarked(p.ch, p.v)) return;
     toggleBookmark(p.ch, p.v);
-    renderChapter({ announce: false });
+    var row = document.getElementById('v-' + p.ch + '-' + p.v);
+    if (row) {
+      row.classList.remove('is-bookmarked');
+      var btn = row.querySelector('button[data-bm]');
+      if (btn) { btn.textContent = '☆'; setPressed(btn, false); }
+    }
+    updateBookmarkList();
+    updateFilterEmpty();
+    syncChapterGrid();
     showToast(p.ch + '장 ' + p.v + '절 책갈피 삭제');
   }
 
@@ -593,11 +695,29 @@
     els.bmFilter.addEventListener('click', toggleFilter);
     els.filterClear.addEventListener('click', clearFilter);
 
-    // 장 이동
+    // 장 이동 (상단 보조 버튼)
     els.prevChapter.addEventListener('click', function () { goToChapter(-1); });
     els.nextChapter.addEventListener('click', function () { goToChapter(1); });
-    els.prevChapterFoot.addEventListener('click', function () { goToChapter(-1); });
-    els.nextChapterFoot.addEventListener('click', function () { goToChapter(1); });
+
+    // 연속 스크롤 (다음 장 자동 이어붙이기 + 현재 장 동기화)
+    var scrollRaf = 0;
+    window.addEventListener('scroll', function () {
+      if (scrollRaf) return;
+      scrollRaf = window.requestAnimationFrame(function () {
+        scrollRaf = 0;
+        maybeLoadMore();
+        updateVisibleChapterOnScroll();
+      });
+    }, { passive: true });
+
+    if (typeof window.IntersectionObserver === 'function' && els.scrollSentinel) {
+      var io = new window.IntersectionObserver(function (entries) {
+        for (var k = 0; k < entries.length; k++) {
+          if (entries[k].isIntersecting) maybeLoadMore();
+        }
+      }, { rootMargin: '650px 0px' });
+      io.observe(els.scrollSentinel);
+    }
 
     // 장 그리드
     els.chapterGrid.addEventListener('click', function (e) {
@@ -623,7 +743,7 @@
     els.verseList.addEventListener('click', function (e) {
       var btn = e.target.closest ? e.target.closest('button[data-bm]') : null;
       if (!btn) return;
-      toggleVerseBookmark(Number(btn.getAttribute('data-bm')), btn);
+      toggleVerseBookmark(btn.getAttribute('data-bm'), btn);
     });
 
     // 사이드 패널

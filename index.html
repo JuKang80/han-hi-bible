@@ -118,10 +118,8 @@
 
         <p class="filter-empty" id="filterEmpty" hidden><span id="filterEmptyText">이 장에는 책갈피한 절이 없습니다.</span> <button type="button" class="inline-link" id="filterClear">전체 절 보기</button></p>
 
-        <nav class="chapter-foot" aria-label="장 이동">
-          <button type="button" class="nav-btn nav-btn-wide" id="prevChapterFoot" aria-label="이전 장">← <span id="prevChapLabelFoot">이전 장</span></button>
-          <button type="button" class="nav-btn nav-btn-wide" id="nextChapterFoot" aria-label="다음 장"><span id="nextChapLabelFoot">다음 장</span> →</button>
-        </nav>
+        <div class="scroll-sentinel" id="scrollSentinel" aria-hidden="true"></div>
+        <p class="book-end-note" id="bookEndNote" hidden>마태복음 마지막 장(28장)입니다.</p>
       </div>
 
       <footer class="site-foot" id="siteFoot">
