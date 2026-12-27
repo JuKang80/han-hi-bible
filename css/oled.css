@@ -694,9 +694,14 @@ html[data-lang="he"] .he { grid-row: 1; }
 }
 .ppt-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-@media (max-width: 900px), (max-height: 520px) {
-  .ppt-ctrl { gap: 4px; padding: 5px 6px; border-radius: 13px; }
-  .ppt-btn { min-height: 36px; padding: 0 8px; font-size: 12px; }
+@media (max-width: 900px), (max-height: 540px) {
+  .ppt-ctrl {
+    gap: 4px; padding: 5px 6px; border-radius: 13px;
+    flex-wrap: nowrap; justify-content: flex-start;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .ppt-ctrl::-webkit-scrollbar { display: none; }
+  .ppt-btn { min-height: 34px; padding: 0 8px; font-size: 12px; flex: 0 0 auto; }
 }
 @media (max-width: 520px) {
   .ppt-btn { min-height: 34px; padding: 0 7px; font-size: 11.5px; }

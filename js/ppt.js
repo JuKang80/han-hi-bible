@@ -54,17 +54,26 @@
   function topVisibleVerse() {
     try {
       var rows = document.querySelectorAll('#verseList .verse');
-      if (!rows.length) return 1;
+      if (!rows.length) return { ch: HHB.getState().chapter || 1, v: 1 };
       var hdr = $('topbar');
       var cols = $('colheads');
-      var line = (hdr ? hdr.getBoundingClientRect().bottom : 0) + (C.isDisplayed(cols) ? cols.offsetHeight : 0) + 8;
+      var hdrBottom = hdr ? Math.max(0, hdr.getBoundingClientRect().bottom) : 0;
+      var colH = (cols && C.isDisplayed(cols) && window.getComputedStyle(cols).position === 'sticky') ? cols.offsetHeight : 0;
+      var line = hdrBottom + colH + 8;
       for (var i = 0; i < rows.length; i++) {
         if (rows[i].getBoundingClientRect().bottom > line) {
-          return Number(rows[i].getAttribute('data-v')) || 1;
+          return {
+            ch: Number(rows[i].getAttribute('data-ch')) || HHB.getState().chapter || 1,
+            v: Number(rows[i].getAttribute('data-v')) || 1
+          };
         }
       }
-      return Number(rows[rows.length - 1].getAttribute('data-v')) || 1;
-    } catch (e) { return 1; }
+      var last = rows[rows.length - 1];
+      return {
+        ch: Number(last.getAttribute('data-ch')) || HHB.getState().chapter || 1,
+        v: Number(last.getAttribute('data-v')) || 1
+      };
+    } catch (e) { return { ch: HHB.getState().chapter || 1, v: 1 }; }
   }
 
   /* ── 3. 렌더링 · 자동 맞춤 ── */
@@ -159,10 +168,10 @@
     var st = HHB.getState();
     state.lang = st.lang;
     state.niqqud = st.niqqud;
-    state.chapter = st.chapter;
+    var pos = topVisibleVerse();
+    state.chapter = pos.ch || st.chapter;
     state.blackout = false;
-    var startV = topVisibleVerse();
-    state.idx = Math.floor((startV - 1) / state.per);
+    state.idx = Math.floor((pos.v - 1) / state.per);
     state.open = true;
     lastTrigger = document.activeElement;
 
@@ -282,6 +291,44 @@
 
     els.blackout.addEventListener('click', function () { setBlackout(false); });
 
+    // 마우스 휠 · 트랙패드 스크롤로 이전/다음 슬라이드 이동
+    var lastWheelAt = 0;
+    els.overlay.addEventListener('wheel', function (e) {
+      if (!state.open || state.blackout) return;
+      if (e.target && e.target.closest && e.target.closest('#pptCtrl')) return;
+      var absY = Math.abs(e.deltaY);
+      var absX = Math.abs(e.deltaX);
+      var primary = absY >= absX ? e.deltaY : e.deltaX;
+      if (Math.abs(primary) < 16) return;
+      e.preventDefault();
+      var now = Date.now();
+      if (now - lastWheelAt < 220) return;
+      lastWheelAt = now;
+      go(primary > 0 ? 1 : -1);
+      showCtrl();
+    }, { passive: false });
+
+    // 모바일 터치 스와이프(상하/좌우)로 이전/다음 슬라이드 이동
+    var touchStart = null;
+    els.overlay.addEventListener('touchstart', function (e) {
+      if (!state.open || state.blackout || e.touches.length !== 1) return;
+      if (e.target && e.target.closest && e.target.closest('#pptCtrl')) { touchStart = null; return; }
+      touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+    }, { passive: true });
+    els.overlay.addEventListener('touchend', function (e) {
+      if (!touchStart || !state.open || state.blackout || !e.changedTouches.length) { touchStart = null; return; }
+      var dx = e.changedTouches[0].clientX - touchStart.x;
+      var dy = e.changedTouches[0].clientY - touchStart.y;
+      var dt = Date.now() - touchStart.t;
+      touchStart = null;
+      if (dt > 800) return;
+      var absX = Math.abs(dx), absY = Math.abs(dy);
+      if (Math.max(absX, absY) < 36) return;
+      if (absY >= absX) go(dy < 0 ? 1 : -1);
+      else go(dx < 0 ? 1 : -1);
+      showCtrl();
+    }, { passive: true });
+
     els.ctrl.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-ppt]') : null;
       if (!b) return;
@@ -327,6 +374,7 @@
     });
 
     window.addEventListener('resize', function () { if (state.open) fitSlide(); });
+    window.addEventListener('orientationchange', function () { if (state.open) window.setTimeout(fitSlide, 140); });
     document.addEventListener('fullscreenchange', function () { if (state.open) window.setTimeout(fitSlide, 60); });
     document.addEventListener('webkitfullscreenchange', function () { if (state.open) window.setTimeout(fitSlide, 60); });
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
