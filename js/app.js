@@ -12,6 +12,7 @@
   /* ── 1. 상수 · 상태 ── */
   var STORE_SETTINGS = 'hhb.settings.v1';
   var STORE_BOOKMARKS = 'hhb.bookmarks.v1';
+  var STORE_POSITION = 'hhb.position.v1';
   var FONT_MIN = -4;
   var FONT_MAX = 8;
   var REF_RE = /^\d+:\d+$/;
@@ -64,6 +65,45 @@
   }
   function saveSettings() {
     storage.writeJSON(STORE_SETTINGS, { lang: state.lang, niqqud: state.niqqud, fontStep: state.fontStep });
+  }
+
+  /* ── 2-b. 읽던 위치 저장 (새로고침 복원: 장·절·PPT 모드·PPT 글자 크기) ── */
+  var position = {
+    ch: 1,
+    v: 1,
+    pptOn: false,
+    pptCh: 1,
+    pptV: 1,
+    pptFontStep: 0
+  };
+  var posTimer = null;
+
+  function clampChapter(n) {
+    var total = state.book ? state.book.book.chapters : 28;
+    n = Math.round(Number(n) || 1);
+    return Math.max(1, Math.min(total, n));
+  }
+  function loadPosition() {
+    var o = storage.readJSON(STORE_POSITION, null);
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    position.ch = clampChapter(o.ch);
+    position.v = Math.max(1, Math.round(Number(o.v) || 1));
+    position.pptOn = o.pptOn === true;
+    position.pptCh = clampChapter(o.pptCh);
+    position.pptV = Math.max(1, Math.round(Number(o.pptV) || 1));
+    position.pptFontStep = (typeof o.pptFontStep === 'number' && isFinite(o.pptFontStep)) ? Math.round(o.pptFontStep) : 0;
+    return position;
+  }
+  function persistPosition() {
+    if (!state.book) return;
+    storage.writeJSON(STORE_POSITION, {
+      ch: position.ch,
+      v: position.v,
+      pptOn: !!position.pptOn,
+      pptCh: position.pptCh,
+      pptV: position.pptV,
+      pptFontStep: position.pptFontStep
+    });
   }
 
   function loadBookmarks() {
@@ -423,6 +463,81 @@
     rootEl.style.scrollBehavior = prev;
   }
 
+  /* 화면 맨 위(고정 상단 바·열 머리글 아래)에 온전히 들어온 첫 절 */
+  function topVisibleVerse() {
+    try {
+      var rows = els.verseList.querySelectorAll('.verse');
+      if (!rows.length) return { ch: state.chapter, v: 1 };
+      var hdrBottom = els.topbar ? Math.max(0, els.topbar.getBoundingClientRect().bottom) : 0;
+      var cols = els.colheads;
+      var colH = (cols && C.isDisplayed(cols) && window.getComputedStyle(cols).position === 'sticky') ? cols.offsetHeight : 0;
+      var line = hdrBottom + colH + 8;
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].getBoundingClientRect().top >= line) {
+          return {
+            ch: Number(rows[i].getAttribute('data-ch')) || state.chapter,
+            v: Number(rows[i].getAttribute('data-v')) || 1
+          };
+        }
+      }
+      var last = rows[rows.length - 1];
+      return {
+        ch: Number(last.getAttribute('data-ch')) || state.chapter,
+        v: Number(last.getAttribute('data-v')) || 1
+      };
+    } catch (e) {
+      return { ch: state.chapter, v: 1 };
+    }
+  }
+
+  /* 부드러운 스크롤 없이 지정한 절을 고정 헤더 바로 아래로 이동 */
+  function scrollToVerseInstant(ch, v) {
+    var target = document.getElementById('v-' + ch + '-' + v);
+    if (!target) {
+      var rows = els.verseList.querySelectorAll('.verse[data-ch="' + ch + '"]');
+      for (var i = 0; i < rows.length; i++) {
+        if ((Number(rows[i].getAttribute('data-v')) || 0) <= v) target = rows[i];
+      }
+    }
+    if (!target) return false;
+    var rootEl = document.documentElement;
+    var prev = rootEl.style.scrollBehavior;
+    rootEl.style.scrollBehavior = 'auto';
+    try {
+      target.scrollIntoView({ block: 'start' });
+    } catch (e) {
+      try { target.scrollIntoView(); } catch (e2) {}
+    }
+    rootEl.style.scrollBehavior = prev;
+    return true;
+  }
+
+  function updateReaderAnchor() {
+    if (!state.book) return false;
+    var a = topVisibleVerse();
+    if (a.ch === position.ch && a.v === position.v) return false;
+    position.ch = a.ch;
+    position.v = a.v;
+    return true;
+  }
+
+  /* 스크롤 중에는 250ms 정도 묶어서 저장 */
+  function queuePositionSave() {
+    if (posTimer) return;
+    posTimer = window.setTimeout(function () {
+      posTimer = null;
+      if (!state.book || position.pptOn) return;
+      if (updateReaderAnchor()) persistPosition();
+    }, 260);
+  }
+
+  /* 탭 숨김·종료 직전에 바로 저장 */
+  function flushPosition() {
+    if (!state.book) return;
+    if (!position.pptOn) updateReaderAnchor();
+    persistPosition();
+  }
+
   function setChapter(n, opts) {
     opts = opts || {};
     if (!state.book) return;
@@ -432,6 +547,11 @@
     state.chapter = n;
     if (changed || opts.force) renderChapter({ announce: opts.announce !== false });
     if (opts.scrollTop !== false) scrollToTop();
+    if (!position.pptOn) {
+      position.ch = n;
+      position.v = 1;
+      persistPosition();
+    }
     if (opts.focusHeading) {
       try { els.chapterTitle.focus({ preventScroll: true }); } catch (e) { els.chapterTitle.focus(); }
     }
@@ -459,6 +579,11 @@
         void el.offsetWidth;
         el.classList.add('flash');
         window.setTimeout(function () { el.classList.remove('flash'); }, 1400);
+      }
+      if (!position.pptOn) {
+        position.ch = ch;
+        position.v = v;
+        persistPosition();
       }
       showToast('마태복음 ' + ch + '장 ' + v + '절');
       announce('마태복음 ' + ch + '장 ' + v + '절로 이동');
@@ -647,6 +772,48 @@
     return map;
   }
 
+  /* 새로고침 복원: 저장된 장을 열고, 독서 모드면 해당 절로, PPT 모드였으면 PPT로 복원 */
+  function applyRestoredPosition(saved) {
+    position.pptOn = !!saved.pptOn;
+    position.ch = saved.ch;
+    position.v = saved.v;
+    if (saved.pptOn) {
+      position.pptCh = saved.pptCh;
+      position.pptV = saved.pptV;
+      position.pptFontStep = saved.pptFontStep;
+      window.requestAnimationFrame(function () {
+        if (window.HHBPpt && typeof window.HHBPpt.openAt === 'function') window.HHBPpt.openAt(saved.pptCh, saved.pptV, saved.pptFontStep);
+        else if (window.HHBPpt && typeof window.HHBPpt.open === 'function') window.HHBPpt.open();
+      });
+      return;
+    }
+    window.requestAnimationFrame(function () {
+      scrollToVerseInstant(saved.ch, saved.v);
+      window.requestAnimationFrame(function () {
+        if (position.pptOn) return;
+        updateReaderAnchor();
+        persistPosition();
+      });
+    });
+  }
+
+  /* PPT 모드에서 돌아올 때: 그 장을 열고 그 절 위치로 이동 */
+  function applyExternalPosition(ch, v) {
+    if (!state.book) return;
+    var total = state.book.book.chapters;
+    ch = Math.max(1, Math.min(total, Number(ch) || 1));
+    v = Math.max(1, Math.round(Number(v) || 1));
+    if (ch !== state.chapter) {
+      state.chapter = ch;
+      renderChapter({ announce: false });
+    }
+    scrollToVerseInstant(ch, v);
+    position.pptOn = false;
+    position.ch = ch;
+    position.v = v;
+    persistPosition();
+  }
+
   function loadData() {
     els.loadingBox.hidden = false;
     els.errorBox.hidden = true;
@@ -668,9 +835,12 @@
         applySettings();
         els.loadingBox.hidden = true;
         els.reader.hidden = false;
+        var saved = loadPosition();
+        if (saved) state.chapter = Math.max(1, Math.min(book.book.chapters, saved.ch));
         renderChapter({ announce: false });
         updateStickyHeights();
         updateSideInert();
+        if (saved) applyRestoredPosition(saved);
       })
       .catch(function (err) {
         showError(err);
@@ -707,8 +877,15 @@
         scrollRaf = 0;
         maybeLoadMore();
         updateVisibleChapterOnScroll();
+        queuePositionSave();
       });
     }, { passive: true });
+
+    // 탭을 닫거나 숨길 때 읽던 위치를 바로 저장
+    window.addEventListener('pagehide', flushPosition);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flushPosition();
+    });
 
     if (typeof window.IntersectionObserver === 'function' && els.scrollSentinel) {
       var io = new window.IntersectionObserver(function (entries) {
@@ -855,6 +1032,26 @@
     setChapterFromExternal: function (n) {
       if (!state.book) return;
       setChapter(n, { scrollTop: true, announce: false });
+    },
+    applyExternalPosition: applyExternalPosition,
+    refreshSticky: function () { updateStickyHeights(); },
+    savePosition: function (patch) {
+      if (!state.book) return;
+      if (patch && typeof patch === 'object') {
+        if (patch.ch !== undefined) position.ch = clampChapter(patch.ch);
+        if (patch.v !== undefined) position.v = Math.max(1, Math.round(Number(patch.v) || 1));
+        if (patch.pptOn !== undefined) position.pptOn = !!patch.pptOn;
+        if (patch.pptCh !== undefined) position.pptCh = clampChapter(patch.pptCh);
+        if (patch.pptV !== undefined) position.pptV = Math.max(1, Math.round(Number(patch.pptV) || 1));
+        if (patch.pptFontStep !== undefined) position.pptFontStep = Math.round(Number(patch.pptFontStep) || 0);
+      }
+      persistPosition();
+    },
+    getSavedPosition: function () {
+      return {
+        ch: position.ch, v: position.v, pptOn: position.pptOn,
+        pptCh: position.pptCh, pptV: position.pptV, pptFontStep: position.pptFontStep
+      };
     },
     showToast: showToast,
     announce: announce

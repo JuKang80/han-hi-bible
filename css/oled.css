@@ -79,6 +79,11 @@ body {
 body.no-scroll,
 body.ppt-on { overflow: hidden; }
 
+/* PPT 모드에서는 리더의 상단 바·사이드 패널을 완전히 숨긴다 (본문만 보이게) */
+body.ppt-on .topbar,
+body.ppt-on .side,
+body.ppt-on .side-backdrop { visibility: hidden; }
+
 button { font: inherit; color: inherit; }
 a { color: var(--accent); }
 
@@ -458,11 +463,11 @@ html[data-lang="he"] .he { grid-row: 1; }
   html[data-lang="he"] .colheads .ch-he { grid-column: 2; border-left: 0; padding-left: 0; }
 }
 
-/* 모바일 가로모드 (모바일 Chrome/Safari 가로 회전 대응: 상단 고정 해제·초슬림화·콤팩트 폰트) */
+/* 모바일 가로모드 (모바일 Chrome/Safari 가로 회전 대응: 초슬림 1줄 상단 바 유지·스크롤 시 상단 고정·콤팩트 폰트) */
 @media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (pointer: coarse) and (max-width: 1024px) {
   :root { --ko-base: 14px; --he-base: 18px; }
 
-  .topbar { position: static; }
+  .topbar { position: sticky; top: 0; z-index: 40; }
   .topbar-inner {
     flex-direction: row; align-items: center; gap: 5px;
     padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
@@ -499,7 +504,6 @@ html[data-lang="he"] .he { grid-row: 1; }
   .chapter-divider-title { font-size: 14.5px; }
 
   .colheads {
-    position: static;
     grid-template-columns: 1.9rem minmax(0, 1fr) minmax(0, 1.06fr) 2.2rem;
     padding: 5px 0 5px 4px;
     font-size: 10.5px;
