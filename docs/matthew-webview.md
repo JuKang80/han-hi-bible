@@ -11,15 +11,19 @@ css/oled.css                  # 강단 OLED 블랙 테마 · 반응형 레이아
 js/core.js                    # 공용 상수·DOM 도우미 (니쿠드 제거, 요소 생성, 절 본문, 토스트, 절 나누기)
 js/app.js                     # 장 이동, 표시 모드, 니쿠드, 글자 크기, 책갈피, 키보드, 데이터 로드
 js/ppt.js                     # 교회 TV PPT 모드 (1~4절 자동 맞춤, 암전, 장 이동)
-data/index.json               # 책 목록 (마태복음 28장, 마가복음 16장)
+data/index.json               # 책 목록 (마태복음 28장, 마가복음 16장, 누가복음 24장)
 data/books/mat.json           # 마태복음 1~28장 본문 (절별 ko/he)
 data/books/mrk.json           # 마가복음 1~16장 본문 (절별 ko/he, docs/mark-sequential.md)
+data/books/luk.json           # 누가복음 1~24장 본문 (절별 ko/he, docs/luke-sequential.md)
 scripts/build_matthew_data.py # 원천 SQLite + OSIS → data/books/mat.json 재생성
 scripts/verify_matthew_data.py# 마태복음 데이터 무결성 자동 감사 (절 수·원문 일치·금지 판본 0건)
 scripts/build_mark_data.py    # 마가복음 1~N장 재생성 (--upto 16, index.json MRK 항목)
 scripts/verify_mark_data.py   # 마가복음 수록 장 전체 무결성 감사
+scripts/build_luke_data.py    # 누가복음 1~N장 재생성 (--upto 24, index.json LUK 항목)
+scripts/verify_luke_data.py   # 누가복음 수록 장 전체 무결성 감사
 docs/matthew-webview.md       # 이 문서
 docs/mark-sequential.md       # 마가복음 장 순서 수록 절차
+docs/luke-sequential.md       # 누가복음 장 순서 수록 절차
 ```
 
 모든 자산 경로는 상대 경로(`./data/...`, `css/oled.css`, `js/core.js`, `js/app.js`, `js/ppt.js`)라서 GitHub Pages 하위 경로(`/han-hi-bible/`)에서도 그대로 동작합니다.
@@ -90,7 +94,7 @@ python3 scripts/verify_matthew_data.py \
 ## 화면과 기능
 
 - **디자인**: 순수 블랙 `#000000` · 한글 `#F5F5F7` · 히브리어 `#FFE08A` · 강조 `#E9B96C`
-- **책 전환**: 사이드바 `책 선택`( `#bookSwitch` )이 `data/index.json`의 `books`를 버튼으로 표시 — 마태복음(28장) ↔ 마가복음(16장). 책별로 읽던 위치를 따로 저장
+- **책 전환**: 사이드바 `책 선택`( `#bookSwitch` )이 `data/index.json`의 `books`를 버튼으로 표시 — 마태복음(28장) ↔ 마가복음(16장) ↔ 누가복음(24장). 책별로 읽던 위치를 따로 저장
 - **상단 고정 바**: 장 선택 버튼(모바일 드로어 / PC 좌측 사이드바), 절 수, **`번역본` 배지**, `📺 PPT 모드`
 - **표시 언어**: `한글+히브리어` / `한글만` / `히브리어만` (`html[data-lang]`로 전환)
 - **니쿠드 ON/OFF**: OFF일 때 히브리어 조합 부호(U+0591–U+05BD, U+05BF, U+05C1–05C2, U+05C4–05C5, U+05C7)만 제거. 마카프(`־`, U+05BE)와 소프 파수크(`׃`, U+05C3) 문장부호는 보존
