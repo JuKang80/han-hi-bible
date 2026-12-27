@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+Hebrew:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/oled.css?v=20261227e">
+<link rel="stylesheet" href="css/oled.css?v=20261227f">
 </head>
 <body>
 <a class="skip-link" href="#verseList">본문으로 건너뛰기</a>
@@ -159,7 +159,8 @@
       </section>
       <section class="info-sec">
         <h3>조작 방법</h3>
-        <p>PC: 키보드 <strong>← / →</strong>로 이전·다음 장을 이동합니다. 절 오른쪽 <strong>☆</strong>를 누르면 이 기기에 책갈피가 저장됩니다. <strong>PPT 모드</strong>에서는 위아래로 자연스럽게 <strong>연속 스크롤</strong>하며 읽고, <strong>B</strong>로 암전, <strong>+ / −</strong>로 글자 크기 조절, <strong>Esc</strong>로 나갑니다.</p>
+        <p>PC: 키보드 <strong>← / →</strong>로 이전·다음 장을 이동합니다. 절 오른쪽 <strong>☆</strong>를 누르면 이 기기에 책갈피가 저장됩니다. <strong>PPT 모드</strong>에서는 위아래로 자연스럽게 <strong>연속 스크롤</strong>하며 읽고, <strong>B</strong>로 암전, <strong>+ / −</strong>로 글자 크기 조절, <strong>F</strong>로 전체화면, <strong>Esc</strong>로 나갑니다.</p>
+        <p><strong>PPT 모드</strong>의 상단·하단 컨트롤은 잠시 뒤 자동으로 숨겨지고, 화면을 누르거나 마우스를 움직이거나 키를 누르면 다시 나타납니다. 컨트롤의 <strong>꺼짐 방지</strong> 버튼은 화면이 자동으로 꺼지지 않게 유지하고, <strong>전체화면</strong> 버튼은 브라우저 전체화면을 켜고 끕니다. 마지막으로 읽던 장·절, PPT 모드 여부, 표시 언어·니쿠드·글자 크기는 새로고침해도 그대로 이어집니다.</p>
       </section>
     </div>
   </div>
@@ -189,6 +190,8 @@
       <button type="button" class="ppt-btn" data-ppt="lang" data-val="he" aria-pressed="false">히</button>
     </span>
     <button type="button" class="ppt-btn" data-ppt="niq" id="pptNiq" aria-pressed="false">니쿠드</button>
+    <button type="button" class="ppt-btn" data-ppt="wake" id="pptWake" aria-pressed="false" title="화면이 자동으로 꺼지지 않도록 유지">꺼짐 방지</button>
+    <button type="button" class="ppt-btn" data-ppt="fullscreen" id="pptFull" aria-pressed="false" title="브라우저 전체화면 전환">전체화면</button>
     <button type="button" class="ppt-btn" data-ppt="blackout" id="pptDark" aria-pressed="false">암전(B)</button>
     <button type="button" class="ppt-btn exit" data-ppt="exit">나가기(Esc)</button>
   </div>
@@ -198,8 +201,8 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sr-only" id="srStatus" role="status" aria-live="polite"></div>
 
-<script src="js/core.js?v=20261227e" defer></script>
-<script src="js/app.js?v=20261227e" defer></script>
-<script src="js/ppt.js?v=20261227e" defer></script>
+<script src="js/core.js?v=20261227f" defer></script>
+<script src="js/app.js?v=20261227f" defer></script>
+<script src="js/ppt.js?v=20261227f" defer></script>
 </body>
 </html>

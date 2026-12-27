@@ -20,7 +20,9 @@
     blackout: $('pptBlackout'),
     toast: $('pptToast'),
     niqBtn: $('pptNiq'),
-    darkBtn: $('pptDark')
+    darkBtn: $('pptDark'),
+    wakeBtn: $('pptWake'),
+    fullBtn: $('pptFull')
   };
 
   var PPT_CTRL_MS = 2800;
@@ -34,13 +36,141 @@
     blackout: false,
     fontStep: 0,
     chapter: 1,
+    verse: 1,
     loadedStart: 1,
     loadedEnd: 1
   };
   var ctrlTimer = null;
   var lastTrigger = null;
+  var saveTimer = null;
 
   var pptToast = C.createToast(els.toast, 1300);
+
+  /* ── 1-b. 화면 꺼짐 방지(Wake Lock) · 브라우저 전체화면(Fullscreen) ── */
+  var wake = { enabled: true, sentinel: null, pending: false, failed: false };
+
+  function wakeSupported() {
+    try { return !!(navigator.wakeLock && typeof navigator.wakeLock.request === 'function'); } catch (e) { return false; }
+  }
+  function releaseWake() {
+    var s = wake.sentinel;
+    wake.sentinel = null;
+    if (!s) return;
+    try {
+      var p = s.release();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) {}
+  }
+  function requestWake() {
+    if (!state.open || !wake.enabled) return;
+    if (!wakeSupported()) return;
+    if (wake.sentinel || wake.pending) return;
+    if (document.visibilityState === 'hidden') return;
+    wake.pending = true;
+    wake.failed = false;
+    try {
+      var req = navigator.wakeLock.request('screen');
+      if (req && typeof req.then === 'function') {
+        req.then(function (sentinel) {
+          wake.pending = false;
+          wake.failed = false;
+          if (!state.open || !wake.enabled) {
+            try { sentinel.release(); } catch (e) {}
+            syncCtrl();
+            return;
+          }
+          wake.sentinel = sentinel;
+          try {
+            if (sentinel && typeof sentinel.addEventListener === 'function') {
+              sentinel.addEventListener('release', function () {
+                if (wake.sentinel === sentinel) wake.sentinel = null;
+                syncCtrl();
+              });
+            }
+          } catch (e) {}
+          syncCtrl();
+        }).catch(function () {
+          wake.pending = false;
+          wake.failed = true;
+          syncCtrl();
+          if (state.open && wake.enabled) pptToast('화면 꺼짐 방지를 켤 수 없습니다');
+        });
+      } else {
+        wake.pending = false;
+        syncCtrl();
+      }
+    } catch (e) {
+      wake.pending = false;
+      wake.failed = true;
+      syncCtrl();
+      if (state.open && wake.enabled) pptToast('화면 꺼짐 방지를 켤 수 없습니다');
+    }
+  }
+  function toggleWake() {
+    if (!wakeSupported()) {
+      pptToast('이 브라우저는 화면 꺼짐 방지를 지원하지 않습니다');
+      return;
+    }
+    wake.enabled = !wake.enabled;
+    if (wake.enabled) {
+      requestWake();
+      syncCtrl();
+      pptToast(wake.failed ? '화면 꺼짐 방지를 켤 수 없습니다' : '화면 꺼짐 방지 켜짐');
+    } else {
+      releaseWake();
+      syncCtrl();
+      pptToast('화면 꺼짐 방지 꺼짐');
+    }
+  }
+
+  function fullscreenElement() {
+    try { return document.fullscreenElement || document.webkitFullscreenElement || null; } catch (e) { return null; }
+  }
+  function fsRequestFn() {
+    var el = document.documentElement;
+    if (!el) return null;
+    return el.requestFullscreen || el.webkitRequestFullscreen || null;
+  }
+  function fsExitFn() {
+    return document.exitFullscreen || document.webkitExitFullscreen || null;
+  }
+  function requestFullscreen() {
+    var fn = fsRequestFn();
+    if (!fn) return false;
+    try {
+      var p = fn.call(document.documentElement);
+      if (p && typeof p.then === 'function') {
+        p.then(function () { syncFullBtn(); }).catch(function () { syncFullBtn(); });
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  function exitFullscreen() {
+    var fn = fsExitFn();
+    if (!fn) return false;
+    try {
+      var p = fn.call(document);
+      if (p && typeof p.then === 'function') {
+        p.then(function () { syncFullBtn(); }).catch(function () { syncFullBtn(); });
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  function toggleFullscreen() {
+    if (!fsRequestFn()) {
+      pptToast('홈 화면에 추가하거나 브라우저 전체화면으로 열어 주세요');
+      return;
+    }
+    if (fullscreenElement()) exitFullscreen();
+    else requestFullscreen();
+    window.setTimeout(syncFullBtn, 60);
+  }
+  function syncFullBtn() {
+    if (!els.fullBtn) return;
+    var on = !!fullscreenElement();
+    els.fullBtn.textContent = on ? '전체화면 종료' : '전체화면';
+    setToggle(els.fullBtn, on);
+  }
 
   /* ── 2. 본문 위치 계산 ── */
   function topVisibleReaderVerse() {
@@ -53,7 +183,7 @@
       var colH = (cols && C.isDisplayed(cols) && window.getComputedStyle(cols).position === 'sticky') ? cols.offsetHeight : 0;
       var line = hdrBottom + colH + 8;
       for (var i = 0; i < rows.length; i++) {
-        if (rows[i].getBoundingClientRect().bottom > line) {
+        if (rows[i].getBoundingClientRect().top >= line) {
           return {
             ch: Number(rows[i].getAttribute('data-ch')) || HHB.getState().chapter || 1,
             v: Number(rows[i].getAttribute('data-v')) || 1
@@ -93,6 +223,13 @@
       setToggle(els.niqBtn, state.niqqud);
     }
     if (els.darkBtn) setToggle(els.darkBtn, state.blackout);
+    if (els.wakeBtn) {
+      var wOn = wake.enabled && wakeSupported() && !wake.failed;
+      els.wakeBtn.textContent = '꺼짐 방지 ' + (wOn ? 'ON' : 'OFF');
+      setToggle(els.wakeBtn, wOn);
+      els.wakeBtn.setAttribute('title', wakeSupported() ? '화면이 자동으로 꺼지지 않도록 유지' : '이 브라우저는 화면 꺼짐 방지를 지원하지 않습니다');
+    }
+    syncFullBtn();
     els.overlay.style.setProperty('--ppt-fstep', String(state.fontStep));
   }
 
@@ -142,7 +279,7 @@
     els.slide.appendChild(frag);
     els.slide.setAttribute('data-lang', state.lang);
     els.overlay.setAttribute('data-lang', state.lang);
-    els.ref.textContent = HHB.bookName() + ' ' + startCh + ':1';
+    els.ref.textContent = HHB.bookName() + ' ' + startCh + ':' + (state.verse || 1);
   }
 
   function appendNextChapter() {
@@ -162,6 +299,24 @@
     if (remaining < 700) appendNextChapter();
   }
 
+  /* ── 3-b. 위치 저장 (새로고침 복원용) ── */
+  function savePptPosition() {
+    if (typeof HHB.savePosition !== 'function') return;
+    HHB.savePosition({
+      pptOn: state.open,
+      pptCh: state.chapter,
+      pptV: state.verse || 1,
+      pptFontStep: state.fontStep
+    });
+  }
+  function queuePptSave() {
+    if (saveTimer) return;
+    saveTimer = window.setTimeout(function () {
+      saveTimer = null;
+      savePptPosition();
+    }, 220);
+  }
+
   function syncVisibleRef() {
     if (!state.open) return;
     var rows = els.slide.querySelectorAll('.ppt-verse');
@@ -171,21 +326,42 @@
       if (rows[i].getBoundingClientRect().bottom > stageTop) {
         var ch = Number(rows[i].getAttribute('data-ch')) || state.chapter;
         var v = Number(rows[i].getAttribute('data-v')) || 1;
+        var changed = (ch !== state.chapter || v !== state.verse);
         state.chapter = ch;
+        state.verse = v;
         els.ref.textContent = HHB.bookName() + ' ' + ch + ':' + v;
+        if (changed) queuePptSave();
         return;
       }
     }
   }
 
+  function scrollPptToVerse(ch, v) {
+    var target = document.getElementById('ppt-v-' + ch + '-' + v);
+    if (target && v > 1) {
+      els.stage.scrollTop = Math.max(0, target.offsetTop - 44);
+    } else {
+      els.stage.scrollTop = 0;
+    }
+    maybeLoadMore();
+    syncVisibleRef();
+  }
+
   /* ── 4. 모드 동작 ── */
-  function open() {
+  function openAt(ch, v, fontStep) {
     if (!HHB.isBookReady()) return;
     var st = HHB.getState();
     state.lang = st.lang;
     state.niqqud = st.niqqud;
     state.blackout = false;
-    var pos = topVisibleReaderVerse();
+    if (typeof fontStep === 'number' && isFinite(fontStep)) {
+      state.fontStep = Math.max(FONT_MIN, Math.min(FONT_MAX, Math.round(fontStep)));
+    }
+    var total = HHB.getChapterCount();
+    ch = Math.max(1, Math.min(total, Number(ch) || st.chapter || 1));
+    v = Math.max(1, Math.round(Number(v) || 1));
+    state.chapter = ch;
+    state.verse = v;
     state.open = true;
     lastTrigger = document.activeElement;
 
@@ -196,32 +372,45 @@
     els.blackout.classList.remove('show');
 
     syncCtrl();
-    renderChapters(pos.ch, pos.ch);
+    renderChapters(ch, ch);
     els.stage.scrollTop = 0;
 
     window.requestAnimationFrame(function () {
-      var target = document.getElementById('ppt-v-' + pos.ch + '-' + pos.v);
-      if (target && pos.v > 1) {
-        els.stage.scrollTop = Math.max(0, target.offsetTop - 44);
-      }
-      maybeLoadMore();
-      syncVisibleRef();
+      if (state.open) scrollPptToVerse(ch, v);
     });
 
     try { els.overlay.focus({ preventScroll: true }); } catch (e) { els.overlay.focus(); }
     showCtrl();
+    if (wake.enabled) requestWake(); else syncCtrl();
+    savePptPosition();
+  }
+
+  function open() {
+    if (!HHB.isBookReady()) return;
+    var pos = topVisibleReaderVerse();
+    openAt(pos.ch, pos.v, state.fontStep);
   }
 
   function close() {
     if (!state.open) return;
+    var endCh = state.chapter;
+    var endV = state.verse || 1;
     state.open = false;
     els.overlay.classList.remove('open');
     els.overlay.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('ppt-on');
     hideCtrl();
-    if (HHB.isBookReady() && HHB.getState().chapter !== state.chapter) {
-      HHB.setChapterFromExternal(state.chapter);
+    releaseWake();
+    if (fullscreenElement()) exitFullscreen();
+    if (saveTimer) { window.clearTimeout(saveTimer); saveTimer = null; }
+    if (HHB.isBookReady()) {
+      if (typeof HHB.applyExternalPosition === 'function') {
+        HHB.applyExternalPosition(endCh, endV);
+      } else if (HHB.getState().chapter !== endCh) {
+        HHB.setChapterFromExternal(endCh);
+      }
     }
+    if (typeof HHB.refreshSticky === 'function') HHB.refreshSticky();
     if (lastTrigger && typeof lastTrigger.focus === 'function') {
       try { lastTrigger.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -242,6 +431,7 @@
     }
     state.fontStep = next;
     syncCtrl();
+    savePptPosition();
     pptToast('글자 크기 ' + (100 + next * 10) + '%');
   }
 
@@ -256,11 +446,15 @@
   }
 
   function toggleNiq() {
+    var prevChapter = state.chapter;
+    var prevVerse = state.verse;
     state.niqqud = !state.niqqud;
     HHB.setNiqqud(state.niqqud);
     var prevTop = els.stage.scrollTop;
     syncCtrl();
     renderChapters(state.loadedStart, state.loadedEnd);
+    state.chapter = prevChapter;
+    state.verse = prevVerse;
     els.stage.scrollTop = prevTop;
     syncVisibleRef();
     pptToast('니쿠드 ' + (state.niqqud ? '표시' : '숨김'));
@@ -273,15 +467,22 @@
       pptToast(delta > 0 ? '마지막 장입니다' : '첫 장입니다');
       return;
     }
+    state.verse = 1;
     renderChapters(next, next);
     els.stage.scrollTop = 0;
     maybeLoadMore();
+    syncVisibleRef();
+    savePptPosition();
     pptToast(HHB.bookName() + ' ' + next + '장');
   }
 
   /* ── 5. 이벤트 연결 (네이티브 연속 스크롤 단일 방식) ── */
   function bindEvents() {
     els.overlay.addEventListener('pointermove', showCtrl);
+    els.overlay.addEventListener('pointerdown', function (e) {
+      if (e.target && e.target.closest && e.target.closest('#pptCtrl')) return;
+      showCtrl();
+    }, { passive: true });
     els.overlay.addEventListener('click', function (e) {
       if (e.target && e.target.closest && e.target.closest('#pptCtrl')) return;
       showCtrl();
@@ -310,6 +511,8 @@
       else if (act === 'fontUp') changeFont(1);
       else if (act === 'lang') setLang(b.getAttribute('data-val'));
       else if (act === 'niq') toggleNiq();
+      else if (act === 'wake') toggleWake();
+      else if (act === 'fullscreen') toggleFullscreen();
       else if (act === 'blackout') setBlackout(!state.blackout);
       else if (act === 'exit') close();
     });
@@ -318,9 +521,11 @@
       if (!state.open) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       var k = e.key;
+      showCtrl();
 
       if (k === 'Escape') { e.preventDefault(); close(); return; }
-      if (k === 'b' || k === 'B') { e.preventDefault(); setBlackout(!state.blackout); showCtrl(); return; }
+      if (k === 'b' || k === 'B') { e.preventDefault(); setBlackout(!state.blackout); return; }
+      if (k === 'f' || k === 'F') { e.preventDefault(); toggleFullscreen(); return; }
       if (k === ' ' || k === 'Spacebar' || k === 'PageDown' || k === 'ArrowDown') {
         e.preventDefault();
         els.stage.scrollBy({ top: Math.round(els.stage.clientHeight * 0.72), behavior: 'smooth' });
@@ -331,18 +536,48 @@
         els.stage.scrollBy({ top: -Math.round(els.stage.clientHeight * 0.72), behavior: 'smooth' });
         return;
       }
-      if (k === '[' || k === 'ArrowLeft') { e.preventDefault(); goChapter(-1); showCtrl(); return; }
-      if (k === ']' || k === 'ArrowRight') { e.preventDefault(); goChapter(1); showCtrl(); return; }
-      if (k === '+' || k === '=') { e.preventDefault(); changeFont(1); showCtrl(); return; }
-      if (k === '-' || k === '_') { e.preventDefault(); changeFont(-1); showCtrl(); return; }
+      if (k === '[' || k === 'ArrowLeft') { e.preventDefault(); goChapter(-1); return; }
+      if (k === ']' || k === 'ArrowRight') { e.preventDefault(); goChapter(1); return; }
+      if (k === '+' || k === '=') { e.preventDefault(); changeFont(1); return; }
+      if (k === '-' || k === '_') { e.preventDefault(); changeFont(-1); return; }
     });
+
+    // 탭이 다시 보이면 PPT 모드·꺼짐 방지가 켜져 있을 때 Wake Lock을 다시 잡는다
+    document.addEventListener('visibilitychange', function () {
+      if (!state.open) return;
+      if (document.visibilityState === 'hidden') {
+        wake.sentinel = null;
+      } else if (wake.enabled) {
+        requestWake();
+      }
+    });
+
+    document.addEventListener('fullscreenchange', syncFullBtn);
+    document.addEventListener('webkitfullscreenchange', syncFullBtn);
   }
 
   /* ── 6. 공개 API ── */
   window.HHBPpt = {
     open: open,
+    openAt: openAt,
     close: close,
-    isOpen: function () { return state.open; }
+    isOpen: function () { return state.open; },
+    requestWake: requestWake,
+    toggleWake: toggleWake,
+    toggleFullscreen: toggleFullscreen,
+    isFullscreen: function () { return !!fullscreenElement(); },
+    getState: function () {
+      return {
+        open: state.open,
+        chapter: state.chapter,
+        verse: state.verse,
+        fontStep: state.fontStep,
+        wakeEnabled: wake.enabled,
+        wakeActive: !!wake.sentinel,
+        wakePending: wake.pending,
+        wakeFailed: wake.failed
+      };
+    }
   };
 
   bindEvents();
