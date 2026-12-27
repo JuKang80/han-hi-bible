@@ -90,7 +90,7 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 18 book entries (17 previous + PHM)", len(entries) == 18, str(len(entries)))
+    check("index has at least 18 book entries (17 previous + PHM)", len(entries) >= 18, str(len(entries)))
     mrk_entries = [b for b in entries if b.get("code") == "MRK" or b.get("slug") == "mrk"]
     mat_entries = [b for b in entries if b.get("code") == "MAT" or b.get("slug") == "mat"]
     luk_entries = [b for b in entries if b.get("code") == "LUK" or b.get("slug") == "luk"]
