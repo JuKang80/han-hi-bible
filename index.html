@@ -67,13 +67,16 @@
         </div>
         <div class="bar-row bar-tools" role="toolbar" aria-label="보기 설정">
           <div class="seg" role="group" aria-label="표시 언어">
-            <button type="button" class="seg-btn lang-btn" data-lang="both" aria-pressed="true">한글+히브리어</button>
+            <button type="button" class="seg-btn lang-btn" data-lang="both" aria-pressed="true">한+히</button>
             <button type="button" class="seg-btn lang-btn" data-lang="ko" aria-pressed="false">한글만</button>
-            <button type="button" class="seg-btn lang-btn" data-lang="he" aria-pressed="false">히브리어만</button>
+            <button type="button" class="seg-btn lang-btn" data-lang="he" aria-pressed="false">히브리만</button>
+          </div>
+          <div class="font-ctrl" role="group" aria-label="글자 크기 조절">
+            <button type="button" class="tool" id="fontDown" aria-label="글자 작게">A−</button>
+            <span class="font-level" id="fontLevel" aria-live="off">100%</span>
+            <button type="button" class="tool" id="fontUp" aria-label="글자 크게">A+</button>
           </div>
           <button type="button" class="tool" id="niqToggle" aria-pressed="true">니쿠드 ON</button>
-          <button type="button" class="tool" id="fontDown" aria-label="글자 작게">A−</button>
-          <button type="button" class="tool" id="fontUp" aria-label="글자 크게">A+</button>
           <button type="button" class="tool" id="bmFilter" aria-pressed="false"><span aria-hidden="true">★</span> <span id="bmFilterLabel">책갈피만</span></button>
         </div>
       </div>

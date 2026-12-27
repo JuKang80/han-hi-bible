@@ -6,8 +6,8 @@
   var HE_MARKS_RE = /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]/g;
   var STORE_SETTINGS = 'hhb.settings.v1';
   var STORE_BOOKMARKS = 'hhb.bookmarks.v1';
-  var FONT_MIN = -3;
-  var FONT_MAX = 5;
+  var FONT_MIN = -4;
+  var FONT_MAX = 8;
   var LANGS = ['both', 'ko', 'he'];
 
   var state = {
@@ -30,7 +30,7 @@
     infoOpenSide: $('infoOpenSide'),
     topbar: $('topbar'), bookBtn: $('bookBtn'), bookChLabel: $('bookChLabel'), verseCount: $('verseCount'),
     badgeTranslation: $('badgeTranslation'), pptOpen: $('pptOpen'),
-    niqToggle: $('niqToggle'), fontDown: $('fontDown'), fontUp: $('fontUp'), bmFilter: $('bmFilter'), bmFilterLabel: $('bmFilterLabel'),
+    niqToggle: $('niqToggle'), fontDown: $('fontDown'), fontUp: $('fontUp'), fontLevel: $('fontLevel'), bmFilter: $('bmFilter'), bmFilterLabel: $('bmFilterLabel'),
     loadingBox: $('loadingBox'), errorBox: $('errorBox'), errorMsg: $('errorMsg'), retryBtn: $('retryBtn'),
     reader: $('reader'), chapterTitle: $('chapterTitle'), chapterMeta: $('chapterMeta'),
     prevChapter: $('prevChapter'), nextChapter: $('nextChapter'),
@@ -137,6 +137,11 @@
     }
     els.niqToggle.textContent = '니쿠드 ' + (state.niqqud ? 'ON' : 'OFF');
     els.niqToggle.setAttribute('aria-pressed', state.niqqud ? 'true' : 'false');
+    els.fontDown.disabled = state.fontStep <= FONT_MIN;
+    els.fontUp.disabled = state.fontStep >= FONT_MAX;
+    if (els.fontLevel) {
+      els.fontLevel.textContent = (100 + state.fontStep * 10) + '%';
+    }
     els.bmFilter.setAttribute('aria-pressed', state.filter ? 'true' : 'false');
     els.verseList.classList.toggle('filter-only', state.filter);
     els.bookBtn.setAttribute('aria-label', '장 선택 (현재 ' + (state.book ? state.book.book.name : '마태복음') + ' ' + state.chapter + '장)');
@@ -428,7 +433,7 @@
   /* ── 사이드 패널 (모바일 드로어 / PC 상시) ── */
   var sideOpen = false;
   function isDesktop() {
-    try { return window.matchMedia('(min-width: 1024px)').matches; } catch (e) { return false; }
+    try { return window.matchMedia('(min-width: 1024px) and (min-height: 541px)').matches; } catch (e) { return false; }
   }
   function updateSideInert() {
     var hide = !isDesktop() && !sideOpen;
@@ -705,7 +710,7 @@
     });
 
     try {
-      var mq = window.matchMedia('(min-width: 1024px)');
+      var mq = window.matchMedia('(min-width: 1024px) and (min-height: 541px)');
       if (mq.addEventListener) {
         mq.addEventListener('change', function () {
           if (isDesktop()) closeSide();
@@ -714,6 +719,14 @@
         });
       }
     } catch (e) {}
+
+    window.addEventListener('orientationchange', function () {
+      window.setTimeout(function () {
+        if (isDesktop()) closeSide();
+        updateSideInert();
+        updateStickyHeights();
+      }, 120);
+    });
 
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
       document.fonts.ready.then(function () { updateStickyHeights(); });
