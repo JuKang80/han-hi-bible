@@ -8,6 +8,7 @@
 ```text
 index.html                    # 리더 화면 + 정보 모달 + PPT 모드 오버레이 (루트 진입점)
 css/oled.css                  # 강단 OLED 블랙 테마 · 반응형 레이아웃 · PPT 모드 스타일
+js/core.js                    # 공용 상수·DOM 도우미 (니쿠드 제거, 요소 생성, 절 본문, 토스트, 절 나누기)
 js/app.js                     # 장 이동, 표시 모드, 니쿠드, 글자 크기, 책갈피, 키보드, 데이터 로드
 js/ppt.js                     # 교회 TV PPT 모드 (1~4절 자동 맞춤, 암전, 장 이동)
 data/index.json               # 책 목록 (현재 마태복음 1권)
@@ -17,7 +18,7 @@ scripts/verify_matthew_data.py# 데이터 무결성 자동 감사 (절 수·원�
 docs/matthew-webview.md       # 이 문서
 ```
 
-모든 자산 경로는 상대 경로(`./data/...`, `css/oled.css`, `js/app.js`)라서 GitHub Pages 하위 경로(`/han-hi-bible/`)에서도 그대로 동작합니다.
+모든 자산 경로는 상대 경로(`./data/...`, `css/oled.css`, `js/core.js`, `js/app.js`, `js/ppt.js`)라서 GitHub Pages 하위 경로(`/han-hi-bible/`)에서도 그대로 동작합니다.
 
 ## 데이터 원천과 절 정렬
 

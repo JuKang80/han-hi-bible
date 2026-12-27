@@ -2,34 +2,55 @@
    한·히 대조 성경 — 시안 1 · 강단 OLED 블랙
    Pure black (#000) pulpit reader. Mobile-first; wide layouts
    (>=900px verses, >=1024px persistent chapter sidebar) adapt dynamically.
+
+   목차
+     1. 디자인 토큰
+     2. 기본 요소 · 공통 배지
+     3. 레이아웃 · 사이드 패널
+     4. 상단 고정 바
+     5. 본문 (장 머리 · 절 목록)
+     6. 바닥 고지
+     7. 반응형 브레이크포인트 (600 / 900 / 1024 / 1400 / <=379)
+     8. 정보 모달 · 토스트
+     9. PPT 모드
+    10. 움직임 최소화
    ═══════════════════════════════════════════════════════════════ */
 
+/* ── 1. 디자인 토큰 ─────────────────────────────────────────── */
 :root {
+  /* 팔레트 */
   --bg: #000000;
   --ko-text: #F5F5F7;
   --he-text: #FFE08A;
   --accent: #E9B96C;
   --accent-ink: #171106;
+  --accent-wash: #1C1708;
+  --accent-12: rgba(233, 185, 108, .12);
+  --accent-30: rgba(233, 185, 108, .30);
   --muted: #BEC2CC;
   --dim: #9CA1AE;
   --line: rgba(255, 255, 255, .14);
   --line-strong: rgba(255, 255, 255, .26);
   --surface: #0D0E11;
   --surface-2: #17191E;
+  --side-bg: #08090B;
+  --modal-bg: #0C0D10;
   --focus-ring: #9CC7FF;
 
+  /* 본문 기본 크기 · JS가 갱신하는 런타임 측정값 */
   --ko-base: 18.5px;
   --he-base: 24px;
   --fstep: 0;
-
   --hdr-h: 132px;
   --sub-h: 0px;
 
+  /* 글꼴 */
   --ko-font: "Noto Sans KR", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans CJK KR Regular", sans-serif;
   --he-font: "Noto Serif Hebrew", "SBL Hebrew", "Ezra SIL", "David Libre", "Frank Ruhl Libre", "Times New Roman", "FreeSerif", serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
+/* ── 2. 기본 요소 · 공통 배지 ───────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
@@ -53,7 +74,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-body.no-scroll { overflow: hidden; }
+body.no-scroll,
 body.ppt-on { overflow: hidden; }
 
 button { font: inherit; color: inherit; }
@@ -76,7 +97,6 @@ a { color: var(--accent); }
 }
 .skip-link:focus { top: calc(8px + env(safe-area-inset-top)); }
 
-/* ── 공통 배지 ─────────────────────────────────────────────── */
 .badge-translation {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 3px 9px; border-radius: 999px;
@@ -87,19 +107,17 @@ a { color: var(--accent); }
 }
 .badge-small { padding: 1px 7px; font-size: 11px; }
 
-/* ══════════════════════════════════════════════════════════════
-   앱 레이아웃 — 모바일 1열 / PC(>=1024px) 좌측 사이드바 + 본문
-   ══════════════════════════════════════════════════════════════ */
+/* ── 3. 레이아웃 · 사이드 패널 ──────────────────────────────── */
 .app { min-height: 100vh; min-height: 100dvh; }
 .main { min-width: 0; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 
-/* ── 사이드 패널 (모바일 드로어) ── */
+/* 모바일 드로어 (1024px+에서는 상시 사이드바) */
 .side {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 70;
   width: min(86vw, 330px);
   display: flex; flex-direction: column; gap: 16px;
   padding: calc(14px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-left)) calc(16px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-  background: #08090B; border-right: 1px solid var(--line);
+  background: var(--side-bg); border-right: 1px solid var(--line);
   overflow-y: auto; overscroll-behavior: contain;
   transform: translateX(-105%); visibility: hidden;
   transition: transform .22s ease, visibility .22s;
@@ -163,7 +181,7 @@ a { color: var(--accent); }
 .side-foot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
 .side-info-btn { width: 100%; }
 
-/* ── 상단 고정 바 ── */
+/* ── 4. 상단 고정 바 ────────────────────────────────────────── */
 .topbar {
   position: sticky; top: 0; z-index: 40;
   background: rgba(0, 0, 0, .97);
@@ -240,9 +258,9 @@ a { color: var(--accent); }
   font-family: var(--mono); font-size: 11.5px; font-weight: 700;
   color: var(--muted); font-variant-numeric: tabular-nums; user-select: none;
 }
-.tool[aria-pressed="true"] { background: #1C1708; border-color: var(--accent); color: var(--accent); }
+.tool[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent); }
 
-/* ── 본문 영역 ── */
+/* ── 5. 본문 (장 머리 · 절 목록) ────────────────────────────── */
 .content {
   flex: 1 1 auto; width: 100%; max-width: 1180px; margin: 0 auto;
   padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
@@ -281,7 +299,7 @@ a { color: var(--accent); }
 /* 헤더 항목 (모바일 숨김, PC 표시) */
 .colheads { display: none; }
 
-/* ── 절 목록 (모바일: 1열 스택) ── */
+/* 모바일: 절 목록 1열 스택 (번호 · 한글 · 히브리어 · 책갈피) */
 .verse-list { display: flex; flex-direction: column; min-width: 0; }
 
 .verse {
@@ -295,9 +313,9 @@ a { color: var(--accent); }
   min-width: 0;
 }
 .verse:last-child { border-bottom: 0; }
-.verse.is-bookmarked { background: linear-gradient(90deg, rgba(233, 185, 108, .12), rgba(233, 185, 108, 0) 55%); }
+.verse.is-bookmarked { background: linear-gradient(90deg, var(--accent-12), rgba(233, 185, 108, 0) 55%); }
 .verse.flash { animation: verse-flash 1.3s ease-out; }
-@keyframes verse-flash { 0% { background: rgba(233, 185, 108, .30); } 100% { background: transparent; } }
+@keyframes verse-flash { 0% { background: var(--accent-30); } 100% { background: transparent; } }
 
 .vnum {
   grid-column: 1; grid-row: 1; padding-top: 4px;
@@ -331,12 +349,12 @@ a { color: var(--accent); }
   width: 44px; height: 44px; margin-top: -4px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: 10px; background: transparent;
-  color: #9CA1AE; font-size: 19px; line-height: 1; cursor: pointer;
+  color: var(--dim); font-size: 19px; line-height: 1; cursor: pointer;
 }
 .bm:hover { color: var(--ko-text); background: var(--surface-2); }
 .verse.is-bookmarked .bm { color: var(--accent); }
 
-/* 표시 언어 모드 */
+/* 표시 언어 모드 (모바일) */
 html[data-lang="ko"] .he { display: none; }
 html[data-lang="he"] .ko { display: none; }
 html[data-lang="he"] .he { grid-row: 1; }
@@ -350,7 +368,7 @@ html[data-lang="he"] .he { grid-row: 1; }
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
 
-/* ── 바닥 고지 ── */
+/* ── 6. 바닥 고지 ──────────────────────────────────────────── */
 .site-foot {
   margin-top: 20px; padding: 16px 2px calc(26px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
@@ -358,20 +376,17 @@ html[data-lang="he"] .he { grid-row: 1; }
 }
 .foot-line { margin: 0 0 6px; }
 .foot-line strong { color: #E6E7EB; font-weight: 700; }
-.foot-note { color: var(--muted); }
 
-/* ══════════════════════════════════════════════════════════════
-   태블릿 (>= 600px): 여백·글자 크기 완만한 확대
-   ══════════════════════════════════════════════════════════════ */
+/* ── 7. 반응형 브레이크포인트 ──────────────────────────────── */
+
+/* 태블릿 (>= 600px): 여백·글자 크기 완만한 확대 */
 @media (min-width: 600px) {
   :root { --ko-base: 19.5px; --he-base: 25px; }
   .verse { grid-template-columns: 2.5rem minmax(0, 1fr) 2.75rem; column-gap: 8px; padding: 18px 4px; }
   .content { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
 }
 
-/* ══════════════════════════════════════════════════════════════
-   PC / 가로모드 (>= 900px 또는 가로모드 >= 600px): 2단 좌우 1:1 대조
-   ══════════════════════════════════════════════════════════════ */
+/* PC / 가로모드 (>= 900px 또는 가로모드 >= 600px): 2단 좌우 1:1 대조 */
 @media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
   :root { --ko-base: 20.5px; --he-base: 27px; }
 
@@ -385,7 +400,7 @@ html[data-lang="he"] .he { grid-row: 1; }
     font-size: 12.5px; font-weight: 700; letter-spacing: .01em; color: var(--muted);
     line-height: 1.45;
   }
-  .colheads .ch-num { padding-top: 0; font-family: var(--mono); font-size: 11.5px; color: var(--accent); }
+  .colheads .ch-num { font-family: var(--mono); font-size: 11.5px; color: var(--accent); }
   .colheads .ch-ko { padding-right: 34px; }
   .colheads .ch-he {
     border-left: 1px solid var(--line); padding-left: 34px;
@@ -398,32 +413,31 @@ html[data-lang="he"] .he { grid-row: 1; }
     column-gap: 0; row-gap: 0;
     padding: 28px 0 28px 6px;
   }
-  .vnum { grid-column: 1; grid-row: 1; padding-top: 5px; font-size: 13.5px; }
-  .ko { grid-column: 2; grid-row: 1; padding-right: 34px; line-height: 1.8; }
-  .he { grid-column: 3; grid-row: 1; border-left: 1px solid var(--line); padding-left: 34px; margin: 0; line-height: 1.9; }
-  .bm { grid-column: 4; grid-row: 1; margin-top: -8px; }
+  .vnum { padding-top: 5px; font-size: 13.5px; }
+  .ko { padding-right: 34px; line-height: 1.8; }
+  .he { grid-column: 3; grid-row: 1; border-left: 1px solid var(--line); padding-left: 34px; line-height: 1.9; }
+  .bm { grid-column: 4; margin-top: -8px; }
+
+  /* 한글만 / 히브리어만: 단일 본문 열 */
+  html[data-lang="ko"] .verse,
+  html[data-lang="he"] .verse { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
+  html[data-lang="ko"] .bm,
+  html[data-lang="he"] .bm { grid-column: 3; }
+  html[data-lang="ko"] .colheads,
+  html[data-lang="he"] .colheads { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
 
   /* 한글만 */
-  html[data-lang="ko"] .verse { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
   html[data-lang="ko"] .ko { padding-right: 0; }
-  html[data-lang="ko"] .bm { grid-column: 3; }
-  html[data-lang="ko"] .colheads { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
   html[data-lang="ko"] .colheads .ch-ko { padding-right: 0; }
   html[data-lang="ko"] .colheads .ch-he { display: none; }
 
   /* 히브리어만 */
-  html[data-lang="he"] .verse { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
   html[data-lang="he"] .he { grid-column: 2; border-left: 0; padding-left: 0; }
-  html[data-lang="he"] .bm { grid-column: 3; }
-  html[data-lang="he"] .colheads { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
   html[data-lang="he"] .colheads .ch-ko { display: none; }
   html[data-lang="he"] .colheads .ch-he { grid-column: 2; border-left: 0; padding-left: 0; }
 }
 
-/* ══════════════════════════════════════════════════════════════
-   모바일 가로모드 (orientation: landscape, 세로 높이 <= 540px)
-   상단 바를 1줄로 압축하고 2단 대조 가독성·safe-area를 확보
-   ══════════════════════════════════════════════════════════════ */
+/* 모바일 가로모드 (orientation: landscape, 세로 높이 <= 540px) */
 @media (orientation: landscape) and (max-height: 540px) {
   :root { --ko-base: 16.5px; --he-base: 21.5px; }
 
@@ -488,9 +502,7 @@ html[data-lang="he"] .he { grid-row: 1; }
   .ppt-page, .ppt-tr { right: max(2.2vw, env(safe-area-inset-right)); }
 }
 
-/* ══════════════════════════════════════════════════════════════
-   PC / 태블릿 넓은 화면 (>= 1024px & 높이 >= 541px): 좌측 사이드바 상시 표시
-   ══════════════════════════════════════════════════════════════ */
+/* PC / 태블릿 넓은 화면 (>= 1024px & 높이 >= 541px): 좌측 사이드바 상시 표시 */
 @media (min-width: 1024px) and (min-height: 541px) {
   .app { display: grid; grid-template-columns: 276px minmax(0, 1fr); }
 
@@ -509,10 +521,6 @@ html[data-lang="he"] .he { grid-row: 1; }
   .chapter-head { padding-top: 22px; }
 }
 
-@media (min-width: 1024px) and (min-height: 640px) {
-  .side { overflow-y: auto; }
-}
-
 @media (min-width: 1400px) {
   :root { --ko-base: 22px; --he-base: 29px; }
   .verse { padding-top: 22px; padding-bottom: 22px; }
@@ -526,20 +534,16 @@ html[data-lang="he"] .he { grid-row: 1; }
   .tool { padding: 0 8px; font-size: 12px; }
 }
 
-/* ══════════════════════════════════════════════════════════════
-   정보 모달
-   ══════════════════════════════════════════════════════════════ */
+/* ── 8. 정보 모달 · 토스트 ──────────────────────────────────── */
 .modal-back {
   position: fixed; inset: 0; z-index: 90;
   display: flex; align-items: center; justify-content: center;
-  padding: 16px;
-  padding-top: calc(16px + env(safe-area-inset-top));
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   background: rgba(0, 0, 0, .74);
 }
 .modal-card {
   width: min(640px, 100%); max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain;
-  background: #0C0D10; border: 1px solid var(--line-strong); border-radius: 16px;
+  background: var(--modal-bg); border: 1px solid var(--line-strong); border-radius: 16px;
   padding: 18px 18px 20px; color: var(--ko-text);
 }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
@@ -551,9 +555,6 @@ html[data-lang="he"] .he { grid-row: 1; }
 .info-sec strong { color: var(--ko-text); }
 .info-sec a { word-break: break-all; }
 
-/* ══════════════════════════════════════════════════════════════
-   토스트
-   ══════════════════════════════════════════════════════════════ */
 .toast {
   position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
   transform: translate(-50%, 8px); z-index: 110;
@@ -564,13 +565,17 @@ html[data-lang="he"] .he { grid-row: 1; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ══════════════════════════════════════════════════════════════
-   PPT 모드 · 교회 TV/프로젝터 송출용 풀스크린 오버레이
-   ══════════════════════════════════════════════════════════════ */
+/* ── 9. PPT 모드 · 교회 TV/프로젝터 송출용 풀스크린 오버레이 ── */
 .ppt-overlay {
   --ppt-he-serif: "Noto Serif Hebrew", "SBL Hebrew", "Ezra SIL", "Frank Ruhl Libre", "Cardo", "Times New Roman", "FreeSerif", ui-serif, serif;
-  --ppt-bg: #000000; --ppt-text: #F5F5F7; --ppt-accent: #E9B96C; --ppt-he: #FFE08A;
-  --ppt-muted: #A9ADB8; --ppt-ctrl-bg: rgba(14, 16, 20, .92); --ppt-ctrl-line: rgba(255, 255, 255, .18);
+  --ppt-bg: var(--bg);
+  --ppt-text: var(--ko-text);
+  --ppt-accent: var(--accent);
+  --ppt-he: var(--he-text);
+  --ppt-muted: #A9ADB8;
+  --ppt-text-soft: #F3F4F6;
+  --ppt-ctrl-bg: rgba(14, 16, 20, .92);
+  --ppt-ctrl-line: rgba(255, 255, 255, .18);
   display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
   z-index: 200; background: var(--ppt-bg); color: var(--ppt-text); overflow: hidden; outline: none;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
@@ -650,13 +655,13 @@ html[data-lang="he"] .he { grid-row: 1; }
 }
 .ppt-btn:hover { background: rgba(255, 255, 255, .08); }
 .ppt-btn.on { background: var(--ppt-accent); color: #191204; border-color: var(--ppt-accent); }
-.ppt-btn.nav { border-color: rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .06); color: #F3F4F6; }
+.ppt-btn.nav { border-color: rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .06); color: var(--ppt-text-soft); }
 .ppt-btn.exit { border-color: rgba(248, 113, 113, .6); color: #FECACA; }
 
 .ppt-toast {
   position: absolute; left: 50%; top: calc(1.8vh + env(safe-area-inset-top)); transform: translate(-50%, -8px); z-index: 6;
-  padding: 6px 12px; border-radius: 999px; background: rgba(20, 22, 28, .92); border: 1px solid rgba(255, 255, 255, .18);
-  color: #F3F4F6; font-size: 12px; font-weight: 700; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+  padding: 6px 12px; border-radius: 999px; background: rgba(20, 22, 28, .92); border: 1px solid var(--ppt-ctrl-line);
+  color: var(--ppt-text-soft); font-size: 12px; font-weight: 700; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
   opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
 }
 .ppt-toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -671,7 +676,7 @@ html[data-lang="he"] .he { grid-row: 1; }
   .ppt-zone { width: 12vw; }
 }
 
-/* 움직임 최소화 설정 */
+/* ── 10. 움직임 최소화 설정 ─────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
   html { scroll-behavior: auto !important; }
