@@ -11,7 +11,7 @@ css/oled.css                  # 강단 OLED 블랙 테마 · 반응형 레이아
 js/core.js                    # 공용 상수·DOM 도우미 (니쿠드 제거, 요소 생성, 절 본문, 토스트, 절 나누기)
 js/app.js                     # 장 이동, 표시 모드, 니쿠드, 글자 크기, 책갈피, 키보드, 데이터 로드
 js/ppt.js                     # 교회 TV PPT 모드 (1~4절 자동 맞춤, 암전, 장 이동)
-data/index.json               # 책 목록 (마태복음 28장, 마가복음 16장, 누가복음 24장, 요한복음 21장, 사도행전 28장, 로마서 16장, 고린도전서 16장, 고린도후서 13장, 갈라디아서 6장, 에베소서 6장, 빌립보서 4장, 골로새서 4장, 데살로니가전서 5장, 데살로니가후서 3장, 디모데전서 6장, 디모데후서 4장, 디도서 3장, 빌레몬서 1장, 히브리서 13장)
+data/index.json               # 책 목록 (마태복음 28장, 마가복음 16장, 누가복음 24장, 요한복음 21장, 사도행전 28장, 로마서 16장, 고린도전서 16장, 고린도후서 13장, 갈라디아서 6장, 에베소서 6장, 빌립보서 4장, 골로새서 4장, 데살로니가전서 5장, 데살로니가후서 3장, 디모데전서 6장, 디모데후서 4장, 디도서 3장, 빌레몬서 1장, 히브리서 13장, 야고보서 5장)
 data/books/mat.json           # 마태복음 1~28장 본문 (절별 ko/he)
 data/books/mrk.json           # 마가복음 1~16장 본문 (절별 ko/he, docs/mark-sequential.md)
 data/books/luk.json           # 누가복음 1~24장 본문 (절별 ko/he, docs/luke-sequential.md)
@@ -31,6 +31,7 @@ data/books/2ti.json           # 디모데후서 1~4장 본문 (절별 ko/he, doc
 data/books/tit.json           # 디도서 1~3장 본문 (절별 ko/he, docs/tit-sequential.md)
 data/books/phm.json           # 빌레몬서 1장 본문 (절별 ko/he, docs/phm-sequential.md)
 data/books/heb.json           # 히브리서 1~13장 본문 (절별 ko/he, docs/heb-sequential.md)
+data/books/jas.json           # 야고보서 1~5장 본문 (절별 ko/he, docs/jas-sequential.md)
 scripts/build_matthew_data.py # 원천 SQLite + OSIS → data/books/mat.json 재생성
 scripts/verify_matthew_data.py# 마태복음 데이터 무결성 자동 감사 (절 수·원문 일치·금지 판본 0건)
 scripts/build_mark_data.py    # 마가복음 1~N장 재생성 (--upto 16, index.json MRK 항목)
@@ -69,6 +70,8 @@ scripts/build_phm_data.py     # 빌레몬서 1~N장 재생성 (--upto 1, index.j
 scripts/verify_phm_data.py    # 빌레몬서 수록 장 전체 무결성 감사
 scripts/build_heb_data.py     # 히브리서 1~N장 재생성 (--upto 13, index.json HEB 항목)
 scripts/verify_heb_data.py    # 히브리서 수록 장 전체 무결성 감사
+scripts/build_jas_data.py     # 야고보서 1~N장 재생성 (--upto 5, index.json JAS 항목)
+scripts/verify_jas_data.py    # 야고보서 수록 장 전체 무결성 감사
 docs/matthew-webview.md       # 이 문서
 docs/mark-sequential.md       # 마가복음 장 순서 수록 절차
 docs/luke-sequential.md       # 누가복음 장 순서 수록 절차
@@ -88,6 +91,7 @@ docs/2ti-sequential.md        # 디모데후서 장 순서 수록 절차
 docs/tit-sequential.md        # 디도서 장 순서 수록 절차
 docs/phm-sequential.md        # 빌레몬서 장 순서 수록 절차
 docs/heb-sequential.md        # 히브리서 장 순서 수록 절차
+docs/jas-sequential.md        # 야고보서 장 순서 수록 절차
 ```
 
 모든 자산 경로는 상대 경로(`./data/...`, `css/oled.css`, `js/core.js`, `js/app.js`, `js/ppt.js`)라서 GitHub Pages 하위 경로(`/han-hi-bible/`)에서도 그대로 동작합니다.
@@ -158,7 +162,7 @@ python3 scripts/verify_matthew_data.py \
 ## 화면과 기능
 
 - **디자인**: 순수 블랙 `#000000` · 한글 `#F5F5F7` · 히브리어 `#FFE08A` · 강조 `#E9B96C`
-- **책 전환**: 사이드바 `책 선택`( `#bookSwitch` )이 `data/index.json`의 `books`를 버튼으로 표시 — 마태복음(28장) ↔ 마가복음(16장) ↔ 누가복음(24장) ↔ 요한복음(21장) ↔ 사도행전(28장) ↔ 로마서(16장) ↔ 고린도전서(16장) ↔ 고린도후서(13장) ↔ 갈라디아서(6장) ↔ 에베소서(6장) ↔ 빌립보서(4장) ↔ 골로새서(4장) ↔ 데살로니가전서(5장) ↔ 데살로니가후서(3장) ↔ 디모데전서(6장) ↔ 디모데후서(4장) ↔ 디도서(3장) ↔ 빌레몬서(1장) ↔ 히브리서(13장). 책별로 읽던 위치를 따로 저장
+- **책 전환**: 사이드바 `책 선택`( `#bookSwitch` )이 `data/index.json`의 `books`를 버튼으로 표시 — 마태복음(28장) ↔ 마가복음(16장) ↔ 누가복음(24장) ↔ 요한복음(21장) ↔ 사도행전(28장) ↔ 로마서(16장) ↔ 고린도전서(16장) ↔ 고린도후서(13장) ↔ 갈라디아서(6장) ↔ 에베소서(6장) ↔ 빌립보서(4장) ↔ 골로새서(4장) ↔ 데살로니가전서(5장) ↔ 데살로니가후서(3장) ↔ 디모데전서(6장) ↔ 디모데후서(4장) ↔ 디도서(3장) ↔ 빌레몬서(1장) ↔ 히브리서(13장) ↔ 야고보서(5장). 책별로 읽던 위치를 따로 저장
 - **상단 고정 바**: 장 선택 버튼(모바일 드로어 / PC 좌측 사이드바), 절 수, **`번역본` 배지**, `📺 PPT 모드`
 - **표시 언어**: `한글+히브리어` / `한글만` / `히브리어만` (`html[data-lang]`로 전환)
 - **니쿠드 ON/OFF**: OFF일 때 히브리어 조합 부호(U+0591–U+05BD, U+05BF, U+05C1–05C2, U+05C4–05C5, U+05C7)만 제거. 마카프(`־`, U+05BE)와 소프 파수크(`׃`, U+05C3) 문장부호는 보존
