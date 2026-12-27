@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
-<title>마태복음 한·히 대조 성경 — 개역한글(1961) × Delitzsch(번역본)</title>
-<meta name="description" content="마태복음 1~28장을 성경전서 개역한글판(1961)과 히브리어 프란츠 델리츠 번역본(1877/1892)으로 절 단위 1:1 대조해 읽는 강단 OLED 블랙 웹뷰.">
-<meta property="og:title" content="마태복음 한·히 대조 성경 — 개역한글(1961) × Delitzsch(번역본)">
+<title>한·히 대조 성경 — 개역한글(1961) × Delitzsch(번역본)</title>
+<meta name="description" content="성경전서 개역한글판(1961)과 히브리어 프란츠 델리츠 번역본(1877/1892)으로 절 단위 1:1 대조해 읽는 강단 OLED 블랙 웹뷰. 마태복음 1~28장, 마가복음 수록.">
+<meta property="og:title" content="한·히 대조 성경 — 개역한글(1961) × Delitzsch(번역본)">
 <meta property="og:description" content="성경전서 개역한글판(1961)과 히브리어 Franz Delitzsch 번역본(1877/1892, Public Domain)을 절 단위로 대조하는 정적 웹뷰.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='1' y='1' width='62' height='62' rx='13' fill='none' stroke='%23E9B96C' stroke-width='2'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23E9B96C' font-family='serif'%3E%D7%90%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+Hebrew:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/oled.css?v=20261227f">
+<link rel="stylesheet" href="css/oled.css?v=20261227h">
 </head>
 <body>
 <a class="skip-link" href="#verseList">본문으로 건너뛰기</a>
@@ -27,10 +27,15 @@
       <div>
         <p class="side-kicker">한·히 대조 성경</p>
         <h2 class="side-title" id="sideBookName">마태복음</h2>
-        <p class="side-sub">1~28장 · 개역한글(1961) × Delitzsch <span class="badge-translation badge-small">번역본</span></p>
+        <p class="side-sub"><span id="sideSubRange">1~28장</span> · 개역한글(1961) × Delitzsch <span class="badge-translation badge-small">번역본</span></p>
       </div>
       <button type="button" class="icon-btn side-close" id="sideClose" aria-label="장 선택 패널 닫기">✕</button>
     </div>
+
+    <section class="side-sec" aria-labelledby="bookPickTitle">
+      <h3 class="side-sec-title" id="bookPickTitle">책 선택</h3>
+      <div class="book-switch" id="bookSwitch" role="group" aria-label="책 선택"></div>
+    </section>
 
     <section class="side-sec" aria-labelledby="chapGridTitle">
       <h3 class="side-sec-title" id="chapGridTitle">장 선택</h3>
@@ -56,7 +61,7 @@
         <div class="bar-row bar-primary">
           <button type="button" class="icon-btn" id="sideToggle" aria-label="장 선택과 책갈피 패널 열기" aria-controls="side" aria-expanded="false">☰</button>
           <button type="button" class="book-btn" id="bookBtn" aria-label="장 선택 (현재 마태복음 1장)">
-            <span class="book-name">마태복음</span>
+            <span class="book-name" id="bookNameTop">마태복음</span>
             <span class="book-ch" id="bookChLabel">1장</span>
             <span class="caret" aria-hidden="true">▾</span>
           </button>
@@ -85,7 +90,7 @@
     <main class="content" id="content">
       <!-- 로딩 상태 -->
       <div class="state-box" id="loadingBox" role="status" aria-live="polite">
-        <p class="state-msg">마태복음 본문을 불러오는 중…</p>
+        <p class="state-msg" id="loadingMsg">본문을 불러오는 중…</p>
       </div>
 
       <!-- 로딩 실패 상태 -->
@@ -119,7 +124,7 @@
         <p class="filter-empty" id="filterEmpty" hidden><span id="filterEmptyText">이 장에는 책갈피한 절이 없습니다.</span> <button type="button" class="inline-link" id="filterClear">전체 절 보기</button></p>
 
         <div class="scroll-sentinel" id="scrollSentinel" aria-hidden="true"></div>
-        <p class="book-end-note" id="bookEndNote" hidden>마태복음 마지막 장(28장)입니다.</p>
+        <p class="book-end-note" id="bookEndNote" hidden>마지막 장입니다.</p>
       </div>
 
       <footer class="site-foot" id="siteFoot">
@@ -150,8 +155,9 @@
       </section>
       <section class="info-sec">
         <h3>절 정렬과 빠진 절</h3>
-        <p>마태복음 1~28장은 절 번호를 그대로 맞춰 1:1로 대조합니다. 개역한글(1961)에는 수록되지 않은 <strong>마태복음 17:21, 18:11, 23:14</strong> 세 절이 Delitzsch에는 있어, 해당 자리에 히브리어만 표시하고 한글 칸에는 “개역한글(1961)에 수록되지 않은 절입니다.”라는 안내를 둡니다. 어느 쪽 본문도 임의로 더하거나 지우지 않았습니다.</p>
-        <p>수록 절 수: 전체 <strong>1,071</strong>절 자리 — 한글 개역한글(1961) <strong>1,068</strong>절 · 히브리어 Delitzsch <strong>1,071</strong>절.</p>
+        <p>책과 장은 절 번호를 그대로 맞춰 1:1로 대조합니다. 개역한글(1961)에 수록되지 않은 절은 Delitzsch에는 있어, 해당 자리에 히브리어만 표시하고 한글 칸에는 “개역한글(1961)에 수록되지 않은 절입니다.”라는 안내를 둡니다. 어느 쪽 본문도 임의로 더하거나 지우지 않았습니다.</p>
+        <p>마태복음(1~28장)에서 개역한글(1961)에 없는 절은 <strong>17:21, 18:11, 23:14</strong> 세 절이고, 마가복음에서는 <strong>9:44, 9:46, 11:26, 15:28</strong> 네 절입니다(해당 장이 수록되어 있을 때 히브리어만 표시). 마가복음은 1장부터 장 순서대로 차례로 수록합니다.</p>
+        <p>현재 책의 수록 절 수: 전체 <strong id="infoCountSlot">1,071</strong>절 자리 — 한글 개역한글(1961) <strong id="infoCountKo">1,068</strong>절 · 히브리어 Delitzsch <strong id="infoCountHe">1,071</strong>절.</p>
       </section>
       <section class="info-sec">
         <h3>라이선스 구분</h3>
@@ -202,7 +208,7 @@
 <div class="sr-only" id="srStatus" role="status" aria-live="polite"></div>
 
 <script src="js/core.js?v=20261227f" defer></script>
-<script src="js/app.js?v=20261227f" defer></script>
+<script src="js/app.js?v=20261227h" defer></script>
 <script src="js/ppt.js?v=20261227g" defer></script>
 </body>
 </html>

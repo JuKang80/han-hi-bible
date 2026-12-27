@@ -304,6 +304,27 @@ def write_json(path: str, payload: dict) -> None:
         f.write("\n")
 
 
+def update_index(index_path: str, mat_index: dict) -> None:
+    """Replace only the MAT entry in data/index.json; other books (e.g. MRK) are kept."""
+    entry = mat_index["books"][0]
+    if os.path.isfile(index_path):
+        with open(index_path, encoding="utf-8") as f:
+            index = json.load(f)
+        if index.get("schema_version") != 1 or not isinstance(index.get("books"), list):
+            fail(f"unexpected index.json structure: {index_path}")
+    else:
+        index = {"schema_version": 1, "books": []}
+    books = index["books"]
+    hits = [i for i, b in enumerate(books) if b.get("code") == BOOK_CODE or b.get("slug") == "mat"]
+    if len(hits) > 1:
+        fail("index.json has duplicate MAT entries")
+    if hits:
+        books[hits[0]] = entry
+    else:
+        books.insert(0, entry)
+    write_json(index_path, index)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build Matthew KRV 1961 × Delitzsch JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
@@ -314,14 +335,14 @@ def main() -> None:
 
     data, index = build(args.krv, args.hebd)
     write_json(args.out, data)
-    write_json(args.index, index)
+    update_index(args.index, index)
 
     c = data["counts"]
     print(
         f"OK: {args.out} — chapters={c['chapters']} verse_slots={c['verse_slots']} "
         f"ko={c['ko_verses']} he={c['he_verses']} ko_omitted={c['ko_omitted']}"
     )
-    print(f"OK: {args.index}")
+    print(f"OK: {args.index} (MAT entry only; other books are kept)")
 
 
 if __name__ == "__main__":

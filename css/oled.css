@@ -143,6 +143,18 @@ a { color: var(--accent); }
 .side-sub { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
 .side-close { flex: 0 0 auto; }
 
+/* 책 전환 (마태복음 · 마가복음 …) */
+.book-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+.book-switch-btn {
+  flex: 1 1 auto; min-height: 40px; padding: 6px 10px;
+  display: inline-flex; align-items: baseline; justify-content: center; gap: 6px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ko-text); font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.book-switch-btn:hover { background: var(--surface-2); border-color: var(--line-strong); }
+.book-switch-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.book-switch-meta { font-family: var(--mono); font-size: 10.5px; font-weight: 700; opacity: .72; }
+
 .side-sec { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .side-sec-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
 .bm-count {
