@@ -13,5 +13,4 @@
 ## 출처 및 라이선스
 - **한글 본문**: 성경전서 개역한글판(1961) · 대한성서공회 (저작재산권 소멸, 원문 수정 없음)
 - **신약 히브리어 (`번역본`)**: Franz Delitzsch Hebrew New Testament (1877/1892, Public Domain) — 헬라어 원전을 옮긴 번역본이며 원어 원전이 아닙니다.
-- 상세 출처 및 판본 기준은 [`DATA_LICENSES.md`](DATA_LICENSES.md)를 참고하세요.
-- 코드 라이선스: [`LICENSE`](LICENSE) (MIT, 성경 본문 제외)
+- **코드 라이선스**: [`LICENSE`](LICENSE) (MIT, 성경 본문 제외)
