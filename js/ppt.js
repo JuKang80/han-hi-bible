@@ -389,6 +389,9 @@
     if (!HHB.isBookReady()) return;
     var pos = topVisibleReaderVerse();
     openAt(pos.ch, pos.v, state.fontStep);
+    // 사용자가 PPT 버튼을 눌러 들어올 때는 브라우저 전체화면도 함께 요청해 탭·주소창을 바로 숨긴다.
+    // 새로고침 복원은 openAt()을 직접 부르므로 여기(open)에만 둔다 — 사용자 제스처 없는 요청은 브라우저가 거부한다.
+    if (!fullscreenElement() && fsRequestFn()) requestFullscreen();
   }
 
   function close() {
