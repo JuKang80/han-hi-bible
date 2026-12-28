@@ -14,8 +14,9 @@ Checks (exit non-zero on any failure):
      flagged `ko_omitted` verses (Exodus 1..10 has none — the pinned 1961
      sqlite source has a row for all 274 KRV verse slots).
   3. Every verse has Hebrew letters (U+05D0-U+05EA) and niqqud/cantillation marks.
-     Every verse ends with sof pasuq (U+05C3) except WLC 4.20 Exod 2:5, which has
-     no sof pasuq in the source (same in UXLC 2.6 and the scrollmapper mirror).
+     Every verse ends with sof pasuq (U+05C3) except WLC 4.20 Exod 2:5, 14:25 and
+     14:29, which have no sof pasuq in the source (same in UXLC 2.6 and the
+     scrollmapper mirror).
   4. Korean text is verbatim identical to the KRV 1961 SQLite source
      (when --krv is given) — no modernization/editing (동일성유지권).
   5. Hebrew text is verbatim identical to the reading text parsed from the pinned
@@ -24,11 +25,13 @@ Checks (exit non-zero on any failure):
      8:1..28 (`he_ref`; 32 verses) — every WLC verse 1..10 is used exactly once.
   6. Zero prohibited edition strings in data (checked by code points); no
      Delitzsch / 번역본 marking in the OT book (WLC is the original-language text).
-  7. Totals match the pinned source (Exodus 1..10: 274 WLC / 274 KRV verse slots;
+  7. Totals match the pinned source (Exodus 1..20: 545 WLC / 545 KRV verse slots;
      full book 1,213 verses).
-  8. The commas printed in 1:10, 3:6, 3:8, 3:15, 3:17, 4:5, 7:4, 8:13 are kept
-     verbatim; Exodus 1..10 has no parentheses, square brackets or ellipsis (1961).
-  9. Ketiv/qere: one verse in chapters 1..10 — 4:2 (ketiv מזה, qere מַה־זֶּ֣ה) —
+  8. The commas printed in 1:10, 3:6, 3:8, 3:15, 3:17, 4:5, 7:4, 8:13 and 11:2,
+     13:22, 14:9, 14:23, 15:9, 17:12, 20:2 are kept verbatim; Exodus 1..20 has no
+     parentheses, square brackets or ellipsis (1961).
+  9. Ketiv/qere: three verses in chapters 1..20 — 4:2 (ketiv מזה, qere מַה־זֶּ֣ה),
+     16:2 (ketiv וילינו, qere וַיִּלּ֜וֹנוּ), 16:7 (ketiv תלונו, qere תַלִּ֖ינוּ) —
      `he` carries the qere reading and the verse keeps ketiv, qere and he_note fields.
  10. Versification: he_ref/he_note on exactly the 32 verses 8:1..32
      (8:1..4 = WLC 7:26..29, 8:5..32 = WLC 8:1..28); chapters 1..7, 9..10 have no
@@ -88,7 +91,7 @@ EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
     18, 35, 23, 35, 35, 38, 29, 31, 43, 38,
 ]
 
-EXPECTED_NO_SOF_PASUQ_BATCH: list[tuple[int, int]] = [(2, 5)]
+EXPECTED_NO_SOF_PASUQ_ALL: list[tuple[int, int]] = [(2, 5), (14, 25), (14, 29), (34, 6)]
 
 
 def wlc_ref_for(ch: int, v: int) -> tuple[int, int]:
@@ -103,7 +106,7 @@ def wlc_ref_for(ch: int, v: int) -> tuple[int, int]:
 
 
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
-for _ch in range(1, 11):
+for _ch in range(1, 21):  # chapters implemented so far (1..20)
     for _v in range(1, EXPECTED_KRV_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
         _wc, _wv = wlc_ref_for(_ch, _v)
         if (_wc, _wv) != (_ch, _v):
@@ -113,19 +116,24 @@ KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 MAQQEF = "\u05BE"
 PASEQ = "\u05C0"
 SOF_PASUQ = "\u05C3"
-EXPECTED_PASEQ_VERSES = 10
-EXPECTED_MAQQEF_VERSES = 236
-# Per-chapter verse counts carrying paseq / maqqef (WLC Exod.xml, chapters 1..10).
-EXPECTED_PASEQ_BY_CHAPTER = [0, 1, 1, 1, 0, 1, 3, 1, 1, 1]
-EXPECTED_MAQQEF_BY_CHAPTER = [14, 25, 21, 28, 20, 22, 27, 22, 29, 28]
+EXPECTED_PASEQ_VERSES = 34
+EXPECTED_MAQQEF_VERSES = 465
+# Per-chapter verse counts carrying paseq / maqqef (WLC Exod.xml, chapters 1..20).
+EXPECTED_PASEQ_BY_CHAPTER = [0, 1, 1, 1, 0, 1, 3, 1, 1, 1, 3, 3, 3, 3, 2, 4, 3, 1, 1, 1]
+EXPECTED_MAQQEF_BY_CHAPTER = [14, 25, 21, 28, 20, 22, 27, 22, 29, 28, 9, 45, 17, 26, 17, 32, 14, 25, 24, 20]
 
-# Ketiv/qere in chapters 1..10: (chapter, verse) -> [(ketiv, qere), ...].
+# Ketiv/qere in chapters 1..20: (chapter, verse) -> [(ketiv, qere), ...].
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (4, 2): [("מזה", "מַה־זֶּ֣ה")],
+    (16, 2): [("וילינו", "וַיִּלּ֜וֹנוּ")],
+    (16, 7): [("תלונו", "תַלִּ֖ינוּ")],
 }
 EXPECTED_BRACKET_VERSES: list[tuple[int, int]] = []
 EXPECTED_PAREN_VERSES: list[tuple[int, int]] = []
-EXPECTED_COMMA_VERSES = [(1, 10), (3, 6), (3, 8), (3, 15), (3, 17), (4, 5), (7, 4), (8, 13)]
+EXPECTED_COMMA_VERSES = [
+    (1, 10), (3, 6), (3, 8), (3, 15), (3, 17), (4, 5), (7, 4), (8, 13),
+    (11, 2), (13, 22), (14, 9), (14, 23), (15, 9), (17, 12), (20, 2),
+]
 EXPECTED_ELLIPSIS_VERSES: list[tuple[int, int]] = []
 EXPECTED_GEN_ENTRY = {
     "code": "GEN", "slug": "gen", "name": "창세기", "name_en": "Genesis", "testament": "OT",
@@ -236,6 +244,7 @@ def main() -> None:
         data = json.load(f)
 
     loaded_n = len(data.get("chapters", []))
+    expected_no_sof = [(c, v) for (c, v) in EXPECTED_NO_SOF_PASUQ_ALL if c <= loaded_n]
 
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
@@ -396,12 +405,12 @@ def main() -> None:
                 if not NIQQUD_RE.search(he):
                     niqqud_missing += 1
                 if not he.endswith(SOF_PASUQ):
-                    if ref in EXPECTED_NO_SOF_PASUQ_BATCH:
+                    if ref in expected_no_sof:
                         no_sof_expected_found.append(ref)
                     else:
                         sof_pasuq_missing += 1
                         notes.append(f"no sof pasuq at {ref}")
-                elif ref in EXPECTED_NO_SOF_PASUQ_BATCH:
+                elif ref in expected_no_sof:
                     notes.append(f"unexpected sof pasuq at {ref} (exception list)")
                 if PASEQ in he:
                     paseq_verses += 1
@@ -483,7 +492,7 @@ def main() -> None:
     check("verse-number difference verses (he_ref + he_note) match expected",
           sorted(he_ref_found) == expected_refs,
           f"{sorted(he_ref_found)} vs {expected_refs}")
-    check("chapters 1..7, 9..10 have no verse-number difference (only chapter 8)",
+    check("chapters 1..20 have no verse-number difference except chapter 8",
           not any(c != 8 for c, _v in he_ref_found), str([r for r in he_ref_found if r[0] != 8]))
     check("WLC verse count matches slots", total_he == total_slots, f"{total_he} vs {total_slots}")
     check("KRV verse count matches slots minus omissions", total_ko == total_slots - len(expected_omitted),
@@ -496,10 +505,11 @@ def main() -> None:
     }, str(data["counts"]))
     check("every verse has Hebrew letters", missing_hebrew == 0, str(missing_hebrew))
     check("every verse has niqqud/cantillation marks", niqqud_missing == 0, str(niqqud_missing))
-    check("every verse ends with sof pasuq except WLC 4.20 Exod 2:5 (source has none)",
+    check("every verse ends with sof pasuq except WLC 4.20 Exod 2:5, 14:25, 14:29 (source has none)",
           sof_pasuq_missing == 0, str(sof_pasuq_missing))
-    check("WLC 4.20 Exod 2:5 exception present (no sof pasuq)", no_sof_expected_found == [(2, 5)],
-          str(no_sof_expected_found))
+    check("WLC 4.20 no-sof-pasuq exceptions present (2:5, 14:25, 14:29 for loaded chapters)",
+          no_sof_expected_found == expected_no_sof,
+          f"{no_sof_expected_found} vs {expected_no_sof}")
     if loaded_n <= len(EXPECTED_MAQQEF_BY_CHAPTER):
         exp_maqqef = sum(EXPECTED_MAQQEF_BY_CHAPTER[:loaded_n])
         exp_paseq = sum(EXPECTED_PASEQ_BY_CHAPTER[:loaded_n])
@@ -598,13 +608,13 @@ def main() -> None:
     expected_parens = [(c, v) for (c, v) in EXPECTED_PAREN_VERSES if c <= loaded_n]
     expected_commas = [(c, v) for (c, v) in EXPECTED_COMMA_VERSES if c <= loaded_n]
     expected_ellipses = [(c, v) for (c, v) in EXPECTED_ELLIPSIS_VERSES if c <= loaded_n]
-    check("bracketed verses in Exodus 1..10 (1961): none, matches expected", bracket_found == expected_brackets,
+    check("bracketed verses in loaded Exodus chapters (1961): none, matches expected", bracket_found == expected_brackets,
           f"{bracket_found} vs {expected_brackets}")
-    check("parenthesis verses in Exodus 1..10 (1961): none, matches expected",
+    check("parenthesis verses in loaded Exodus chapters (1961): none, matches expected",
           paren_found == expected_parens, f"{paren_found} vs {expected_parens}")
-    check("comma verses match expected (1:10, 3:6, 3:8, 3:15, 3:17, 4:5, 7:4, 8:13)",
+    check("comma verses match expected (1:10, 3:6, 3:8, 3:15, 3:17, 4:5, 7:4, 8:13, 11:2, 13:22, 14:9, 14:23, 15:9, 17:12, 20:2)",
           comma_found == expected_commas, f"{comma_found} vs {expected_commas}")
-    check("ellipsis verses in Exodus 1..10 (1961): none, matches expected", ellipsis_found == expected_ellipses,
+    check("ellipsis verses in loaded Exodus chapters (1961): none, matches expected", ellipsis_found == expected_ellipses,
           f"{ellipsis_found} vs {expected_ellipses}")
 
     if loaded_n >= 1:
@@ -699,6 +709,85 @@ def main() -> None:
         check("10:1 Korean text (여호와께서 모세에게 이르시되 바로에게로 들어가라 ...)",
               vmap.get((10, 1), {}).get("ko") == "여호와께서 모세에게 이르시되 바로에게로 들어가라 내가 그의 마음과 그 신하들의 마음을 완강케 함은 나의 표징을 그들 중에 보이기 위함이며",
               str(vmap.get((10, 1), {}).get("ko")))
+    if loaded_n >= 20:
+        # batch 2 (chapters 11..20): 1:1 aligned, no he_ref, two ketiv/qere verses, two no-sof verses
+        check("11:1 aligned 1:1 (no he_ref)", "he_ref" not in vmap.get((11, 1), {}) and not vmap.get((11, 1), {}).get("he_note"),
+              str(vmap.get((11, 1), {}).get("he_ref")))
+        check("11:1 Korean text (여호와께서 모세에게 이르시기를 내가 이제 한가지 재앙을 ...)",
+              vmap.get((11, 1), {}).get("ko") == "여호와께서 모세에게 이르시기를 내가 이제 한가지 재앙을 바로와 애굽에 내린 후에야 그가 너희를 여기서 보낼찌라 그가 너희를 보낼 때에는 여기서 정녕 다 쫓아 내리니",
+              str(vmap.get((11, 1), {}).get("ko")))
+        check("11:1 WLC Hebrew text (וַיֹּאמֶר יְהוָה אֶל־מֹשֶׁה ... מִזֶּה׃)",
+              vmap.get((11, 1), {}).get("he") == "וַיֹּ֨אמֶר יְהוָ֜ה אֶל־מֹשֶׁ֗ה ע֣וֹד נֶ֤גַע אֶחָד֙ אָבִ֤יא עַל־פַּרְעֹה֙ וְעַל־מִצְרַ֔יִם אַֽחֲרֵי־כֵ֕ן יְשַׁלַּ֥ח אֶתְכֶ֖ם מִזֶּ֑ה כְּשַׁ֨לְּח֔וֹ כָּלָ֕ה גָּרֵ֛שׁ יְגָרֵ֥שׁ אֶתְכֶ֖ם מִזֶּֽה׃",
+              str(vmap.get((11, 1), {}).get("he")))
+        check("11:2 Korean text keeps comma (은, 금패물)",
+              vmap.get((11, 2), {}).get("ko") == "백성에게 말하여 남녀로 각기 이웃들에게 은, 금패물을 구하게 하라 하시더니",
+              str(vmap.get((11, 2), {}).get("ko")))
+        check("12:1 Korean text (여호와께서 애굽 땅에서 모세와 아론에게 일러 가라사대)",
+              vmap.get((12, 1), {}).get("ko") == "여호와께서 애굽 땅에서 모세와 아론에게 일러 가라사대",
+              str(vmap.get((12, 1), {}).get("ko")))
+        check("12:51 Korean text (그 같은 날에 여호와께서 이스라엘 자손을 그 군대대로 ...)",
+              vmap.get((12, 51), {}).get("ko") == "그 같은 날에 여호와께서 이스라엘 자손을 그 군대대로 애굽 땅에서 인도하여 내셨더라",
+              str(vmap.get((12, 51), {}).get("ko")))
+        check("13:22 Korean text keeps comma (낮에는 구름 기둥, 밤에는 불 기둥)",
+              vmap.get((13, 22), {}).get("ko") == "낮에는 구름 기둥, 밤에는 불 기둥이 백성 앞에서 떠나지 아니하니라",
+              str(vmap.get((13, 22), {}).get("ko")))
+        check("14:25 WLC Hebrew has no sof pasuq in source (kept verbatim without adding one)",
+              not vmap.get((14, 25), {}).get("he", "").endswith("\u05C3")
+              and vmap.get((14, 25), {}).get("he", "").endswith("בְּמִצְרָֽיִם"),
+              str(vmap.get((14, 25), {}).get("he"))[-30:])
+        check("14:29 WLC Hebrew has no sof pasuq in source (kept verbatim without adding one)",
+              not vmap.get((14, 29), {}).get("he", "").endswith("\u05C3")
+              and vmap.get((14, 29), {}).get("he", "").endswith("וּמִשְּׂמֹאלָֽם"),
+              str(vmap.get((14, 29), {}).get("he"))[-30:])
+        check("15:1 Korean text (이 때에 모세와 이스라엘 자손이 이 노래로 여호와께 노래하니 ...)",
+              vmap.get((15, 1), {}).get("ko") == "이 때에 모세와 이스라엘 자손이 이 노래로 여호와께 노래하니 일렀으되 내가 여호와를 찬송하리니 그는 높고 영화로우심이요 말과 그 탄 자를 바다에 던지셨음이로다",
+              str(vmap.get((15, 1), {}).get("ko")))
+        check("15:9 Korean text keeps commas (탈취물을 나누리라, ... 채우리라, ...)",
+              vmap.get((15, 9), {}).get("ko") == "대적의 말이 내가 쫓아 미쳐 탈취물을 나누리라, 내가 그들로 인하여 내 마음을 채우리라, 내가 내 칼을 빼리니 내 손이 그들을 멸하리라 하였으나",
+              str(vmap.get((15, 9), {}).get("ko")))
+        x162 = vmap.get((16, 2), {})
+        check("16:2 ketiv/qere: ketiv וילינו, qere וַיִּלּ֜וֹנוּ kept",
+              x162.get("ketiv") == "וילינו" and x162.get("qere") == "וַיִּלּ֜וֹנוּ", str(x162)[:160])
+        check("16:2 he carries qere reading and not the ketiv slot",
+              "וַיִּלּ֜וֹנוּ" in x162.get("he", "") and "וילינו" not in x162.get("he", ""), x162.get("he", ""))
+        check("16:2 he_note lists ketiv and qere",
+              "וילינו" in x162.get("he_note", "") and "וַיִּלּ֜וֹנוּ" in x162.get("he_note", ""),
+              str(x162.get("he_note")))
+        x167 = vmap.get((16, 7), {})
+        check("16:7 ketiv/qere: ketiv תלונו, qere תַלִּ֖ינוּ kept",
+              x167.get("ketiv") == "תלונו" and x167.get("qere") == "תַלִּ֖ינוּ", str(x167)[:160])
+        check("16:7 he carries qere reading and not the ketiv slot",
+              "תַלִּ֖ינוּ" in x167.get("he", "") and "תלונו" not in x167.get("he", ""), x167.get("he", ""))
+        check("16:7 he_note lists ketiv and qere",
+              "תלונו" in x167.get("he_note", "") and "תַלִּ֖ינוּ" in x167.get("he_note", ""),
+              str(x167.get("he_note")))
+        check("16:36 Korean text (오멜은 에바 십분의 일이더라)",
+              vmap.get((16, 36), {}).get("ko") == "오멜은 에바 십분의 일이더라",
+              str(vmap.get((16, 36), {}).get("ko")))
+        check("17:12 Korean text keeps comma (하나는 이편에서, 하나는 저편에서)",
+              vmap.get((17, 12), {}).get("ko") == "모세의 팔이 피곤하매 그들이 돌을 가져다가 모세의 아래에 놓아 그로 그 위에 앉게 하고 아론과 훌이 하나는 이편에서, 하나는 저편에서 모세의 손을 붙들어 올렸더니 그 손이 해가 지도록 내려오지 아니한지라",
+              str(vmap.get((17, 12), {}).get("ko")))
+        check("18:27 Korean text (모세가 그 장인을 보내니 그가 자기 고향으로 돌아가니라)",
+              vmap.get((18, 27), {}).get("ko") == "모세가 그 장인을 보내니 그가 자기 고향으로 돌아가니라",
+              str(vmap.get((18, 27), {}).get("ko")))
+        check("19:1 Korean text (이스라엘 자손이 애굽 땅에서 나올때부터 제 삼월 ...)",
+              vmap.get((19, 1), {}).get("ko") == "이스라엘 자손이 애굽 땅에서 나올때부터 제 삼월 곧 그 때에 그들이 시내 광야에 이르니라",
+              str(vmap.get((19, 1), {}).get("ko")))
+        check("19:25 Korean text (모세가 백성에게 내려가서 그들에게 고하니라)",
+              vmap.get((19, 25), {}).get("ko") == "모세가 백성에게 내려가서 그들에게 고하니라",
+              str(vmap.get((19, 25), {}).get("ko")))
+        check("20:1 Korean text (하나님이 이 모든 말씀으로 일러 가라사대)",
+              vmap.get((20, 1), {}).get("ko") == "하나님이 이 모든 말씀으로 일러 가라사대",
+              str(vmap.get((20, 1), {}).get("ko")))
+        check("20:2 Korean text keeps comma (애굽 땅, 종 되었던 집)",
+              vmap.get((20, 2), {}).get("ko") == "나는 너를 애굽 땅, 종 되었던 집에서 인도하여 낸 너의 하나님 여호와로라",
+              str(vmap.get((20, 2), {}).get("ko")))
+        check("20:26 Korean text (너는 층계로 내 단에 오르지 말라 ...)",
+              vmap.get((20, 26), {}).get("ko") == "너는 층계로 내 단에 오르지 말라 네 하체가 그 위에서 드러날까 함이니라",
+              str(vmap.get((20, 26), {}).get("ko")))
+        check("chapters 11..20 carry no he_ref (aligned 1:1 with WLC)",
+              not any((c, v) in EXPECTED_HE_REF for (c, v) in vmap if 11 <= c <= 20),
+              str([r for r in he_ref_found if 11 <= r[0] <= 20][:5]))
     qere_in_data = sorted(ref for ref, x in vmap.items() if "ketiv" in x or "qere" in x)
     expected_qere_refs = sorted(ref for ref in EXPECTED_QERE if ref[0] <= loaded_n)
     check("ketiv/qere verses in loaded chapters match expected", qere_in_data == expected_qere_refs,

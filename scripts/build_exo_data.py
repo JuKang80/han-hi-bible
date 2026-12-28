@@ -14,7 +14,8 @@ Sequential layout
   * Exodus is a 40-chapter Old Testament book and is added in 10-chapter batches.
     `--upto N` writes chapters 1..N into data/books/exo.json and sets
     book.chapters = N, book.total_chapters = 40 and book.is_partial = (N < 40).
-    The default is `--upto 10` (first batch — chapters 1..10).
+    The default is `--upto 10` (first batch — chapters 1..10); `--upto 20` adds the
+    second batch (chapters 11..20).
   * Earlier chapters already in data/books/exo.json are rebuilt from the same
     pinned sources and must match byte-for-byte in JSON content; a mismatch
     aborts the build instead of silently rewriting history.
@@ -29,7 +30,10 @@ Verse alignment
   * Exodus 1..10: 개역한글(1961) and WLC 4.20 have 274 verse slots in total
     (KRV 22, 25, 22, 31, 23, 30, 25, 32, 35, 29 / WLC 22, 25, 22, 31, 23, 30,
     29, 28, 35, 29).
-  * Chapters 1..6, 9 and 10 are aligned 1:1 by chapter:verse number.
+  * Exodus 11..20: both sources have 271 verse slots (KRV/WLC 10, 51, 22, 31,
+    27, 36, 16, 27, 25, 26) and are aligned 1:1 by chapter:verse number.
+    Cumulative through chapter 20: 545 verse slots (KRV 545 / WLC 545).
+  * Chapters 1..6, 9..20 are aligned 1:1 by chapter:verse number.
   * Chapters 7..8 differ in verse boundaries between 개역한글(1961) and WLC:
       KRV 7:1..25  = WLC 7:1..25
       KRV 8:1..4   = WLC 7:26..29   (개역한글 8:1~4 = 히브리어 7:26~29)
@@ -49,13 +53,18 @@ Verse alignment
   * WLC 4.20 Exod 2:5 has no closing sof pasuq in the source (as in UXLC 2.6
     and the scrollmapper WLC mirror: "וַתִּקָּחֶֽהָ" without ׃). The text is
     kept verbatim without adding a sof pasuq.
-  * Ketiv/qere: chapters 1..10 have one ketiv/qere verse — 4:2 (ketiv מזה,
-    qere מַה־זֶּ֣ה). The reading text (qere) goes into `he`; the verse keeps
+  * WLC 4.20 Exod 14:25 and 14:29 also have no closing sof pasuq in the source
+    (as in UXLC 2.6 and the scrollmapper WLC mirror). The texts are kept
+    verbatim without adding a sof pasuq.
+  * Ketiv/qere: chapters 1..20 have three ketiv/qere verses — 4:2 (ketiv מזה,
+    qere מַה־זֶּ֣ה), 16:2 (ketiv וילינו, qere וַיִּלּ֜וֹנוּ) and 16:7 (ketiv תלונו,
+    qere תַלִּ֖ינוּ). The reading text (qere) goes into `he`; the verse keeps
     ketiv, qere and he_note so the written form is not lost.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing), including the commas in 1:10, 3:6, 3:8, 3:15, 3:17,
-    4:5, 7:4, 8:13. There are no parentheses, square brackets or ellipsis printed
-    in Exodus 1..10 (1961).
+    4:5, 7:4, 8:13 (chapters 1..10) and 11:2, 13:22, 14:9, 14:23, 15:9, 17:12,
+    20:2 (chapters 11..20). There are no parentheses, square brackets or ellipsis
+    printed in Exodus 1..20 (1961).
 
 Usage (batch 1 — chapters 1..10):
   python3 scripts/build_exo_data.py \
@@ -131,15 +140,17 @@ def wlc_ref_for(ch: int, v: int) -> tuple[int, int]:
 
 # Verses whose WLC reference differs from the KRV slot: (chapter, verse) -> "wlc_ch:wlc_v".
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
-for _ch in range(1, BATCH_CHAPTERS + 1):
+for _ch in range(1, 21):  # chapters implemented so far (1..20); 21..22 mapped in the next batch
     for _v in range(1, EXPECTED_KRV_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
         _wc, _wv = wlc_ref_for(_ch, _v)
         if (_wc, _wv) != (_ch, _v):
             EXPECTED_HE_REF[(_ch, _v)] = f"{_wc}:{_wv}"
 
-# Ketiv/qere pairs in Exodus 1..10: list of (ketiv written form, qere reading).
+# Ketiv/qere pairs in Exodus 1..20: list of (ketiv written form, qere reading).
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (4, 2): [("מזה", "מַה־זֶּ֣ה")],
+    (16, 2): [("וילינו", "וַיִּלּ֜וֹנוּ")],
+    (16, 7): [("תלונו", "תַלִּ֖ינוּ")],
 }
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
@@ -282,7 +293,7 @@ def parse_wlc_verse(v_el) -> tuple[str, list[tuple[str, str]]]:
     return text, list(zip(ketivs, qeres))
 
 
-def load_wlc(wlc_path: str):
+def load_wlc(wlc_path: str, upto: int):
     if not os.path.isfile(wlc_path):
         fail(f"WLC Exod.xml not found: {wlc_path}")
     digest = sha256_file(wlc_path)
@@ -318,13 +329,14 @@ def load_wlc(wlc_path: str):
             verses[(ch_num, verse_num)] = text
             if pairs:
                 qere_seen[(ch_num, verse_num)] = pairs
-    expected_loaded_qere = {k: v for k, v in qere_seen.items() if k[0] <= BATCH_CHAPTERS}
-    if expected_loaded_qere != EXPECTED_QERE:
-        fail(f"unexpected ketiv/qere verses: {expected_loaded_qere} (expected {EXPECTED_QERE})")
+    expected_loaded_qere = {k: v for k, v in qere_seen.items() if k[0] <= upto}
+    expected_qere = {k: v for k, v in EXPECTED_QERE.items() if k[0] <= upto}
+    if expected_loaded_qere != expected_qere:
+        fail(f"unexpected ketiv/qere verses: {expected_loaded_qere} (expected {expected_qere})")
     return verses, digest, qere_seen
 
 
-def check_source_counts(krv: dict, wlc: dict) -> None:
+def check_source_counts(krv: dict, wlc: dict, upto: int) -> None:
     if len(krv) != EXPECTED_KRV_VERSES:
         fail(f"KRV verse count {len(krv)} != {EXPECTED_KRV_VERSES}")
     if len(wlc) != EXPECTED_WLC_VERSES:
@@ -338,9 +350,9 @@ def check_source_counts(krv: dict, wlc: dict) -> None:
         if got_k != EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]:
             fail(f"KRV chapter {ch} verse count {got_k} != {EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]}")
 
-    # Versification-aware coverage for the loaded batch (chapters 1..BATCH_CHAPTERS).
-    krv_batch = [k for k in krv if k[0] <= BATCH_CHAPTERS]
-    wlc_batch = [k for k in wlc if k[0] <= BATCH_CHAPTERS]
+    # Versification-aware coverage for the loaded batch (chapters 1..upto).
+    krv_batch = [k for k in krv if k[0] <= upto]
+    wlc_batch = [k for k in wlc if k[0] <= upto]
     if len(krv_batch) != len(wlc_batch):
         fail(f"KRV/WLC batch verse totals differ: KRV {len(krv_batch)} vs WLC {len(wlc_batch)}")
     if not EXPECTED_KO_OMITTED:
@@ -350,8 +362,8 @@ def check_source_counts(krv: dict, wlc: dict) -> None:
         used = [wlc_ref_for(*key) for key in krv_batch]
         if len(used) != len(set(used)):
             fail("duplicate WLC verse used by KRV mapping")
-        if BATCH_CHAPTERS >= 8 and set(used) != set(wlc_batch):
-            fail("mapped WLC verses do not cover WLC chapters 1..BATCH_CHAPTERS exactly")
+        if upto >= 8 and set(used) != set(wlc_batch):
+            fail(f"mapped WLC verses do not cover WLC chapters 1..{upto} exactly")
 
     for key, text in wlc.items():
         if any(s in text for s in FORBIDDEN_STRINGS):
@@ -499,14 +511,14 @@ def build_index_entry(counts: dict) -> dict:
 
 
 def build(krv_path: str, wlc_path: str, upto: int):
+    if not (1 <= upto <= TOTAL_CHAPTERS):
+        fail(f"--upto must be between 1 and {TOTAL_CHAPTERS}, got {upto}")
     krv, krv_meta, krv_book = load_krv(krv_path)
-    wlc, wlc_sha, qere_seen = load_wlc(wlc_path)
+    wlc, wlc_sha, qere_seen = load_wlc(wlc_path, upto)
 
     if krv_book[4] != TOTAL_CHAPTERS:
         fail(f"KRV chapter_count {krv_book[4]} != {TOTAL_CHAPTERS}")
-    if not (1 <= upto <= TOTAL_CHAPTERS):
-        fail(f"--upto must be between 1 and {TOTAL_CHAPTERS}, got {upto}")
-    check_source_counts(krv, wlc)
+    check_source_counts(krv, wlc, upto)
 
     chapters = build_chapters(wlc, krv, qere_seen, upto)
     data = {
