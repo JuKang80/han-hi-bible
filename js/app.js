@@ -207,11 +207,13 @@
   var $ = C.byId;
   var els = {
     side: $('side'), sideBackdrop: $('sideBackdrop'), sideToggle: $('sideToggle'), sideClose: $('sideClose'),
-    sideBookName: $('sideBookName'), sideSubRange: $('sideSubRange'), bookSwitch: $('bookSwitch'),
+    sideBookName: $('sideBookName'), sideSubRange: $('sideSubRange'), sideSubHe: $('sideSubHe'), sideSubBadge: $('sideSubBadge'), bookSwitch: $('bookSwitch'),
     chapterGrid: $('chapterGrid'), bookmarkList: $('bookmarkList'), bmListEmpty: $('bmListEmpty'), bmCount: $('bmCount'),
     infoOpenSide: $('infoOpenSide'),
     topbar: $('topbar'), bookBtn: $('bookBtn'), bookNameTop: $('bookNameTop'), bookChLabel: $('bookChLabel'), verseCount: $('verseCount'),
     badgeTranslation: $('badgeTranslation'), pptOpen: $('pptOpen'),
+    colHeBadge: $('colHeBadge'), colHeLabel: $('colHeLabel'), pptTrBadge: $('pptTrBadge'), pptTrLabel: $('pptTrLabel'),
+    infoWlcSec: $('infoWlcSec'), infoDelitzschSec: $('infoDelitzschSec'), infoHeName: $('infoHeName'),
     niqToggle: $('niqToggle'), fontDown: $('fontDown'), fontUp: $('fontUp'), fontLevel: $('fontLevel'), bmFilter: $('bmFilter'), bmFilterLabel: $('bmFilterLabel'),
     loadingBox: $('loadingBox'), loadingMsg: $('loadingMsg'), errorBox: $('errorBox'), errorMsg: $('errorMsg'), retryBtn: $('retryBtn'),
     reader: $('reader'), chapterTitle: $('chapterTitle'), chapterMeta: $('chapterMeta'),
@@ -282,7 +284,8 @@
       id: 'v-' + chNum + '-' + vr.v,
       'data-ch': String(chNum),
       'data-v': String(vr.v),
-      'aria-label': bookName() + ' ' + chNum + '장 ' + vr.v + '절'
+      'aria-label': bookName() + ' ' + chNum + '장 ' + vr.v + '절',
+      title: vr.he_note ? vr.he_note : null
     });
     art.appendChild(C.el('span', { className: 'vnum', 'aria-hidden': 'true', text: String(vr.v) }));
     art.appendChild(lines.ko);
@@ -337,9 +340,20 @@
     syncChapterGrid();
   }
 
+  function bookEndText() {
+    if (!state.book) return '';
+    var meta = state.book.book;
+    var total = meta.chapters;
+    var totalAll = meta.total_chapters || total;
+    var partial = meta.is_partial === true || totalAll > total;
+    return partial
+      ? meta.name + ' 수록분 마지막 장(' + total + '장 / 전 ' + totalAll + '장)입니다.'
+      : meta.name + ' 마지막 장(' + total + '장)입니다.';
+  }
+
   function updateEndNote() {
     if (!state.book || !els.bookEndNote) return;
-    els.bookEndNote.textContent = bookName() + ' 마지막 장(' + state.book.book.chapters + '장)입니다.';
+    els.bookEndNote.textContent = bookEndText();
     els.bookEndNote.hidden = state.filter || state.loadedEnd < state.book.book.chapters;
   }
 
@@ -779,6 +793,7 @@
     if (!book || typeof book !== 'object') throw new Error('본문 JSON 형식이 올바르지 않습니다');
     if (!book.book || typeof book.book.name !== 'string' || !book.book.chapters) throw new Error('책 정보가 없습니다');
     if (!Array.isArray(book.chapters) || book.chapters.length !== book.book.chapters) throw new Error('장 수가 일치하지 않습니다');
+    if (book.book.total_chapters != null && book.book.chapters > book.book.total_chapters) throw new Error('수록 장 수가 전체 장 수를 넘습니다');
     for (var i = 0; i < book.chapters.length; i++) {
       var ch = book.chapters[i];
       if (!ch || ch.chapter !== i + 1 || !Array.isArray(ch.verses) || !ch.verses.length) throw new Error((i + 1) + '장 데이터가 올바르지 않습니다');
@@ -878,20 +893,39 @@
     });
   }
 
-  /* 책 이름·수록 장 범위·수록 절 수를 화면 곳곳에 반영 */
+  /* 책 이름·수록 장 범위·수록 절 수·히브리어 판본 표시(구약 WLC 원문 ↔ 신약 Delitzsch 번역본)를 화면 곳곳에 반영 */
   function applyBookChrome() {
     if (!state.book) return;
     var meta = state.book.book;
     var total = meta.chapters;
+    var totalAll = meta.total_chapters || total;
+    var partial = meta.is_partial === true || totalAll > total;
     var name = meta.name;
-    document.title = name + ' 한·히 대조 성경 — 개역한글(1961) × Delitzsch(번역본)';
+    var isOt = meta.testament === 'OT';
+    var heName = isOt ? 'WLC' : 'Delitzsch';
+    var heBadge = isOt ? '원문' : '번역본';
+    var heDetail = isOt ? 'WLC (레닌그라드 사본)' : 'Delitzsch 1877/1892';
+    var heBadgeTitle = isOt
+      ? '히브리어 본문은 레닌그라드 사본 기반 Westminster Leningrad Codex(WLC) 원문입니다. 번역본이 아닙니다.'
+      : '히브리어 본문은 헬라어 원전을 히브리어로 옮긴 Franz Delitzsch 번역본(1877/1892, Public Domain)입니다. 원어 원전이 아닙니다.';
+    document.title = name + ' 한·히 대조 성경 — 개역한글(1961) × ' + (isOt ? 'WLC(원문)' : 'Delitzsch(번역본)');
     if (els.bookNameTop) els.bookNameTop.textContent = name;
     if (els.sideBookName) els.sideBookName.textContent = name;
-    if (els.sideSubRange) els.sideSubRange.textContent = (total === 1 ? '1장' : '1~' + total + '장');
-    if (els.chapterGrid) els.chapterGrid.setAttribute('aria-label', name + ' 장 선택 (1~' + total + '장)');
+    if (els.sideSubRange) els.sideSubRange.textContent = (total === 1 ? '1장' : '1~' + total + '장') + (partial ? ' (전 ' + totalAll + '장 중)' : '');
+    if (els.sideSubHe) els.sideSubHe.textContent = heName;
+    if (els.sideSubBadge) { els.sideSubBadge.textContent = heBadge; els.sideSubBadge.title = heBadgeTitle; }
+    if (els.badgeTranslation) { els.badgeTranslation.textContent = heBadge; els.badgeTranslation.title = heBadgeTitle; }
+    if (els.colHeBadge) { els.colHeBadge.textContent = heBadge; els.colHeBadge.title = heBadgeTitle; }
+    if (els.colHeLabel) els.colHeLabel.textContent = heDetail;
+    if (els.pptTrBadge) { els.pptTrBadge.textContent = heBadge; els.pptTrBadge.title = heBadgeTitle; }
+    if (els.pptTrLabel) els.pptTrLabel.textContent = heDetail;
+    if (els.infoWlcSec) els.infoWlcSec.hidden = !isOt;
+    if (els.infoDelitzschSec) els.infoDelitzschSec.hidden = isOt;
+    if (els.infoHeName) els.infoHeName.textContent = heName;
+    if (els.chapterGrid) els.chapterGrid.setAttribute('aria-label', name + ' 장 선택 (' + (partial ? '1~' + total + '장 / 전 ' + totalAll + '장' : '1~' + total + '장') + ')');
     if (els.verseList) els.verseList.setAttribute('aria-label', name + ' 본문');
     if (els.loadingMsg) els.loadingMsg.textContent = name + ' 본문을 불러오는 중…';
-    if (els.bookEndNote) els.bookEndNote.textContent = name + ' 마지막 장(' + total + '장)입니다.';
+    if (els.bookEndNote) els.bookEndNote.textContent = bookEndText();
     var c = state.book.counts || {};
     if (els.infoCountSlot && c.verse_slots != null) els.infoCountSlot.textContent = Number(c.verse_slots).toLocaleString('ko-KR');
     if (els.infoCountKo && c.ko_verses != null) els.infoCountKo.textContent = Number(c.ko_verses).toLocaleString('ko-KR');
@@ -902,15 +936,18 @@
     if (!els.bookSwitch || !state.index) return;
     var frag = document.createDocumentFragment();
     state.index.books.forEach(function (entry) {
+      var totalAll = entry.total_chapters || entry.chapters;
+      var partial = entry.is_partial === true || totalAll > entry.chapters;
+      var rangeText = partial ? entry.chapters + '/' + totalAll + '장' : entry.chapters + '장';
       frag.appendChild(C.el('button', {
         type: 'button',
         className: 'book-switch-btn',
         'data-book-slug': entry.slug,
         'aria-pressed': 'false',
-        'aria-label': entry.name + ' (' + entry.chapters + '장 수록)'
+        'aria-label': entry.name + ' (' + (partial ? entry.chapters + '장 수록 / 전 ' + totalAll + '장' : entry.chapters + '장 수록') + ')'
       }, [
         C.el('span', { text: entry.name }),
-        C.el('span', { className: 'book-switch-meta', text: entry.chapters + '장' })
+        C.el('span', { className: 'book-switch-meta', text: rangeText })
       ]));
     });
     els.bookSwitch.textContent = '';
