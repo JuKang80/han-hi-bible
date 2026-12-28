@@ -43,6 +43,16 @@ Verse alignment
   * The pinned 개역한글(1961) sqlite source has a row for every one of the 252
     KRV verse numbers in chapters 1..10, so there is no omitted verse here
     (ko_omitted 0 through chapter 10). Whole book: KRV 859 / WLC 859 slots.
+  * Chapters 11..20 (second batch, 348 slots): 개역한글(1961) and WLC 4.20 have
+    the same chapter:verse boundaries 1:1 (KRV = WLC verse counts 47, 8, 59, 57,
+    33, 34, 16, 30, 37, 27 = 348) — no `he_ref` verses in this batch; cumulative
+    1..20 = 600 slots (WLC 1..20 = 600, every WLC verse used once).
+    - Ketiv/qere in 11..20: 11:21 (ketiv לא, qere ל֤וֹ) and 16:21 (ketiv ידו,
+      qere יָדָ֗יו) — qere reading in `he`, ketiv/qere/he_note kept on the verse.
+    - WLC 4.20 has no sof pasuq at 18:17 and 19:1 in this batch (kept verbatim
+      without it); 11..20 otherwise all end with sof pasuq (346/348).
+    - 개역한글(1961) commas in 11..20: 12:8, 14:22, 14:31, 15:15, 15:30 — kept
+      verbatim; no parentheses/square brackets/낫표/ellipsis in 11..20.
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
@@ -96,7 +106,7 @@ BATCH_CHAPTERS = 10
 EXPECTED_WLC_VERSES = 859
 EXPECTED_KRV_VERSES = 859
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
-# Leviticus 1..10: none (KRV and WLC both have 252 verse slots through chapter 10).
+# Leviticus 1..20: none (KRV and WLC both have 252 slots in 1..10 and 348 in 11..20).
 EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
 # Chapter verse counts for all 27 chapters (WLC Lev.xml, 859 verses total).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
@@ -237,7 +247,14 @@ def parse_wlc_verse(v_el) -> tuple[str, list[tuple[str, str]]]:
     for el in list(v_el):
         tag = el.tag.split("}")[-1]
         if tag == "w":
-            word = (el.text or "").strip().replace("/", "")
+            # A word may contain an inline <seg> for a large/suspended letter
+            # (e.g. Lev 11:42 גָּח֜<seg type="x-large">וֹ</seg>ן) — that seg text
+            # and the tail after it are part of the word, not a layout mark.
+            word = (el.text or "") + "".join(
+                (chd.text or "") + (chd.tail or "")
+                for chd in list(el)
+            )
+            word = word.strip().replace("/", "")
             if not word:
                 fail(f"empty WLC word in {ref}")
             if el.attrib.get("type") == "x-ketiv":

@@ -11,11 +11,13 @@ Checks (exit non-zero on any failure):
      third (after EXO, before the New Testament) and the 27 NT entries
      (MAT .. REV) are present, in order and untouched.
   2. No "undefined"/"null"/empty-string leaks; `ko: null` only for explicitly
-     flagged `ko_omitted` verses (Leviticus 1..10 has none — the pinned 1961
-     sqlite source has a row for all 252 KRV verse slots).
+     flagged `ko_omitted` verses (Leviticus 1..20 has none — the pinned 1961
+     sqlite source has a row for all 600 KRV verse slots through chapter 20;
+     whole book 859).
   3. Every verse has Hebrew letters (U+05D0-U+05EA) and niqqud/cantillation marks.
      Every verse ends with sof pasuq (U+05C3) — in chapters 1..10 all 252 verses
-     do (whole-book WLC 4.20 exceptions without sof pasuq: 18:17, 19:1, 26:7).
+     do; in chapters 11..20 WLC 4.20 has no sof pasuq at 18:17 and 19:1 and those
+     two verses are kept verbatim without it (whole-book exceptions: 18:17, 19:1, 26:7).
   4. Korean text is verbatim identical to the KRV 1961 SQLite source
      (when --krv is given) — no modernization/editing (동일성유지권).
   5. Hebrew text is verbatim identical to the reading text parsed from the pinned
@@ -25,12 +27,16 @@ Checks (exit non-zero on any failure):
   6. Zero prohibited edition strings in data (checked by code points); no
      Delitzsch / 번역본 marking in the OT book (WLC is the original-language text).
   7. Totals match the pinned source (Leviticus 1..10: 252 WLC / 252 KRV verse
-     slots; whole book 859 / 859).
-  8. The commas printed in 4:17, 6:20, 9:7 are kept verbatim; Leviticus 1..10 has
+     slots; 11..20: 348 / 348; loaded 1..20: 600 / 600; whole book 859 / 859).
+  8. The commas printed in 4:17, 6:20, 9:7 (chapters 1..10) and 12:8, 14:22,
+     14:31, 15:15, 15:30 (chapters 11..20) are kept verbatim; Leviticus 1..20 has
      no parentheses, square brackets, 낫표 or ellipsis (1961).
-  9. Ketiv/qere: one verse in chapters 1..10 — 9:22 (ketiv ידו, qere יָדָ֛יו) —
-     `he` carries the qere reading and the verse keeps ketiv, qere and he_note
-     fields. (Later batches: 11:21, 16:21, 21:5, 25:30.)
+     A WLC word with an inline large-letter <seg> (11:42 גָּח֜וֹן) is parsed in
+     full (seg text + tail included in the word), not truncated.
+  9. Ketiv/qere: 9:22 (chapters 1..10, ketiv ידו, qere יָדָ֛יו) and 11:21
+     (ketiv לא, qere ל֤וֹ), 16:21 (ketiv ידו, qere יָדָ֗יו) in chapters 11..20 —
+     `he` carries the qere reading and each verse keeps ketiv, qere and he_note
+     fields. (Later batch: 21:5, 25:30.)
  10. Versification: he_ref/he_note on exactly the 30 verses 6:1..30
      (6:1..7 = WLC 5:20..26, 6:8..30 = WLC 6:1..23); chapters 1..5 and 7..10
      have no ref difference (whole book: only chapter 6).
@@ -129,6 +135,7 @@ EXPECTED_QUOTE_VERSES: list[tuple[int, int]] = []
 EXPECTED_PAREN_VERSES: list[tuple[int, int]] = []
 EXPECTED_COMMA_VERSES = [
     (4, 17), (6, 20), (9, 7),
+    (12, 8), (14, 22), (14, 31), (15, 15), (15, 30),
 ]
 EXPECTED_ELLIPSIS_VERSES: list[tuple[int, int]] = []
 EXPECTED_GEN_ENTRY = {
@@ -207,7 +214,11 @@ def parse_wlc_verse(v_el) -> str:
         if tag == "w":
             if el.attrib.get("type") == "x-ketiv":
                 continue
-            append_word(out, (el.text or "").strip().replace("/", ""), after_maqqef)
+            # include inline <seg> text/tail inside a word (e.g. Lev 11:42 גָּח֜<seg type="x-large">וֹ</seg>ן)
+            wtxt = (el.text or "") + "".join(
+                (chd.text or "") + (chd.tail or "") for chd in list(el)
+            )
+            append_word(out, wtxt.strip().replace("/", ""), after_maqqef)
             after_maqqef = False
         elif tag == "seg":
             typ = el.attrib.get("type")
@@ -582,7 +593,8 @@ def main() -> None:
             vmap[(ch["chapter"], x["v"])] = x
     spot = [(1, 1), (1, 2), (1, 17), (2, 1), (3, 1), (4, 17), (5, 1), (5, 19),
             (6, 1), (6, 7), (6, 8), (6, 13), (6, 20), (6, 30), (7, 1), (9, 7),
-            (9, 22), (10, 20)]
+            (9, 22), (10, 20), (11, 1), (11, 21), (12, 8), (14, 22), (14, 31),
+            (15, 15), (15, 30), (16, 1), (16, 21), (18, 17), (19, 1), (20, 1), (20, 27)]
     for ref in spot:
         if ref[0] > loaded_n:
             continue
@@ -622,7 +634,7 @@ def main() -> None:
           f"{bracket_found} vs {expected_brackets}")
     check("parenthesis verses in loaded Leviticus chapters (1961): none, matches expected",
           paren_found == expected_parens, f"{paren_found} vs {expected_parens}")
-    check("comma verses match expected (4:17, 6:20, 9:7)",
+    check("comma verses match expected (4:17, 6:20, 9:7, 12:8, 14:22, 14:31, 15:15, 15:30)",
           comma_found == expected_commas, f"{comma_found} vs {expected_commas}")
     check("ellipsis verses in loaded Leviticus chapters (1961): none, matches expected", ellipsis_found == expected_ellipses,
           f"{ellipsis_found} vs {expected_ellipses}")
@@ -739,6 +751,102 @@ def main() -> None:
         check("chapters 1..10: he_ref only at 6:1..30 (30 verses)",
               sorted(r for r in he_ref_found if r[0] <= 10) == [(6, v) for v in range(1, 31)],
               str([r for r in he_ref_found if r[0] <= 10][:5]))
+
+    if loaded_n >= 11:
+        x111 = vmap.get((11, 1), {})
+        check("11:1 Korean text (여호와께서 모세와 아론에게 고하여 그들에게 이르시되)",
+              x111.get("ko") == "여호와께서 모세와 아론에게 고하여 그들에게 이르시되",
+              str(x111.get("ko")))
+        check("11:1 WLC Hebrew text (וַיְדַבֵּ֧ר יְהוָ֛ה אֶל־מֹשֶׁ֥ה וְאֶֽל־אַהֲרֹ֖ן ...)",
+              x111.get("he", "").startswith("וַיְדַבֵּ֧ר יְהוָ֛ה אֶל־מֹשֶׁ֥ה וְאֶֽל־אַהֲרֹ֖ן") and x111.get("he", "").endswith("אֲלֵהֶֽם׃"),
+              str(x111.get("he")))
+        check("11:1 aligned 1:1 (no he_ref)", "he_ref" not in x111 and not x111.get("he_note"),
+              str(x111.get("he_ref")))
+        x1121 = vmap.get((11, 21), {})
+        check("11:21 ketiv/qere: ketiv לא, qere ל֤וֹ kept",
+              x1121.get("ketiv") == "לא" and x1121.get("qere") == "ל֤וֹ", str(x1121)[:200])
+        check("11:21 he carries qere reading (ל֤וֹ) and no bare ketiv לא",
+              "ל֤וֹ" in x1121.get("he", "") and "לא" not in x1121.get("he", "").replace("ל֤וֹ", ""),
+              x1121.get("he", ""))
+        check("11:21 he_note lists ketiv and qere",
+              "לא" in x1121.get("he_note", "") and "ל֤וֹ" in x1121.get("he_note", ""),
+              str(x1121.get("he_note")))
+        check("11:21 is WLC 11:21 (aligned 1:1, no he_ref)",
+              "he_ref" not in x1121 and "אֲשֶׁר־ל֤וֹ כְרָעַ֨יִם֙" in x1121.get("he", ""),
+              str(x1121.get("he_ref")))
+        x1142 = vmap.get((11, 42), {})
+        check("11:42 WLC large-letter word preserved in full (גָּח֜וֹן — nested <seg type=\"x-large\">וֹ</seg> + final ן, not truncated גָּח֜)",
+              "גָּח֜וֹן" in x1142.get("he", "") and "גָּח֜ וְכֹ֣ל" not in x1142.get("he", ""),
+              x1142.get("he", "")[:60])
+        check("11:47 Korean text (last verse of chapter 11)",
+              vmap.get((11, 47), {}).get("ko") == "부정하고 정한 것과 먹을 생물과 먹지 못할 생물을 분별한 것이니라",
+              str(vmap.get((11, 47), {}).get("ko")))
+        check("12:8 Korean text keeps comma (하나는 번제물로, 하나는 속죄 제물로)",
+              vmap.get((12, 8), {}).get("ko") == "그 여인의 힘이 어린 양에 미치지 못하거든 산비둘기 둘이나 집비둘기 새끼 둘을 가져다가 하나는 번제물로, 하나는 속죄 제물로 삼을 것이요 제사장은 그를 위하여 속할찌니 그가 정결하리라",
+              str(vmap.get((12, 8), {}).get("ko")))
+        check("12:8 Korean text has 8 verses in chapter 12",
+              vmap.get((12, 8), {}).get("v") == 8 and vmap.get((12, 9)) is None)
+    if loaded_n >= 14:
+        check("14:22 Korean text keeps comma (하나는 속죄 제물로, 하나는 번제물로)",
+              vmap.get((14, 22), {}).get("ko") == "그 힘이 미치는대로 산비둘기 둘이나 집비둘기 새끼 둘을 취하되 하나는 속죄 제물로, 하나는 번제물로 삼아",
+              str(vmap.get((14, 22), {}).get("ko")))
+        check("14:31 Korean text keeps comma (하나는 속죄제로, 하나는 소제와 함께 번제로)",
+              vmap.get((14, 31), {}).get("ko") == "곧 그 힘이 미치는 것의 하나는 속죄제로, 하나는 소제와 함께 번제로 드릴 것이요 제사장은 정결함을 받을 자를 위하여 여호와 앞에 속죄할찌니",
+              str(vmap.get((14, 31), {}).get("ko")))
+    if loaded_n >= 15:
+        check("15:15 Korean text keeps comma (하나는 속죄제로, 하나는 번제로)",
+              vmap.get((15, 15), {}).get("ko") == "제사장은 그 하나는 속죄제로, 하나는 번제로 드려 그의 유출병을 인하여 여호와 앞에 속죄할찌니라",
+              str(vmap.get((15, 15), {}).get("ko")))
+        check("15:30 Korean text keeps comma (하나는 속죄제로, 하나는 번제로)",
+              vmap.get((15, 30), {}).get("ko") == "제사장은 그 하나는 속죄제로, 하나는 번제로 드려 유출로 부정한 여인을 위하여 여호와 앞에 속할찌니라",
+              str(vmap.get((15, 30), {}).get("ko")))
+    if loaded_n >= 16:
+        x1621 = vmap.get((16, 21), {})
+        check("16:21 ketiv/qere: ketiv ידו, qere יָדָ֗יו kept",
+              x1621.get("ketiv") == "ידו" and x1621.get("qere") == "יָדָ֗יו", str(x1621)[:200])
+        check("16:21 he carries qere reading (יָדָ֗יו) and not the ketiv",
+              "יָדָ֗יו" in x1621.get("he", "") and "ידו" not in x1621.get("he", ""),
+              x1621.get("he", ""))
+        check("16:21 he_note lists ketiv and qere",
+              "ידו" in x1621.get("he_note", "") and "יָדָ֗יו" in x1621.get("he_note", ""),
+              str(x1621.get("he_note")))
+        check("16:21 is WLC 16:21 (aligned 1:1, no he_ref)",
+              "he_ref" not in x1621 and x1621.get("he", "").startswith("וְסָמַ֨ךְ אַהֲרֹ֜ן אֶת־שְׁתֵּ֣י יָדָ֗יו"),
+              str(x1621.get("he_ref")))
+        x1634 = vmap.get((16, 34), {})
+        check("16:34 Korean text (last verse of chapter 16)",
+              x1634.get("ko") == "이는 너희의 영원히 지킬 규례라 이스라엘 자손의 모든 죄를 위하여 일년 일차 속죄할 것이니라 아론이 여호와께서 모세에게 명하신대로 행하니라",
+              str(x1634.get("ko")))
+    if loaded_n >= 18:
+        x1817 = vmap.get((18, 17), {})
+        check("18:17 WLC has no sof pasuq (kept verbatim, ends ... זִמָּ֥ה הִֽוא)",
+              isinstance(x1817.get("he"), str) and not x1817.get("he", "").endswith("׃")
+              and x1817.get("he", "").endswith("זִמָּ֥ה הִֽוא"),
+              x1817.get("he", "")[-20:])
+        check("18:17 Korean text (너는 여인과 그 여인의 딸의 하체를 아울러 범치 말며 ...)",
+              str(x1817.get("ko", "")).startswith("너는 여인과 그 여인의 딸의 하체를 아울러 범치 말며") and str(x1817.get("ko", "")).endswith("이는 악행이니라"),
+              str(x1817.get("ko"))[:60])
+    if loaded_n >= 19:
+        x191 = vmap.get((19, 1), {})
+        check("19:1 WLC has no sof pasuq (kept verbatim, וַיְדַבֵּ֥ר יְהוָ֖ה אֶל־מֹשֶׁ֥ה לֵּאמֹֽר)",
+              x191.get("he") == "וַיְדַבֵּ֥ר יְהוָ֖ה אֶל־מֹשֶׁ֥ה לֵּאמֹֽר" and not x191.get("he", "").endswith("׃"),
+              str(x191.get("he")))
+        check("19:1 Korean text (여호와께서 모세에게 일러 가라사대)",
+              x191.get("ko") == "여호와께서 모세에게 일러 가라사대", str(x191.get("ko")))
+        check("19:1 aligned 1:1 (no he_ref)", "he_ref" not in x191 and not x191.get("he_note"), str(x191.get("he_ref")))
+    if loaded_n >= 20:
+        x2027 = vmap.get((20, 27), {})
+        check("20:27 Korean text (last verse of Leviticus 1..20 batch)",
+              x2027.get("ko") == "남자나 여자가 신접하거나 박수가 되거든 반드시 죽일지니 곧 돌로 그를 치라 그 피가 자기에게로 돌아가리라",
+              str(x2027.get("ko")))
+        check("20:27 WLC ends with sof pasuq (male/female medium verse, בָּֽם׃)",
+              x2027.get("he", "").endswith("דְּמֵיהֶ֥ם בָּֽם׃"), x2027.get("he", "")[-25:])
+        check("chapters 11..20 carry no he_ref (aligned 1:1 with WLC)",
+              not any(11 <= c <= 20 for c, _v in he_ref_found),
+              str([r for r in he_ref_found if 11 <= r[0] <= 20][:5]))
+        check("chapters 1..20: he_ref only at 6:1..30 (30 verses)",
+              sorted(r for r in he_ref_found if r[0] <= 20) == [(6, v) for v in range(1, 31)],
+              str([r for r in he_ref_found if r[0] <= 20][:5]))
 
     qere_in_data = sorted(ref for ref, x in vmap.items() if "ketiv" in x or "qere" in x)
     expected_qere_refs = sorted(ref for ref in EXPECTED_QERE if ref[0] <= loaded_n)
