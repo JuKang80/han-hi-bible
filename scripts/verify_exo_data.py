@@ -274,7 +274,7 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 29 book entries (GEN + EXO + 27 NT)", len(entries) == 29, str(len(entries)))
+    check("index has at least 29 book entries (GEN + EXO + 27 NT)", len(entries) >= 29, str(len(entries)))
     exo_entries = [b for b in entries if b.get("code") == "EXO" or b.get("slug") == "exo"]
     check("index has exactly one EXO entry", len(exo_entries) == 1, str(len(exo_entries)))
     if entries:
@@ -282,14 +282,16 @@ def main() -> None:
               str(entries[0]))
         check("EXO is the second entry (after GEN, before NT)", entries[1].get("slug") == "exo" if len(entries) > 1 else False,
               str(entries[1].get("slug") if len(entries) > 1 else None))
-    check("the 27 NT entries follow GEN + EXO in the same order", len(entries) == 29 and all(
-        entries[i + 2].get("code") == exp[0] and entries[i + 2].get("slug") == exp[1]
+    ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
+    nt_entries = entries[ot_count:]
+    check("the 27 NT entries follow the Old Testament entries in the same order", len(nt_entries) == len(EXPECTED_NT_ENTRIES) and all(
+        nt_entries[i].get("code") == exp[0] and nt_entries[i].get("slug") == exp[1]
         for i, exp in enumerate(EXPECTED_NT_ENTRIES)
-    ), str([b.get("code") for b in entries[2:29]]))
+    ), str([b.get("code") for b in nt_entries]))
     for i, (code, slug, name, name_en, chapters, slots, ko, he) in enumerate(EXPECTED_NT_ENTRIES):
-        if i + 2 >= len(entries):
+        if i >= len(nt_entries):
             break
-        e = entries[i + 2]
+        e = nt_entries[i]
         check(f"index {code} entry untouched (chapters {chapters}, verse_slots {slots})",
               e.get("code") == code and e.get("slug") == slug and e.get("name") == name
               and e.get("name_en") == name_en and e.get("testament") == "NT"
