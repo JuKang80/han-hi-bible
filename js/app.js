@@ -273,6 +273,13 @@
     if (ch.omitted_ko_verses && ch.omitted_ko_verses.length) {
       meta += ' · 개역한글 ' + ch.ko_count + '절 / 히브리어 ' + ch.he_count + '절 (개역한글 미수록 ' + ch.omitted_ko_verses.join(', ') + '절)';
     }
+    var refDiff = 0;
+    if (ch.verses) {
+      for (var i = 0; i < ch.verses.length; i++) {
+        if (ch.verses[i].he_ref) refDiff++;
+      }
+    }
+    if (refDiff) meta += ' · 히브리어 WLC 절 번호 차이 ' + refDiff + '절';
     return meta;
   }
 
@@ -284,12 +291,20 @@
       id: 'v-' + chNum + '-' + vr.v,
       'data-ch': String(chNum),
       'data-v': String(vr.v),
+      'data-he-ref': vr.he_ref || null,
       'aria-label': bookName() + ' ' + chNum + '장 ' + vr.v + '절',
       title: vr.he_note ? vr.he_note : null
     });
     art.appendChild(C.el('span', { className: 'vnum', 'aria-hidden': 'true', text: String(vr.v) }));
     art.appendChild(lines.ko);
     art.appendChild(lines.he);
+    if (vr.he_ref) {
+      art.appendChild(C.el('p', {
+        className: 'he-ref-note',
+        lang: 'ko',
+        text: '절 번호 차이: 개역한글 ' + chNum + ':' + vr.v + ' = 히브리어 WLC ' + vr.he_ref
+      }));
+    }
     art.appendChild(C.el('button', {
       type: 'button',
       className: 'bm',

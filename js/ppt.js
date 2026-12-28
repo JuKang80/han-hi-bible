@@ -252,11 +252,18 @@
         className: 'ppt-verse',
         id: 'ppt-v-' + chNum + '-' + vr.v,
         'data-ch': String(chNum),
-        'data-v': String(vr.v)
+        'data-v': String(vr.v),
+        'data-he-ref': vr.he_ref || null,
+        title: vr.he_note || null
       }, [
         C.el('span', { className: 'ppt-vnum', 'aria-hidden': 'true', text: String(vr.v) }),
         lines.ko,
-        lines.he
+        lines.he,
+        vr.he_ref ? C.el('p', {
+          className: 'ppt-ref-note',
+          lang: 'ko',
+          text: '절 번호 차이: 개역한글 ' + chNum + ':' + vr.v + ' = 히브리어 WLC ' + vr.he_ref
+        }) : null
       ]));
     }
     return sec;
