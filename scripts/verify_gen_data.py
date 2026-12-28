@@ -1,0 +1,562 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Integrity audit for the Genesis sequential data (data/books/gen.json).
+
+Works for any number of chapters present (first batch 1..10 up to the full 50장).
+
+Checks (exit non-zero on any failure):
+  1. index.json GEN entry (testament OT, editions ko=krv1961 / he=wlc,
+     he_is_translation=false, total_chapters 50, is_partial) + gen.json structure,
+     chapters 1..N, contiguous verse numbers; GEN is placed before the New
+     Testament entries and the 27 NT entries (MAT .. REV) are present, in order
+     and untouched.
+  2. No "undefined"/"null"/empty-string leaks; `ko: null` only for explicitly
+     flagged `ko_omitted` verses (Genesis 1..10 has none — the pinned 1961
+     sqlite source has a row for all 267 WLC verses).
+  3. Every verse has Hebrew letters (U+05D0-U+05EA), niqqud/cantillation marks
+     and ends with sof pasuq (U+05C3); stripping marks keeps letters and sof pasuq.
+  4. Korean text is verbatim identical to the KRV 1961 SQLite source
+     (when --krv is given) — no modernization/editing (동일성유지권).
+  5. Hebrew text is verbatim identical to the reading text parsed from the pinned
+     WLC Gen.xml (openscriptures/morphhb, when --wlc is given).
+  6. Zero prohibited edition strings in data (checked by code points); no
+     Delitzsch / 번역본 marking in the OT book (WLC is the original-language text).
+  7. Totals match the pinned source (Genesis 1..10: 267 WLC / 267 KRV verses;
+     full book 1,533 verses).
+  8. The parentheses printed in 1:15, 1:24, 10:12, 10:14 and the commas printed
+     in 1:21, 1:25, 1:28, 6:15, 6:20, 7:2, 7:13, 7:14, 9:5 are kept verbatim,
+     and there are no square-bracket verses or ellipsis in Genesis 1..10 (1961).
+  9. Ketiv/qere: Genesis 8:17 is the only ketiv/qere in chapters 1..10 — `he`
+     carries the qere reading (הַיְצֵ֣א) and the verse keeps ketiv (הוצא),
+     qere and he_note fields.
+
+Usage:
+  python3 scripts/verify_gen_data.py \
+      --data data/books/gen.json --index data/index.json \
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Gen.xml
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import sys
+import xml.etree.ElementTree as ET
+
+HEBREW_LETTER_RE = re.compile(r"[\u05D0-\u05EA]")
+NIQQUD_RE = re.compile(r"[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]")
+
+FORBIDDEN_CODEPOINTS = [
+    [0xAC1C, 0xC5ED, 0xAC1C, 0xC815],
+    [0xBC14, 0xB978, 0xC131, 0xACBD],
+    [0x0042, 0x0048, 0x0053],
+    [0x0042, 0x0048, 0x0051],
+    [0x004E, 0x0041, 0x0032, 0x0038],
+    [0x0055, 0x0042, 0x0053, 0x0035],
+]
+FORBIDDEN_STRINGS = ["".join(chr(c) for c in cps) for cps in FORBIDDEN_CODEPOINTS]
+
+OSIS_NS = {"o": "http://www.bibletechnologies.net/2003/OSIS/namespace"}
+WLC_NS = "{http://www.bibletechnologies.net/2003/OSIS/namespace}"
+
+EXPECTED_WLC_COMMIT = "2408955b1f3a1ea8acfdf5f51155674917e491b0"
+EXPECTED_WLC_GEN_SHA256 = "0526e5c9a5fb4d907847645f954ed3d1268fa69decbd872056cedd2668d86449"
+
+EXPECTED_KO_OMITTED_ALL: list[tuple[int, int]] = []
+EXPECTED_WLC_VERSES = 1533
+EXPECTED_KRV_VERSES = 1533
+TOTAL_CHAPTERS = 50
+EXPECTED_CHAPTER_VERSE_COUNTS = [
+    31, 25, 24, 26, 32, 22, 24, 22, 29, 32,
+    32, 20, 18, 24, 21, 16, 27, 33, 38, 18,
+    34, 24, 20, 67, 34, 35, 46, 22, 35, 43,
+    54, 33, 20, 31, 29, 43, 36, 30, 23, 23,
+    57, 38, 34, 34, 28, 34, 31, 22, 33, 26,
+]
+KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
+MAQQEF = "\u05BE"
+PASEQ = "\u05C0"
+SOF_PASUQ = "\u05C3"
+EXPECTED_PASEQ_VERSES = 17
+EXPECTED_MAQQEF_VERSES = 229
+
+# Ketiv/qere in chapters 1..10: (chapter, verse) -> (ketiv, qere).
+EXPECTED_QERE: dict[tuple[int, int], tuple[str, str]] = {
+    (8, 17): ("הוצא", "הַיְצֵ֣א"),
+}
+EXPECTED_BRACKET_VERSES: list[tuple[int, int]] = []
+EXPECTED_PAREN_VERSES = [(1, 15), (1, 24), (10, 12), (10, 14)]
+EXPECTED_COMMA_VERSES = [(1, 21), (1, 25), (1, 28), (6, 15), (6, 20), (7, 2), (7, 13), (7, 14), (9, 5)]
+EXPECTED_ELLIPSIS_VERSES: list[tuple[int, int]] = []
+
+# The 27 New Testament entries, in the order they have had since Revelation (PR #37).
+# (code, slug, name, name_en, chapters, verse_slots, ko_verses, he_verses)
+EXPECTED_NT_ENTRIES = [
+    ("MAT", "mat", "마태복음", "Gospel of Matthew", 28, 1071, 1068, 1071),
+    ("MRK", "mrk", "마가복음", "Gospel of Mark", 16, 678, 674, 678),
+    ("LUK", "luk", "누가복음", "Gospel of Luke", 24, 1151, 1149, 1151),
+    ("JHN", "jhn", "요한복음", "Gospel of John", 21, 879, 879, 879),
+    ("ACT", "act", "사도행전", "Acts of the Apostles", 28, 1007, 1003, 1007),
+    ("ROM", "rom", "로마서", "Epistle to the Romans", 16, 433, 431, 433),
+    ("1CO", "1co", "고린도전서", "First Epistle to the Corinthians", 16, 437, 437, 437),
+    ("2CO", "2co", "고린도후서", "Second Epistle to the Corinthians", 13, 256, 256, 256),
+    ("GAL", "gal", "갈라디아서", "Epistle to the Galatians", 6, 149, 149, 149),
+    ("EPH", "eph", "에베소서", "Epistle to the Ephesians", 6, 155, 155, 155),
+    ("PHP", "php", "빌립보서", "Epistle to the Philippians", 4, 104, 104, 104),
+    ("COL", "col", "골로새서", "Epistle to the Colossians", 4, 95, 95, 95),
+    ("1TH", "1th", "데살로니가전서", "First Epistle to the Thessalonians", 5, 89, 89, 89),
+    ("2TH", "2th", "데살로니가후서", "Second Epistle to the Thessalonians", 3, 47, 47, 47),
+    ("1TI", "1ti", "디모데전서", "First Epistle to Timothy", 6, 113, 113, 113),
+    ("2TI", "2ti", "디모데후서", "Second Epistle to Timothy", 4, 83, 83, 83),
+    ("TIT", "tit", "디도서", "Epistle to Titus", 3, 46, 46, 46),
+    ("PHM", "phm", "빌레몬서", "Epistle to Philemon", 1, 25, 25, 25),
+    ("HEB", "heb", "히브리서", "Epistle to the Hebrews", 13, 303, 303, 303),
+    ("JAS", "jas", "야고보서", "Epistle of James", 5, 108, 108, 108),
+    ("1PE", "1pe", "베드로전서", "First Epistle of Peter", 5, 105, 105, 105),
+    ("2PE", "2pe", "베드로후서", "Second Epistle of Peter", 3, 61, 61, 61),
+    ("1JN", "1jn", "요한일서", "First Epistle of John", 5, 105, 105, 105),
+    ("2JN", "2jn", "요한이서", "Second Epistle of John", 1, 13, 13, 13),
+    ("3JN", "3jn", "요한삼서", "Third Epistle of John", 1, 15, 15, 15),
+    ("JUD", "jud", "유다서", "Epistle of Jude", 1, 25, 25, 25),
+    ("REV", "rev", "요한계시록", "Book of Revelation", 22, 404, 404, 404),
+]
+
+checks = []
+
+
+def check(name: str, cond: bool, detail: str = "") -> bool:
+    checks.append((name, bool(cond), detail))
+    if not cond:
+        print(f"FAIL {name}" + (f" :: {detail}" if detail else ""))
+    return bool(cond)
+
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def append_word(out: list[str], word: str, after_maqqef: bool) -> None:
+    if out and not after_maqqef and out[-1] != " " and not out[-1].endswith(" "):
+        out.append(" ")
+    out.append(word)
+
+
+def parse_wlc_verse(v_el) -> str:
+    """Reading text only (qere at the ketiv slot), same rules as build_gen_data.py."""
+    out: list[str] = []
+    after_maqqef = False
+    for el in list(v_el):
+        tag = el.tag.split("}")[-1]
+        if tag == "w":
+            if el.attrib.get("type") == "x-ketiv":
+                continue
+            append_word(out, (el.text or "").strip().replace("/", ""), after_maqqef)
+            after_maqqef = False
+        elif tag == "seg":
+            typ = el.attrib.get("type")
+            if typ == "x-maqqef":
+                out.append(MAQQEF)
+                after_maqqef = True
+            elif typ == "x-sof-pasuq":
+                out.append(SOF_PASUQ)
+                after_maqqef = False
+            elif typ == "x-paseq":
+                if out and not out[-1].endswith(" "):
+                    out.append(" ")
+                out.append(PASEQ)
+                after_maqqef = False
+            elif typ in ("x-pe", "x-samekh"):
+                pass
+        elif tag == "note" and el.attrib.get("type") == "variant":
+            rdg = el.find(f"{WLC_NS}rdg")
+            if rdg is not None:
+                append_word(out, "".join(rdg.itertext()).strip().replace("/", ""), after_maqqef)
+                after_maqqef = False
+    return "".join(out)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default="data/books/gen.json")
+    ap.add_argument("--index", default="data/index.json")
+    ap.add_argument("--krv", default=None, help="optional path to krv1961.sqlite")
+    ap.add_argument("--wlc", default=None, help="optional path to openscriptures/morphhb wlc/Gen.xml")
+    args = ap.parse_args()
+
+    with open(args.index, encoding="utf-8") as f:
+        index = json.load(f)
+    with open(args.data, encoding="utf-8") as f:
+        data = json.load(f)
+
+    loaded_n = len(data.get("chapters", []))
+
+    # 1. structure
+    check("index schema_version == 1", index.get("schema_version") == 1)
+    entries = index.get("books", [])
+    check("index has at least 28 book entries (GEN + 27 NT)", len(entries) >= 28, str(len(entries)))
+    gen_entries = [b for b in entries if b.get("code") == "GEN" or b.get("slug") == "gen"]
+    check("index has exactly one GEN entry", len(gen_entries) == 1, str(len(gen_entries)))
+    if entries:
+        check("GEN is the first entry (Old Testament before New Testament)", entries[0].get("slug") == "gen",
+              str(entries[0].get("slug")))
+    check("the 27 NT entries follow GEN in the same order", len(entries) == 28 and all(
+        entries[i + 1].get("code") == exp[0] and entries[i + 1].get("slug") == exp[1]
+        for i, exp in enumerate(EXPECTED_NT_ENTRIES)
+    ), str([b.get("code") for b in entries[1:29]]))
+    for i, (code, slug, name, name_en, chapters, slots, ko, he) in enumerate(EXPECTED_NT_ENTRIES):
+        if i + 1 >= len(entries):
+            break
+        e = entries[i + 1]
+        check(f"index {code} entry untouched (chapters {chapters}, verse_slots {slots})",
+              e.get("code") == code and e.get("slug") == slug and e.get("name") == name
+              and e.get("name_en") == name_en and e.get("testament") == "NT"
+              and e.get("chapters") == chapters and e.get("verse_slots") == slots
+              and e.get("ko_verses") == ko and e.get("he_verses") == he
+              and e.get("path") == f"data/books/{slug}.json"
+              and e.get("editions") == {"ko": "krv1961", "he": "delitzsch"}
+              and e.get("he_is_translation") is True,
+              str(e))
+    if gen_entries:
+        entry = gen_entries[0]
+        check("index GEN path", entry.get("path") == "data/books/gen.json")
+        check("index GEN slug", entry.get("slug") == "gen")
+        check("index GEN name", entry.get("name") == "창세기")
+        check("index GEN name_en", entry.get("name_en") == "Genesis")
+        check("index GEN testament OT", entry.get("testament") == "OT")
+        check("index GEN chapters == loaded chapters", entry.get("chapters") == loaded_n,
+              f"{entry.get('chapters')} vs {loaded_n}")
+        check("index GEN total_chapters == 50", entry.get("total_chapters") == TOTAL_CHAPTERS,
+              str(entry.get("total_chapters")))
+        check("index GEN is_partial matches loaded chapters", entry.get("is_partial") is (loaded_n < TOTAL_CHAPTERS),
+              f"{entry.get('is_partial')} (loaded {loaded_n})")
+        check("index GEN editions ko=krv1961 he=wlc", entry.get("editions") == {"ko": "krv1961", "he": "wlc"})
+        check("index GEN he_is_translation = false", entry.get("he_is_translation") is False)
+        check("index GEN verse_slots matches data", entry.get("verse_slots") == data["counts"]["verse_slots"])
+        check("index GEN ko_verses matches data", entry.get("ko_verses") == data["counts"]["ko_verses"])
+        check("index GEN he_verses matches data", entry.get("he_verses") == data["counts"]["he_verses"])
+
+    check("book code GEN", data["book"]["code"] == "GEN")
+    check("book slug gen", data["book"]["slug"] == "gen")
+    check("book name 창세기", data["book"]["name"] == "창세기")
+    check("book name_en Genesis", data["book"].get("name_en") == "Genesis")
+    check("book testament OT", data["book"].get("testament") == "OT")
+    check("book chapters == loaded chapters", data["book"]["chapters"] == loaded_n,
+          f"{data['book']['chapters']} vs {loaded_n}")
+    check("book total_chapters == 50", data["book"].get("total_chapters") == TOTAL_CHAPTERS,
+          str(data["book"].get("total_chapters")))
+    check("book is_partial matches loaded chapters", data["book"].get("is_partial") is (loaded_n < TOTAL_CHAPTERS),
+          f"{data['book'].get('is_partial')} (loaded {loaded_n})")
+    check("data chapters length >= 1 and <= 50", 1 <= loaded_n <= TOTAL_CHAPTERS, str(loaded_n))
+
+    # 2. walk raw JSON for leaks
+    def walk(node, path="", out=None):
+        if out is None:
+            out = []
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, f"{path}.{k}", out)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{path}[{i}]", out)
+        elif node is None:
+            out.append((path, "NULL"))
+        elif isinstance(node, str):
+            if node.strip() == "" or node in ("undefined", "null", "None", "NaN"):
+                out.append((path, "BAD_STRING:" + node[:20]))
+        return out
+
+    leaks = walk(data)
+    bad_leaks = []
+    for path, kind in leaks:
+        if kind == "NULL" and path.endswith(".ko"):
+            continue
+        bad_leaks.append((path, kind))
+    check("no null/undefined/empty string leaks", len(bad_leaks) == 0, str(bad_leaks[:5]))
+
+    # 3-5. per-chapter audit
+    print()
+    print(f"{'장':>3} | {'KRV':>4} | {'WLC':>5} | {'상태':<8} | 비고")
+    print("----+------+-------+----------+-------------------------------------")
+    total_ko = 0
+    total_he = 0
+    total_slots = 0
+    omitted_found = []
+    missing_hebrew = 0
+    niqqud_missing = 0
+    sof_pasuq_missing = 0
+    ko_mismatch = 0
+    he_mismatch = 0
+    paseq_verses = 0
+    maqqef_verses = 0
+
+    krv_src = None
+    if args.krv:
+        con = sqlite3.connect(f"file:{args.krv}?mode=ro", uri=True)
+        krv_src = {}
+        for c, v, t in con.execute("SELECT chapter, verse, text FROM verses WHERE book_code='GEN'"):
+            krv_src[(int(c), int(v))] = t
+        con.close()
+
+    wlc_src = None
+    if args.wlc:
+        digest = sha256_file(args.wlc)
+        check("WLC Gen.xml SHA-256 matches pinned source", digest == EXPECTED_WLC_GEN_SHA256, digest)
+        root = ET.parse(args.wlc).getroot()
+        mark = root.find('.//o:div[@osisID="Gen"]', OSIS_NS)
+        wlc_src = {}
+        for ch_el in mark.findall("o:chapter", OSIS_NS):
+            cn = int(ch_el.attrib["osisID"].split(".")[1])
+            for v_el in ch_el.findall("o:verse", OSIS_NS):
+                vn = int(v_el.attrib["osisID"].split(".")[2])
+                wlc_src[(cn, vn)] = parse_wlc_verse(v_el)
+
+    for i, ch in enumerate(data["chapters"], 1):
+        ch_ok = ch.get("chapter") == i
+        verses = ch.get("verses", [])
+        vs = [x.get("v") for x in verses]
+        contiguous = vs == list(range(1, len(vs) + 1))
+        ko_count = sum(1 for x in verses if x.get("ko") is not None)
+        he_count = sum(1 for x in verses if isinstance(x.get("he"), str) and x["he"])
+        om = [x["v"] for x in verses if x.get("ko_omitted") is True]
+        notes = []
+        if om:
+            notes.append("개역한글 미수록: " + ", ".join(f"{i}:{v}" for v in om) + " (히브리어만 표시)")
+            for v in om:
+                omitted_found.append((i, v))
+        if not ch_ok:
+            notes.append("chapter index mismatch")
+        if not contiguous:
+            notes.append("verse numbers not contiguous")
+        if ch.get("verse_count") != len(verses) or ch.get("ko_count") != ko_count or ch.get("he_count") != he_count:
+            notes.append("count fields mismatch")
+        if ch.get("omitted_ko_verses", []) != om:
+            notes.append("omitted_ko_verses mismatch")
+        if i <= TOTAL_CHAPTERS and len(verses) != EXPECTED_CHAPTER_VERSE_COUNTS[i - 1]:
+            notes.append(f"expected {EXPECTED_CHAPTER_VERSE_COUNTS[i - 1]} verses")
+
+        for x in verses:
+            ref = (i, x.get("v"))
+            he = x.get("he")
+            if not isinstance(he, str) or not HEBREW_LETTER_RE.search(he):
+                missing_hebrew += 1
+                notes.append(f"no Hebrew letters at {ref}")
+            if isinstance(he, str):
+                if not NIQQUD_RE.search(he):
+                    niqqud_missing += 1
+                if not he.endswith(SOF_PASUQ):
+                    sof_pasuq_missing += 1
+                    notes.append(f"no sof pasuq at {ref}")
+                if PASEQ in he:
+                    paseq_verses += 1
+                if MAQQEF in he:
+                    maqqef_verses += 1
+                stripped = NIQQUD_RE.sub("", he)
+                if stripped and (not HEBREW_LETTER_RE.search(stripped) or SOF_PASUQ not in stripped):
+                    notes.append(f"strip check failed at {ref}")
+            ko = x.get("ko")
+            if ko is None:
+                if x.get("ko_omitted") is not True:
+                    notes.append(f"null ko without ko_omitted at {ref}")
+                if x.get("ko_note") != KO_OMITTED_NOTE:
+                    notes.append(f"ko_note mismatch at {ref}")
+                if ref not in EXPECTED_KO_OMITTED_ALL:
+                    notes.append(f"unexpected ko omission at {ref}")
+            else:
+                if x.get("ko_omitted") is not False:
+                    notes.append(f"ko present but ko_omitted not false at {ref}")
+                if krv_src is not None and krv_src.get(ref) != ko:
+                    ko_mismatch += 1
+                    notes.append(f"KRV mismatch at {ref}")
+                if krv_src is None and ref in EXPECTED_KO_OMITTED_ALL:
+                    notes.append(f"expected ko omission at {ref}")
+            if wlc_src is not None and wlc_src.get(ref) != he:
+                he_mismatch += 1
+                notes.append(f"WLC mismatch at {ref}")
+            # ketiv/qere fields
+            expected_q = EXPECTED_QERE.get(ref) if i <= 10 else None
+            if expected_q is not None:
+                ket, qer = expected_q
+                if not (x.get("ketiv") == ket and x.get("qere") == qer):
+                    notes.append(f"ketiv/qere fields mismatch at {ref}")
+                if qer not in he or ket in he.replace(qer, ""):
+                    notes.append(f"he does not carry qere reading at {ref}")
+                if not isinstance(x.get("he_note"), str) or "케티브" not in x.get("he_note", ""):
+                    notes.append(f"he_note missing at {ref}")
+            elif "ketiv" in x or "qere" in x or "he_note" in x:
+                notes.append(f"unexpected ketiv/qere fields at {ref}")
+
+        status = "OK" if not notes else "CHECK"
+        print(f"{i:>3} | {ko_count:>4} | {he_count:>5} | {status:<8} | {'; '.join(notes) if notes else '-'}")
+        total_ko += ko_count
+        total_he += he_count
+        total_slots += len(verses)
+
+    print("----+------+-------+----------+-------------------------------------")
+    print(f"합계 | {total_ko:>4} | {total_he:>5} |          | {total_slots} verse slots, 개역한글 미수록 {len(omitted_found)}절")
+    print()
+
+    expected_omitted = [(c, v) for (c, v) in EXPECTED_KO_OMITTED_ALL if c <= loaded_n]
+    expected_slots = sum(EXPECTED_CHAPTER_VERSE_COUNTS[:loaded_n])
+    check("total verse slots matches pinned chapter counts", total_slots == expected_slots,
+          f"{total_slots} vs {expected_slots}")
+    check("WLC verse count matches slots", total_he == total_slots, f"{total_he} vs {total_slots}")
+    check("KRV verse count matches slots minus omissions", total_ko == total_slots - len(expected_omitted),
+          f"{total_ko} vs {total_slots - len(expected_omitted)}")
+    check("omitted verses match expected subset for loaded chapters", omitted_found == expected_omitted,
+          f"{omitted_found} vs {expected_omitted}")
+    check("data.counts match totals", data["counts"] == {
+        "chapters": loaded_n, "verse_slots": total_slots, "ko_verses": total_ko, "he_verses": total_he,
+        "ko_omitted": [{"chapter": c, "verse": v} for c, v in omitted_found],
+    }, str(data["counts"]))
+    check("every verse has Hebrew letters", missing_hebrew == 0, str(missing_hebrew))
+    check("every verse has niqqud/cantillation marks", niqqud_missing == 0, str(niqqud_missing))
+    check("every verse ends with sof pasuq", sof_pasuq_missing == 0, str(sof_pasuq_missing))
+    if loaded_n == 10:
+        check("chapters 1..10: maqqef in 229 verses", maqqef_verses == EXPECTED_MAQQEF_VERSES, str(maqqef_verses))
+        check("chapters 1..10: paseq in 17 verses", paseq_verses == EXPECTED_PASEQ_VERSES, str(paseq_verses))
+    if krv_src is not None:
+        check("KRV text verbatim vs sqlite", ko_mismatch == 0, str(ko_mismatch))
+        check("sqlite GEN rows == 1533", len(krv_src) == EXPECTED_KRV_VERSES, str(len(krv_src)))
+    if wlc_src is not None:
+        check("WLC text verbatim vs Gen.xml (reading text)", he_mismatch == 0, str(he_mismatch))
+        check("Gen.xml WLC verses == 1533", len(wlc_src) == EXPECTED_WLC_VERSES, str(len(wlc_src)))
+        if krv_src is not None:
+            by_ch_omitted = sorted(
+                (c, v) for (c, v) in set(wlc_src) - set(krv_src) if c <= 10
+            )
+            check("source Genesis 1..10 omissions == none", by_ch_omitted == EXPECTED_KO_OMITTED_ALL,
+                  str(by_ch_omitted))
+
+    # forbidden strings anywhere in raw JSON text
+    raw = json.dumps(data, ensure_ascii=False) + json.dumps(index, ensure_ascii=False)
+    hits = [s for s in FORBIDDEN_STRINGS if s in raw]
+    check("zero prohibited edition strings in data", len(hits) == 0, str(hits))
+    raw_gen = json.dumps(data, ensure_ascii=False)
+    check("gen.json has no Delitzsch and no 번역본 badge", "Delitzsch" not in raw_gen and '"badge":"번역본"' not in raw_gen)
+
+    # edition metadata
+    check("ko edition attribution", data["editions"]["ko"]["attribution"] == "대한성서공회 / 개역한글판(1961)")
+    check("ko edition id krv1961", data["editions"]["ko"]["id"] == "krv1961")
+    he_ed = data["editions"]["he"]
+    check("he edition id wlc", he_ed.get("id") == "wlc")
+    check("he edition is NOT a translation (is_translation false)", he_ed.get("is_translation") is False)
+    check("he edition badge is 원문 (not 번역본)", he_ed.get("badge") == "원문")
+    check("he edition WLC name", "Westminster Leningrad Codex" in he_ed.get("name", ""))
+    check("he edition source commit pinned", he_ed.get("source_commit") == EXPECTED_WLC_COMMIT)
+    check("he edition source sha256 pinned", he_ed.get("source_sha256") == EXPECTED_WLC_GEN_SHA256)
+    check("he edition niqqud + cantillation flags",
+          he_ed.get("niqqud") is True and he_ed.get("cantillation") is True)
+    check("same KRV edition source as Matthew (krv sha)",
+          data["editions"]["ko"]["source_sha256"] == "fd40780326e24efe9e16efb775db39ddf6f5d0980a97344de618533d5a6663c1")
+    check("gen.json mention of WLC public-domain original",
+          "Public Domain" in he_ed.get("rights", "") and "WLC" in he_ed.get("rights", ""))
+
+    # spot checks
+    print("\n[스팟 체크]")
+    vmap = {}
+    for ch in data["chapters"]:
+        for x in ch["verses"]:
+            vmap[(ch["chapter"], x["v"])] = x
+    spot = [(1, 1), (1, 5), (1, 15), (1, 27), (3, 15), (8, 17), (9, 21), (10, 14), (10, 32)]
+    for ref in spot:
+        if ref[0] > loaded_n:
+            continue
+        x = vmap.get(ref)
+        check(f"spot exists {ref[0]}:{ref[1]}", x is not None)
+        if x:
+            print(f"  {ref[0]}:{ref[1]} KO: {x['ko'] if x['ko'] is not None else '(개역한글 미수록)'}")
+            print(f"  {ref[0]}:{ref[1]} HE: {x['he']}")
+
+    # brackets, parentheses, commas and ellipsis printed in the 1961 text are kept verbatim
+    bracket_found = sorted(
+        ref for ref, x in vmap.items()
+        if isinstance(x.get("ko"), str) and ("[" in x["ko"] or "]" in x["ko"])
+    )
+    paren_found = sorted(
+        ref for ref, x in vmap.items()
+        if isinstance(x.get("ko"), str) and ("(" in x["ko"] or ")" in x["ko"])
+    )
+    comma_found = sorted(
+        ref for ref, x in vmap.items()
+        if isinstance(x.get("ko"), str) and ("," in x["ko"] or "，" in x["ko"])
+    )
+    ellipsis_found = sorted(
+        ref for ref, x in vmap.items()
+        if isinstance(x.get("ko"), str) and ("......" in x["ko"] or "…" in x["ko"] or "‥" in x["ko"])
+    )
+    expected_brackets = [(c, v) for (c, v) in EXPECTED_BRACKET_VERSES if c <= loaded_n]
+    expected_parens = [(c, v) for (c, v) in EXPECTED_PAREN_VERSES if c <= loaded_n]
+    expected_commas = [(c, v) for (c, v) in EXPECTED_COMMA_VERSES if c <= loaded_n]
+    expected_ellipses = [(c, v) for (c, v) in EXPECTED_ELLIPSIS_VERSES if c <= loaded_n]
+    check("bracketed verses in Genesis 1..10 (1961): none, matches expected", bracket_found == expected_brackets,
+          f"{bracket_found} vs {expected_brackets}")
+    check("parenthesis verses in Genesis 1..10 (1961): matches expected (1:15, 1:24, 10:12, 10:14)",
+          paren_found == expected_parens, f"{paren_found} vs {expected_parens}")
+    check("comma verses match expected (1:21, 1:25, 1:28, 6:15, 6:20, 7:2, 7:13, 7:14, 9:5)",
+          comma_found == expected_commas, f"{comma_found} vs {expected_commas}")
+    check("ellipsis verses in Genesis 1..10 (1961): none, matches expected", ellipsis_found == expected_ellipses,
+          f"{ellipsis_found} vs {expected_ellipses}")
+
+    if loaded_n >= 1:
+        check("1:1 Korean text (opening verse)",
+              vmap.get((1, 1), {}).get("ko") == "태초에 하나님이 천지를 창조하시니라",
+              str(vmap.get((1, 1), {}).get("ko")))
+        check("1:1 WLC Hebrew text (בְּרֵאשִׁ֖ית ... הָאָֽרֶץ׃)",
+              vmap.get((1, 1), {}).get("he") == "בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַשָּׁמַ֖יִם וְאֵ֥ת הָאָֽרֶץ׃",
+              str(vmap.get((1, 1), {}).get("he")))
+        check("1:5 WLC Hebrew keeps paseq (׀) and maqqef (־)",
+              "׀" in vmap.get((1, 5), {}).get("he", "") and "־" in vmap.get((1, 5), {}).get("he", ""),
+              str(vmap.get((1, 5), {}).get("he")))
+        check("1:15 Korean text keeps parentheses from source ((그대로 되니라))",
+              vmap.get((1, 15), {}).get("ko") == "또 그 광명이 하늘의 궁창에 있어 땅에 비취라 하시고 (그대로 되니라)",
+              str(vmap.get((1, 15), {}).get("ko")))
+        check("1:27 Korean text (하나님이 자기 형상 곧 하나님의 형상대로 사람을 창조하시되 ...)",
+              vmap.get((1, 27), {}).get("ko") == "하나님이 자기 형상 곧 하나님의 형상대로 사람을 창조하시되 남자와 여자를 창조하시고",
+              str(vmap.get((1, 27), {}).get("ko")))
+    if loaded_n >= 3:
+        check("3:15 Korean text (여자의 후손은 네 머리를 상하게 할 것이요 ...)",
+              vmap.get((3, 15), {}).get("ko") == "내가 너로 여자와 원수가 되게하고 너의 후손도 여자의 후손과 원수가 되게 하리니 여자의 후손은 네 머리를 상하게 할 것이요 너는 그의 발꿈치를 상하게 할 것이니라 하시고",
+              str(vmap.get((3, 15), {}).get("ko")))
+    if loaded_n >= 8:
+        x817 = vmap.get((8, 17), {})
+        check("8:17 ketiv/qere: ketiv הוצא, qere הַיְצֵ֣א kept",
+              x817.get("ketiv") == "הוצא" and x817.get("qere") == "הַיְצֵ֣א", str(x817)[:120])
+        check("8:17 he carries qere reading and not the ketiv slot",
+              "הַיְצֵ֣א" in x817.get("he", "") and "הוצא" not in x817.get("he", ""),
+              x817.get("he", ""))
+    if loaded_n >= 9:
+        check("9:21 Korean text (포도주를 마시고 취하여 그 장막 안에서 벌거벗은지라)",
+              vmap.get((9, 21), {}).get("ko") == "포도주를 마시고 취하여 그 장막 안에서 벌거벗은지라",
+              str(vmap.get((9, 21), {}).get("ko")))
+    if loaded_n >= 10:
+        check("10:14 Korean text keeps parentheses from source ((블레셋이 가슬루힘에게서 나왔더라))",
+              vmap.get((10, 14), {}).get("ko") == "바드루심과 가슬루힘과 갑도림을 낳았더라 (블레셋이 가슬루힘에게서 나왔더라)",
+              str(vmap.get((10, 14), {}).get("ko")))
+    for ref in EXPECTED_QERE:
+        if ref[0] <= loaded_n:
+            x = vmap.get(ref, {})
+            check(f"{ref[0]}:{ref[1]} is a ketiv/qere verse (ketiv + qere + he_note)",
+                  "ketiv" in x and "qere" in x and "he_note" in x, str(x.get("ketiv")))
+
+    check("no ko_omitted verses in Genesis (loaded chapters)",
+          omitted_found == [], str(omitted_found))
+
+    failed = [c for c in checks if not c[1]]
+    passed = len(checks) - len(failed)
+    print(f"\nRESULT: {'PASS' if not failed else 'FAIL'} — {passed}/{len(checks)} checks passed")
+    print(f"CHAPTERS: {loaded_n}/{TOTAL_CHAPTERS}" + (f" — next: {loaded_n + 1}" if loaded_n < TOTAL_CHAPTERS else " — complete"))
+    if failed:
+        for name, _, detail in failed:
+            print(f"  FAILED: {name} {detail}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
