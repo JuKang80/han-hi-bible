@@ -14,13 +14,13 @@ Sequential layout
   * Deuteronomy is a 34-chapter Old Testament book and is added in 10-chapter
     batches. `--upto N` writes chapters 1..N into data/books/deu.json and sets
     book.chapters = N, book.total_chapters = 34 and book.is_partial = (N < 34).
-    The default is `--upto 10` (first batch — chapters 1..10). This build script
-    currently defines only batch 1 (chapters 1..10); later batches
-    (11~20, 21~30, 31~34) are added later once their verse-number alignment is
-    pinned, and `--upto` > 10 is refused until then.
+    Batches 1..2 are defined (chapters 1..10 and 11..20): the default is
+    `--upto 20`; pass `--upto 10` to rebuild the first batch. Later batches
+    (21~30, 31~34) are added later once their verse-number alignment is pinned,
+    and `--upto` > 20 is refused until then.
   * Earlier chapters already in data/books/deu.json are rebuilt from the same
-    pinned sources and must match byte-for-byte in JSON content; a mismatch
-    aborts the build instead of silently rewriting history.
+    pinned sources and must match exactly in JSON content; a mismatch aborts
+    the build instead of silently rewriting history.
   * `--upto N` may not shrink an existing file (N must be >= existing chapters).
   * data/index.json is updated for the DEU entry only; the GEN, EXO, LEV, NUM
     entries and the 27 NT entries (MAT .. REV) are kept exactly as they are. DEU
@@ -28,50 +28,70 @@ Sequential layout
     stays in canonical Bible order. data/books/mat.json .. rev.json, gen.json,
     exo.json, lev.json and num.json are never read or written here.
 
-Verse alignment
-  * Deuteronomy 1..10: 개역한글(1961) and WLC 4.20 share the same chapter:verse
+Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
+  * Chapters 1..10: 개역한글(1961) and WLC 4.20 share the same chapter:verse
     numbering (aligned 1:1 — no `he_ref` verses in this batch). WLC has 316
     verses (counts 46, 37, 29, 49, 33, 25, 26, 20, 29, 22); the pinned
     개역한글(1961) sqlite has 315 rows (counts 46, 37, 29, 49, 33, 24, 26, 20,
     29, 22).
+  * Chapters 11..20: 239 slots (counts 32, 32, 18, 29, 23, 22, 20, 22, 21, 20),
+    WLC 239 verses (counts 32, 31, 19, 29, 23, 22, 20, 22, 21, 20) and
+    개역한글(1961) 238 rows (15:5 omitted). The chapter 12/13 boundary differs:
+      * 개역한글 12:1..31 = WLC 12:1..31 (1:1)
+      * 개역한글 12:32   = WLC 13:1     (`he_ref` "13:1")
+      * 개역한글 13:1..18 = WLC 13:2..19 (`he_ref` "13:2" .. "13:19")
+    So all 18 verses of 개역한글 chapter 13 carry `he_ref`/`he_note`, and 12:32
+    carries `he_ref` "13:1" (19 verses in chapters 11..20; 0 in 1..10).
+    개역한글 14, 15:1..4, 15:6..23, 16..20 are 1:1 with WLC.
   * 개역한글(1961) prints 6:19 as "(18절에 포함되어 있음)" (verse 19 is
-    included in verse 18) and the pinned sqlite has no text row for 6:19.
-    The slot is kept for 6:19 with ko null and ko_omitted true (ko_note is the
-    standard omission note) while he carries WLC 6:19. No other verse in
-    chapters 1..10 is omitted (ko_omitted 1 through chapter 10).
-  * Whole book: WLC 959 verses / KRV 956 rows. Further numbering/omission
-    differences in later chapters (12~13, 15, 22~23, 28~30) belong to later
-    batches and are not mapped by this first-batch script.
+    included in verse 18) and 15:5 as "(4절에 포함되어 있음)" (included in
+    verse 4); the pinned sqlite has no text row for either. Those slots are
+    kept with ko null and ko_omitted true (standard omission note) while he
+    carries WLC 6:19 / 15:5. (Whole book adds 30:10 in a later batch.)
+    No other verse in chapters 1..20 is omitted (ko_omitted: 6:19, 15:5).
+  * Whole book: WLC 959 verses / KRV 956 rows. The remaining numbering
+    differences (22~23, 28~30) belong to later batches and are not mapped here.
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
     not verse text, so they are not included.
   * WLC 4.20 Deuteronomy: 957/959 verses end with sof pasuq in the source. The
-    exceptions without sof pasuq are 9:20 (in chapters 1..10) and 25:9 (later)
-    — kept verbatim without it. So 315/316 verses of 1..10 end with sof pasuq.
+    exceptions without sof pasuq are 9:20 (batch 1) and 25:9 (later) — kept
+    verbatim without it. So 315/316 verses of 1..10 and 239/239 of 11..20 end
+    with sof pasuq (554/555 through chapter 20).
   * Ketiv/qere: chapters 1..10 have four ketiv/qere verses — 2:33 (ketiv בנו,
-    qere בָּנָ֖יו), 5:10 (ketiv מצותו, qere מִצְוֺתָֽי), 7:9 (ketiv מצותו,
-    qere מִצְוֺתָ֖יו) and 8:2 (ketiv מצותו, qere מִצְוֺתָ֖יו). The reading
-    text (qere) goes into `he`; the verse keeps ketiv, qere and he_note so the
+    qere בָּנָ֖יו), 5:10 (ketiv מצותו, qere מִצְוֺתָֽי), 7:9 (ketiv מצותו, qere
+    מִצְוֺתָ֖יו) and 8:2 (ketiv מצותו, qere מִצְוֺתָ֖יו); chapters 11..20 add one:
+    WLC 13:16 = 개역한글 13:15 (ketiv ההוא, qere הַהִ֖יא). The reading text
+    (qere) goes into `he`; the verse keeps ketiv, qere and he_note so the
     written form is not lost. (The whole book has 23 ketiv/qere verses; the
-    remaining 19 are in chapters 13, 21, 22, 28, 29, 32, 33 — later batches.)
+    remaining 18 are in chapters 21, 22, 28, 29, 32, 33 — later batches.)
   * Large letters: 6:4 (Shema) has two suspended/large letters —
     <w>שְׁמַ֖<seg type="x-large">ע</seg></w> and
     <w>אֶחָֽ<seg type="x-large">ד</seg></w> — kept inline in the word, verbatim
-    (שְׁמַ֖ע ... אֶחָֽד). These are the only large/small letters in the book.
+    (שְׁמַ֖ע ... אֶחָֽד). These are the only large/small letters in the book
+    (none in chapters 11..20).
   * No reversed nun (U+05C6 ׆) anywhere in Deuteronomy. No puncta extraordinaria
-    (U+05C4/U+05C5) in chapters 1..10 (the book's only one is 29:28, later).
-  * <note type="alternative"> elements (60 in chapters 5.., rdg type="x-accent"
-    — the parallel Decalogue readings) are editorial comparison notes, not verse
-    text, so they are skipped like the other non-variant notes.
+    (U+05C4/U+05C5) in chapters 1..20 (the book's only one is 29:28, later).
+  * <note type="alternative"> elements (5章~, rdg type="x-accent" — the parallel
+    Decalogue readings) are editorial comparison notes, not verse text, so they
+    are skipped like the other non-variant notes.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing), including the parentheses in 2:10, 2:12, 2:20, 2:23,
     3:9, 3:11, 3:13, 3:14, 10:6, 10:9 (paired across verses: 2:10~12, 2:20~23,
     3:13~14, 10:6~9; single verse 3:9, 3:11) and the commas in 1:33, 3:25, 4:16,
-    4:17, 4:18, 5:22, 7:8. There are no square brackets, 낫표 or ellipsis
-    printed in Deuteronomy 1..10 (1961).
-  * WLC 1..10 paseq 30 verses by chapter 4, 2, 3, 4, 5, 3, 4, 1, 4, 0;
-    maqqef 262 verses by chapter 37, 31, 26, 39, 23, 19, 24, 18, 26, 19.
+    4:17, 4:18, 5:22, 7:8 (chapters 1..10) plus 11:14, 11:19, 15:10, 17:11,
+    19:4, 19:21 (chapters 11..20). There are no parentheses, square brackets,
+    낫표 or ellipsis printed in Deuteronomy 11..20 (1961).
+  * WLC paseq / maqqef verse counts by chapter:
+      1..10  paseq 4, 2, 3, 4, 5, 3, 4, 1, 4, 0 · maqqef 37, 31, 26, 39, 23,
+             19, 24, 18, 26, 19
+      11..20 paseq 2, 1, 2, 2, 1, 2, 3, 1, 1, 0 · maqqef 29, 29, 17, 25, 22,
+             16, 20, 19, 15, 20
+
+Usage (batch 2 — chapters 1..20):
+  python3 scripts/build_deu_data.py \\
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Deut.xml --upto 20
 
 Usage (batch 1 — chapters 1..10):
   python3 scripts/build_deu_data.py \\
@@ -101,15 +121,16 @@ BOOK_NAME_EN = "Deuteronomy"
 OSIS_BOOK_ID = "Deut"
 TOTAL_CHAPTERS = 34
 BATCH_STEP = 10
-# Batch 1 (chapters 1..10) is defined in this build script; --upto > 10 is refused
-# until the next batch's verse-number alignment is pinned.
-BATCH_CHAPTERS = 10
+# Batches 1..2 (chapters 1..20) are defined in this build script; --upto > 20 is
+# refused until the next batch's verse-number alignment is pinned.
+BATCH_CHAPTERS = 20
 EXPECTED_WLC_VERSES = 959
 EXPECTED_KRV_VERSES = 956
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
-# Deuteronomy 1..10: 6:19 (개역한글(1961) prints "(18절에 포함되어 있음)").
-# Whole book adds 15:5 and 30:10 in later batches.
-EXPECTED_KO_OMITTED: list[tuple[int, int]] = [(6, 19)]
+# 6:19  개역한글(1961) prints "(18절에 포함되어 있음)" (batch 1)
+# 15:5  개역한글(1961) prints "(4절에 포함되어 있음)" (batch 2)
+# Whole book adds 30:10 ("(9절에 포함되어 있음)") in a later batch.
+EXPECTED_KO_OMITTED: list[tuple[int, int]] = [(6, 19), (15, 5)]
 # Chapter verse counts for all 34 chapters (WLC Deut.xml, 959 verses total).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
     46, 37, 29, 49, 33, 25, 26, 20, 29, 22,
@@ -118,27 +139,72 @@ EXPECTED_CHAPTER_VERSE_COUNTS = [
     30, 52, 29, 12,
 ]
 # Chapter verse counts for all 34 chapters in 개역한글(1961) numbering
-# (the pinned sqlite has rows for 956 verses; chapters 1..10 differ only at 6:19).
+# (the pinned sqlite has rows for 956 verses; 6:19, 15:5 and 30:10 are omitted).
 EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
     46, 37, 29, 49, 33, 24, 26, 20, 29, 22,
     32, 32, 18, 29, 22, 22, 20, 22, 21, 20,
     23, 30, 25, 22, 19, 19, 26, 68, 29, 19,
     30, 52, 29, 12,
 ]
+# Slot counts by 개역한글 chapter·verse number (KRV rows + ko_omitted slots).
+# Slots follow the 개역한글 1961 verse numbers (the base text); in chapters 12~13
+# the WLC chapter boundary falls inside 개역한글 chapter 12 (개역한글 12:32 =
+# WLC 13:1), so slot counts differ from the raw WLC chapter counts (12: 32 vs
+# WLC 31 · 13: 18 vs WLC 19). Chapters 1..20 are pinned in this build script;
+# 21..34 stay unused until later batches pin the 22~23·28~30 differences.
+EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = [
+    46, 37, 29, 49, 33, 25, 26, 20, 29, 22,
+    32, 32, 18, 29, 23, 22, 20, 22, 21, 20,
+    23, 30, 25, 22, 19, 19, 26, 68, 29, 20,
+    30, 52, 29, 12,
+]
 
 # WLC 4.20 verses (whole book) that do not end with sof pasuq in the source.
 EXPECTED_NO_SOF_PASUQ_FULL: list[tuple[int, int]] = [(9, 20), (25, 9)]
 
-# Chapters 1..10 are aligned 1:1 between 개역한글(1961) and WLC 4.20 (no he_ref).
-EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
+def wlc_refs_for(ch: int, v: int) -> tuple[tuple[int, int], ...]:
+    """Map a 개역한글 1961 chapter:verse slot to the WLC 4.20 verse(s) carrying it.
 
-# Ketiv/qere pairs in Deuteronomy 1..10: (chapter, verse) -> [(ketiv, qere), ...].
-# (Whole book has 23 ketiv/qere verses; the other 19 are in later batches.)
+    Chapters 1..11, 14, 15:1..4, 15:6..23 and 16..20 are aligned 1:1.
+    Chapters 12..13 have the WLC chapter boundary inside 개역한글 chapter 12:
+      * 개역한글 12:1..31 = WLC 12:1..31
+      * 개역한글 12:32   = WLC 13:1
+      * 개역한글 13:1..18 = WLC 13:2..19
+    (WLC 13:1 "אֵת כָּל־הַדָּבָר ..." = 개역한글 12:32 "내가 너희에게 명하는
+    이 모든 말을 … 가감하지 말찌니라".)
+    """
+    if ch > BATCH_CHAPTERS:
+        fail(f"chapter {ch} is outside the defined batches (chapters 1..{BATCH_CHAPTERS})")
+    if ch == 12 and v == 32:
+        return ((13, 1),)          # 개역한글 12:32 = WLC 13:1
+    if ch == 13:
+        return ((13, v + 1),)      # 개역한글 13:1..18 = WLC 13:2..19
+    return ((ch, v),)
+
+
+def wlc_ref_label(refs: tuple[tuple[int, int], ...]) -> str:
+    """he_ref string for a verse mapping: '13:1' (or '25:19+26:1' if joined)."""
+    return "+".join(f"{c}:{v}" for c, v in refs)
+
+
+# Verses whose WLC reference differs from the 개역한글 slot:
+# chapters 12..13 (19 verses: 12:32 plus 13:1..18). Chapters 1..10: none.
+EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
+for _ch in range(1, BATCH_CHAPTERS + 1):
+    for _v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
+        _refs = wlc_refs_for(_ch, _v)
+        if _refs != ((_ch, _v),):
+            EXPECTED_HE_REF[(_ch, _v)] = wlc_ref_label(_refs)
+
+# Ketiv/qere pairs (WLC verse key): (wlc_chapter, wlc_verse) -> [(ketiv, qere), ...].
+# Chapters 1..10: four verses; chapters 11..20: WLC 13:16 (slot 개역한글 13:15).
+# (Whole book has 23 ketiv/qere verses; the rest are in later batches.)
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (2, 33): [("בנו", "בָּנָ֖יו")],
     (5, 10): [("מצותו", "מִצְוֺתָֽי")],
     (7, 9): [("מצותו", "מִצְוֺתָ֖יו")],
     (8, 2): [("מצותו", "מִצְוֺתָ֖יו")],
+    (13, 16): [("ההוא", "הַהִ֖יא")],
 }
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
@@ -187,18 +253,6 @@ def ends_with_sof_pasuq(text: str) -> bool:
     if text.endswith(REVERSED_NUN):
         text = text[:-1]
     return text.endswith(SOF_PASUQ)
-
-
-def wlc_refs_for(ch: int, v: int) -> tuple[tuple[int, int], ...]:
-    """Map a 개역한글 1961 chapter:verse slot to the WLC 4.20 verse carrying it.
-
-    Deuteronomy 1..10 is aligned 1:1 by chapter:verse number (including the
-    ko_omitted slot 6:19, which carries WLC 6:19). No verse-number difference in
-    this batch, so there are no `he_ref` verses.
-    """
-    if ch > BATCH_CHAPTERS:
-        fail(f"chapter {ch} is outside the defined batches (chapters 1..{BATCH_CHAPTERS})")
-    return ((ch, v),)
 
 
 def load_krv(sqlite_path: str):
@@ -382,14 +436,29 @@ def check_source_counts(krv: dict, wlc: dict, upto: int) -> None:
     if len(wlc_batch) != expected_wlc_batch:
         fail(f"WLC batch verse total {len(wlc_batch)} != {expected_wlc_batch}")
 
-    # 1:1 by chapter:verse: the only gaps are the expected KRV omissions.
+    # 개역한글 slot → WLC verse mapping for the loaded batch (chapters 1..upto).
     omitted = {(c, v) for (c, v) in EXPECTED_KO_OMITTED if c <= upto}
-    if not omitted.issubset(wlc_batch):
-        fail(f"omitted KRV verse not in WLC batch: {sorted(omitted - wlc_batch)}")
-    if krv_batch != wlc_batch - omitted:
-        missing = sorted((wlc_batch - omitted) - krv_batch)
-        extra = sorted(krv_batch - (wlc_batch - omitted))
-        fail(f"KRV batch does not match WLC batch minus omissions: missing {missing[:5]} extra {extra[:5]}")
+    slot_batch = {
+        (ch, v)
+        for ch in range(1, upto + 1)
+        for v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[ch - 1] + 1)
+    }
+    if len(slot_batch) != sum(EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[:upto]):
+        fail("slot batch size mismatch")
+    if not omitted.issubset(slot_batch):
+        fail(f"omitted KRV verse is not a slot: {sorted(omitted - slot_batch)}")
+    if krv_batch != slot_batch - omitted:
+        missing = sorted((slot_batch - omitted) - krv_batch)
+        extra = sorted(krv_batch - (slot_batch - omitted))
+        fail(f"KRV batch does not match slots minus omissions: missing {missing[:5]} extra {extra[:5]}")
+    used = [r for slot in sorted(slot_batch) for r in wlc_refs_for(*slot)]
+    if len(used) != len(set(used)):
+        fail("duplicate WLC verse used by slot mapping")
+    if set(used) != wlc_batch:
+        fail(
+            f"mapped WLC verses do not cover WLC chapters 1..{upto} exactly: "
+            f"missing {sorted(wlc_batch - set(used))[:5]} extra {sorted(set(used) - wlc_batch)[:5]}"
+        )
 
     for key, text in wlc.items():
         if any(s in text for s in FORBIDDEN_STRINGS):
@@ -430,30 +499,31 @@ def build_verse(ch: int, v: int, ko: str | None, he: str, pairs: list[tuple[str,
 
 
 def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int) -> list[dict]:
-    wlc_by_ch = verses_by_chapter(wlc)
     krv_by_ch = verses_by_chapter(krv)
     chapters = []
+    used_wlc: set[tuple[int, int]] = set()
     for ch in range(1, upto + 1):
-        ch_wlc = wlc_by_ch.get(ch, [])
-        if not ch_wlc:
-            fail(f"chapter {ch} missing in WLC")
-        if ch_wlc != list(range(1, len(ch_wlc) + 1)):
-            fail(f"WLC chapter {ch} verse numbers not contiguous: {ch_wlc[:5]}...")
-        if len(ch_wlc) != EXPECTED_CHAPTER_VERSE_COUNTS[ch - 1]:
-            fail(f"WLC chapter {ch} verse count {len(ch_wlc)} != {EXPECTED_CHAPTER_VERSE_COUNTS[ch - 1]}")
-        expected_krv_nums = [v for v in ch_wlc if (ch, v) not in EXPECTED_KO_OMITTED]
-        if krv_by_ch.get(ch, []) != expected_krv_nums:
+        slot_n = EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[ch - 1]
+        omitted_ch = sorted(v for (c, v) in EXPECTED_KO_OMITTED if c == ch)
+        expected_krv_nums = [v for v in range(1, slot_n + 1) if v not in omitted_ch]
+        if len(expected_krv_nums) != EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]:
             fail(
-                f"KRV chapter {ch} verse numbers {krv_by_ch.get(ch, [])[:5]}... do not match "
-                f"expected {expected_krv_nums[:5]}..."
+                f"chapter {ch} slot count {slot_n} minus omissions does not match KRV count "
+                f"{EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]}"
             )
-        if len(krv_by_ch.get(ch, [])) != EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]:
-            fail(f"KRV chapter {ch} verse count {len(krv_by_ch.get(ch, []))} != "
-                 f"{EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]}")
+        ch_krv = krv_by_ch.get(ch, [])
+        if ch_krv != expected_krv_nums:
+            fail(f"KRV chapter {ch} verse numbers do not match slot expectations: {ch_krv[:5]}...")
 
         verses = []
-        for v in ch_wlc:
+        for v in range(1, slot_n + 1):
             refs = wlc_refs_for(ch, v)
+            for r in refs:
+                if r not in wlc:
+                    fail(f"slot {ch}:{v} maps to missing WLC verse {r[0]}:{r[1]}")
+                if r in used_wlc:
+                    fail(f"WLC verse {r[0]}:{r[1]} is mapped twice")
+                used_wlc.add(r)
             r = refs[0]
             ko = krv.get((ch, v))
             if ko is None and (ch, v) not in EXPECTED_KO_OMITTED:
@@ -462,7 +532,7 @@ def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int) -> list[dic
                 fail(f"KRV {ch}:{v} present but listed in EXPECTED_KO_OMITTED")
             pairs = [p for rr in refs for p in qere_seen.get(rr, [])]
             he = wlc[r]
-            he_ref = None
+            he_ref = wlc_ref_label(refs) if refs != ((ch, v),) else None
             verses.append(build_verse(ch, v, ko, he, pairs, he_ref))
         chapters.append(
             {
@@ -474,8 +544,13 @@ def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int) -> list[dic
                 "verses": verses,
             }
         )
+    expected_wlc = {k for k in wlc if k[0] <= upto}
+    if used_wlc != expected_wlc:
+        fail(
+            "mapped WLC verses mismatch: missing "
+            f"{sorted(expected_wlc - used_wlc)[:5]} extra {sorted(used_wlc - expected_wlc)[:5]}"
+        )
     return chapters
-
 
 def build_editions(krv_meta: dict, wlc_sha: str) -> dict:
     return {
@@ -620,7 +695,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Deuteronomy KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Deut.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 10)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 20)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
