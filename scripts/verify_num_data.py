@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """Integrity audit for the Numbers sequential data (data/books/num.json).
 
-Works for batch 1 (chapters 1..10), batch 2 (chapters 1..20) or batch 3
-(chapters 1..30).
+Works for batch 1 (chapters 1..10), batch 2 (chapters 1..20), batch 3
+(chapters 1..30) or batch 4 (chapters 1..36 — complete Numbers).
 
 Checks (exit non-zero on any failure):
   1. index.json NUM entry (testament OT, editions ko=krv1961 / he=wlc,
@@ -28,31 +28,37 @@ Checks (exit non-zero on any failure):
      carry three differences: 개역한글 26:1 = WLC 25:19+26:1 (joined),
      개역한글 29:40 = WLC 30:1, 개역한글 30:1..16 = WLC 30:2..17 (18 more
      he_ref verses; 46 he_ref verses through chapter 30, 1060 KRV slots and
-     1061 distinct WLC verses covered) and every WLC verse 1..N is used exactly once.
+     1061 distinct WLC verses covered). Chapters 31..36 are aligned 1:1 (both
+     sources have 54, 42, 56, 29, 34, 13 verses; 228 more slots, no he_ref), so
+     the whole book covers 1288 KRV slots with all 1289 WLC verses used exactly
+     once (WLC 25:19 joined into 26:1). Every WLC verse 1..N is used exactly once.
   6. Zero prohibited edition strings in data (checked by code points); no
      Delitzsch / 번역본 marking in the OT book (WLC is the original-language text).
   7. Totals match the pinned source (Numbers 1..10: 420 WLC / 420 KRV verse slots;
-     11..20: 316 / 316; 21..30: 325 WLC / 324 KRV slots; whole book: WLC 1289 /
-     KRV 1288).
+     11..20: 316 / 316; 21..30: 325 WLC / 324 KRV slots; 31..36: 228 / 228; whole
+     book: WLC 1289 / KRV 1288).
   8. The parentheses in 5:21 and the commas printed in 5:21, 6:11, 8:8, 8:12,
-     14:14, 15:16, 16:5 (1..20) and 22:18, 23:7, 24:4, 24:5, 24:16, 27:16, 28:2,
-     29:39, 30:16 (21..30) are kept verbatim; Numbers 21..30 has no square
+     14:14, 15:16, 16:5 (1..20), 22:18, 23:7, 24:4, 24:5, 24:16, 27:16, 28:2,
+     29:39, 30:16 (21..30) and 31:11, 31:22, 31:50, 35:5 (31..36 — 20 comma
+     verses whole book) are kept verbatim; Numbers 21..36 has no square
      brackets, 낫표, parentheses or ellipsis.
   9. Ketiv/qere: 1:16 (ketiv קריאי, qere קְרוּאֵ֣י), 12:3 (ענו / עָנָ֣יו),
      14:36 (וילונו / וַיַּלִּ֤ינוּ), 16:11 (תלונו / תַלִּ֖ינוּ), 21:32 (ויירש /
-     וַיּ֖וֹרֶשׁ), 23:13 (לך / לְכָה), 26:9 (קרואי / קְרִיאֵ֣י) — `he` carries
+     וַיּ֖וֹרֶשׁ), 23:13 (לך / לְכָה), 26:9 (קרואי / קְרִיאֵ֣י), 32:7 (תנואון /
+     תְנִיא֔וּן), 34:4 (והיה / וְהָיוּ֙) — nine in the whole book; `he` carries
      the qere reading and the verse keeps ketiv, qere and he_note fields.
  10. Versification: chapters 1..10 are aligned 1:1 — no he_ref and no verse-number
      difference notes (he_note appears only for the 1:16 ketiv/qere). Chapters
      11..20: 16:36..50 -> 17:1..15 and 17:1..13 -> 17:16..28 (28 he_ref verses with
      he_note). Chapters 21..30: 26:1 -> 25:19+26:1 (joined), 29:40 -> 30:1,
-     30:1..16 -> 30:2..17 (17 he_ref verses with he_note); all other verses 1:1.
- 11. Special marks (WLC 4.20 Numbers 1..30):
+     30:1..16 -> 30:2..17 (17 he_ref verses with he_note). Chapters 31..36 are
+     aligned 1:1 (no he_ref); all other verses 1:1.
+ 11. Special marks (WLC 4.20 Numbers 1..36):
      - reversed nun (U+05C6 ׆) at the end of 10:34 and 10:36 (after sof pasuq:
        "׃׆"); 10:35~36 themselves carry no reversed nun inside the verse text.
-       Chapters 11..30 carry no reversed nun.
+       Chapters 11..36 carry no reversed nun.
      - puncta extraordinaria (U+05C4) in 3:39, 9:10, 21:30 and 29:15, kept inside
-       the words.
+       the words; chapters 31..36 carry none.
      - large letter: 27:5 large nun kept inside the word (מִשְׁפָּטָ֖ן).
      - paseq / maqqef presence by chapter as pinned from the source.
      - no-sof-pasuq exceptions: 7:32, 7:40, 7:55, 7:68 standalone; WLC 25:19
@@ -152,7 +158,7 @@ def wlc_ref_label(refs: tuple[tuple[int, int], ...]) -> str:
 # Verse-number differences: chapters 1..20 differ at 16:36..50 and 17:1..13 (28
 # verses); chapters 21..30 add 26:1, 29:40 and 30:1..16 (18 verses).
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
-for _ch in range(1, 31):
+for _ch in range(1, TOTAL_CHAPTERS + 1):
     for _v in range(1, EXPECTED_KRV_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
         _refs = wlc_refs_for(_ch, _v)
         if _refs != ((_ch, _v),):
@@ -182,7 +188,7 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
 EXPECTED_BRACKET_VERSES: list[tuple[int, int]] = []
 EXPECTED_QUOTE_VERSES: list[tuple[int, int]] = []
 EXPECTED_PAREN_VERSES: list[tuple[int, int]] = [(5, 21)]
-EXPECTED_COMMA_VERSES: list[tuple[int, int]] = [(5, 21), (6, 11), (8, 8), (8, 12), (14, 14), (15, 16), (16, 5), (22, 18), (23, 7), (24, 4), (24, 5), (24, 16), (27, 16), (28, 2), (29, 39), (30, 16)]
+EXPECTED_COMMA_VERSES: list[tuple[int, int]] = [(5, 21), (6, 11), (8, 8), (8, 12), (14, 14), (15, 16), (16, 5), (22, 18), (23, 7), (24, 4), (24, 5), (24, 16), (27, 16), (28, 2), (29, 39), (30, 16), (31, 11), (31, 22), (31, 50), (35, 5)]
 EXPECTED_ELLIPSIS_VERSES: list[tuple[int, int]] = []
 EXPECTED_GEN_ENTRY = {
     "code": "GEN", "slug": "gen", "name": "창세기", "name_en": "Genesis", "testament": "OT",
@@ -386,8 +392,8 @@ def main() -> None:
     check("book is_partial matches loaded chapters", data["book"].get("is_partial") is (loaded_n < TOTAL_CHAPTERS),
           f"{data['book'].get('is_partial')} (loaded {loaded_n})")
     check("data chapters length >= 1 and <= 36", 1 <= loaded_n <= TOTAL_CHAPTERS, str(loaded_n))
-    check("loaded at a defined batch boundary (10, 20 or 30 chapters), is_partial true",
-          loaded_n in (10, 20, 30) and data["book"]["is_partial"] is True,
+    check("loaded at a defined batch boundary (10, 20, 30 or 36 chapters), is_partial matches",
+          loaded_n in (10, 20, 30, 36) and data["book"]["is_partial"] is (loaded_n < TOTAL_CHAPTERS),
           f"{loaded_n} / is_partial={data['book']['is_partial']}")
 
     # 2. walk raw JSON for leaks
@@ -688,7 +694,9 @@ def main() -> None:
             (21, 1), (21, 30), (21, 32), (21, 35), (22, 1), (22, 18), (23, 7), (23, 13),
             (24, 4), (24, 5), (24, 16), (25, 1), (25, 18), (26, 1), (26, 9), (26, 65),
             (27, 5), (27, 16), (27, 23), (28, 2), (28, 31), (29, 15), (29, 39), (29, 40),
-            (30, 1), (30, 16)]
+            (30, 1), (30, 16), (31, 1), (31, 11), (31, 22), (31, 50), (31, 54), (32, 1),
+            (32, 7), (32, 42), (33, 1), (33, 56), (34, 1), (34, 4), (34, 29), (35, 1),
+            (35, 5), (35, 34), (36, 1), (36, 13)]
     for ref in spot:
         if ref[0] > loaded_n:
             continue
@@ -899,8 +907,8 @@ def main() -> None:
         check("chapters 1..10 aligned 1:1 with WLC (no he_ref in 1..10)",
               not any("he_ref" in x for ch in data["chapters"][:min(loaded_n, 10)] for x in ch["verses"]),
               str([r for r in he_ref_found if r[0] <= 10][:5]))
-        check("batch 1 partial state: 10 chapters, 420 slots, is_partial true, total_chapters 36",
-              loaded_n >= 10 and total_slots >= 420 and data["book"]["is_partial"] is True and data["book"]["total_chapters"] == 36,
+        check("batch 1 state: at least 10 chapters, 420 slots, is_partial matches loaded chapters, total_chapters 36",
+              loaded_n >= 10 and total_slots >= 420 and data["book"]["is_partial"] is (loaded_n < TOTAL_CHAPTERS) and data["book"]["total_chapters"] == 36,
               f"{loaded_n} chapters, {total_slots} slots, is_partial={data['book']['is_partial']}, total={data['book']['total_chapters']}")
     if loaded_n >= 11:
         x111 = vmap.get((11, 1), {})
@@ -1047,8 +1055,8 @@ def main() -> None:
               [c["verse_count"] for c in data["chapters"][10:20]] == [35, 16, 33, 45, 41, 50, 13, 32, 22, 29]
               and sum(c["verse_count"] for c in data["chapters"][:20]) == 736,
               f"{ [c['verse_count'] for c in data['chapters'][10:20]] } cumulative {sum(c['verse_count'] for c in data['chapters'][:20])}")
-        check("batch 2 partial state: 20 chapters, 736 slots, is_partial true, total_chapters 36",
-              loaded_n >= 20 and total_slots >= 736 and data["book"]["is_partial"] is True and data["book"]["total_chapters"] == 36,
+        check("batch 2 state: at least 20 chapters, 736 slots, is_partial matches loaded chapters, total_chapters 36",
+              loaded_n >= 20 and total_slots >= 736 and data["book"]["is_partial"] is (loaded_n < TOTAL_CHAPTERS) and data["book"]["total_chapters"] == 36,
               f"{loaded_n} chapters, {total_slots} slots, is_partial={data['book']['is_partial']}, total={data['book']['total_chapters']}")
         check("verse-number differences in 1..20: exactly 28 verses (16:36..50 and 17:1..13), no he_ref elsewhere",
               [r for r in sorted(he_ref_found) if r[0] <= 20] == [(16, v) for v in range(36, 51)] + [(17, v) for v in range(1, 14)],
@@ -1164,12 +1172,12 @@ def main() -> None:
         check("30:1..16 all carry he_ref 30:2..30:17",
               [vmap[(30, v)].get("he_ref") for v in range(1, 17)] == [f"30:{v + 1}" for v in range(1, 17)],
               str([vmap[(30, v)].get("he_ref") for v in range(1, 17)][:5]))
-        check("chapters 21..30 have 35, 41, 30, 25, 18, 65, 23, 31, 40, 16 verses (324; cumulative 1060)",
+        check("chapters 21..30 have 35, 41, 30, 25, 18, 65, 23, 31, 40, 16 verses (324; cumulative through 30 = 1060)",
               [c["verse_count"] for c in data["chapters"][20:30]] == [35, 41, 30, 25, 18, 65, 23, 31, 40, 16]
-              and total_slots == 1060,
-              f"{[c['verse_count'] for c in data['chapters'][20:30]]} total {total_slots}")
-        check("batch 3 partial state: 30 chapters, 1060 slots, is_partial true, total_chapters 36",
-              loaded_n == 30 and total_slots == 1060 and data["book"]["is_partial"] is True and data["book"]["total_chapters"] == 36,
+              and sum(c["verse_count"] for c in data["chapters"][:30]) == 1060,
+              f"{[c['verse_count'] for c in data['chapters'][20:30]]} cumulative {sum(c['verse_count'] for c in data['chapters'][:30])}")
+        check("batch 3 state: at least 30 chapters, 1060 slots, is_partial matches loaded chapters, total_chapters 36",
+              loaded_n >= 30 and total_slots >= 1060 and data["book"]["is_partial"] is (loaded_n < TOTAL_CHAPTERS) and data["book"]["total_chapters"] == 36,
               f"{loaded_n} chapters, {total_slots} slots, is_partial={data['book']['is_partial']}, total={data['book']['total_chapters']}")
         check("verse-number differences in 21..30: exactly 18 verses (26:1, 29:40, 30:1..16)",
               [r for r in sorted(he_ref_found) if r[0] >= 21] == [(26, 1), (29, 40)] + [(30, v) for v in range(1, 17)],
@@ -1204,9 +1212,102 @@ def main() -> None:
               and "아는 자, 전능자의" in vmap.get((24, 16), {}).get("ko", ""),
               str(vmap.get((22, 18), {}).get("ko"))[:60])
 
+    if loaded_n >= 31:
+        x311 = vmap.get((31, 1), {})
+        check("31:1 Korean text (여호와께서 모세에게 일러 가라사대)",
+              x311.get("ko") == "여호와께서 모세에게 일러 가라사대", str(x311.get("ko")))
+        check("31:1 WLC Hebrew text (וַיְדַבֵּ֥ר יְהוָ֖ה אֶל־מֹשֶׁ֥ה לֵּאמֹֽר׃)",
+              x311.get("he") == "וַיְדַבֵּ֥ר יְהוָ֖ה אֶל־מֹשֶׁ֥ה לֵּאמֹֽר׃", str(x311.get("he")))
+        check("31:1 aligned 1:1 (no he_ref, no he_note, no ketiv/qere)",
+              "he_ref" not in x311 and "he_note" not in x311 and "ketiv" not in x311)
+        check("31:11 Korean text keeps commas (탈취한것, 노략한것, …)",
+              vmap.get((31, 11), {}).get("ko") == "탈취한것, 노략한것, 사람과 짐승을 다 취하니라",
+              str(vmap.get((31, 11), {}).get("ko")))
+        check("31:22 Korean text keeps commas (금, 은, 동, 철과 …)",
+              vmap.get((31, 22), {}).get("ko") == "금, 은, 동, 철과 상납과 납의",
+              str(vmap.get((31, 22), {}).get("ko")))
+        check("31:50 Korean text keeps commas (발목고리, 손목고리, 인장반지, 귀고리, 팔고리들을 …)",
+              "," in vmap.get((31, 50), {}).get("ko", "") and "발목고리, 손목고리, 인장반지, 귀고리, 팔고리들을" in vmap.get((31, 50), {}).get("ko", ""),
+              str(vmap.get((31, 50), {}).get("ko"))[:80])
+        check("31:54 Korean text (last verse of chapter 31)",
+              vmap.get((31, 54), {}).get("ko") == "모세와 제사장 엘르아살이 천부장과 백부장들에게서 금을 취하여 회막에 들여서 여호와 앞에 이스라엘 자손의 기념을 삼았더라",
+              str(vmap.get((31, 54), {}).get("ko")))
+    if loaded_n >= 32:
+        x327 = vmap.get((32, 7), {})
+        check("32:1 Korean text (르우벤 자손과 갓 자손은 심히 많은 가축의 떼가 있었더라 …)",
+              vmap.get((32, 1), {}).get("ko", "").startswith("르우벤 자손과 갓 자손은 심히 많은 가축의 떼가 있었더라"),
+              str(vmap.get((32, 1), {}).get("ko"))[:60])
+        check("32:7 ketiv/qere: ketiv תנואון, qere תְנִיא֔וּן kept",
+              x327.get("ketiv") == "תנואון" and x327.get("qere") == "תְנִיא֔וּן", str(x327)[:200])
+        check("32:7 he carries qere reading (תְנִיא֔וּן) and not the ketiv",
+              "תְנִיא֔וּן" in x327.get("he", "") and "תנואון" not in x327.get("he", ""),
+              x327.get("he", ""))
+        check("32:7 aligned 1:1 (no he_ref; he_note only ketiv/qere)",
+              "he_ref" not in x327 and "절 번호 차이" not in x327.get("he_note", ""), str(x327.get("he_ref")))
+        check("32:42 Korean text (last verse of chapter 32)",
+              vmap.get((32, 42), {}).get("ko") == "노바는 가서 그낫과 그 향촌을 취하고 자기 이름을 따라서 노바라 칭하였더라",
+              str(vmap.get((32, 42), {}).get("ko")))
+    if loaded_n >= 33:
+        check("33:1 Korean text (이스라엘 자손이 모세와 아론의 관할하에 그 항오대로 애굽 땅에서 나오던 때의 노정이 이러하니라)",
+              vmap.get((33, 1), {}).get("ko") == "이스라엘 자손이 모세와 아론의 관할하에 그 항오대로 애굽 땅에서 나오던 때의 노정이 이러하니라",
+              str(vmap.get((33, 1), {}).get("ko")))
+        check("33:56 Korean text (last verse of chapter 33; 56 verses)",
+              vmap.get((33, 56), {}).get("ko") == "나는 그들에게 행하기로 생각한 것을 너희에게 행하리라"
+              and data["chapters"][32]["verse_count"] == 56,
+              str(vmap.get((33, 56), {}).get("ko")))
+    if loaded_n >= 34:
+        x344 = vmap.get((34, 4), {})
+        check("34:4 ketiv/qere: ketiv והיה, qere וְהָיוּ֙ kept",
+              x344.get("ketiv") == "והיה" and x344.get("qere") == "וְהָיוּ֙", str(x344)[:200])
+        check("34:4 he carries qere reading (וְהָיוּ֙) and not the ketiv",
+              "וְהָיוּ֙" in x344.get("he", "") and "והיה" not in x344.get("he", ""),
+              x344.get("he", ""))
+        check("34:4 aligned 1:1 (no he_ref; he_note only ketiv/qere)",
+              "he_ref" not in x344 and "절 번호 차이" not in x344.get("he_note", ""), str(x344.get("he_ref")))
+        check("34:29 Korean text (last verse of chapter 34)",
+              vmap.get((34, 29), {}).get("ko") == "여호와께서 명하사 가나안 땅에서 이스라엘 자손에게 기업을 나누게 하신 자들이 이러하였더라",
+              str(vmap.get((34, 29), {}).get("ko")))
+    if loaded_n >= 35:
+        check("35:5 Korean text keeps commas (동편으로 이천 규빗, 남편으로 이천 규빗, 서편으로 …)",
+              vmap.get((35, 5), {}).get("ko", "") == "성을 중앙에 두고 성 밖 동편으로 이천 규빗, 남편으로 이천 규빗, 서편으로 이천 규빗, 북편으로 이천 규빗을 측량할찌니 이는 그들의 성읍의 들이며",
+              str(vmap.get((35, 5), {}).get("ko"))[:80])
+        check("35:34 Korean text (last verse of chapter 35)",
+              vmap.get((35, 34), {}).get("ko") == "너희는 너희 거하는 땅 곧 나의 거하는 땅을 더럽히지 말라 나 여호와가 이스라엘 자손 중에 거함이니라",
+              str(vmap.get((35, 34), {}).get("ko")))
+    if loaded_n >= 36:
+        check("36:1 Korean text (요셉 자손의 가족 중 므낫세의 손자 마길의 아들 길르앗 자손 가족의 두령들이 나아와 …)",
+              vmap.get((36, 1), {}).get("ko", "").startswith("요셉 자손의 가족 중 므낫세의 손자 마길의 아들 길르앗 자손 가족의 두령들이 나아와"),
+              str(vmap.get((36, 1), {}).get("ko"))[:60])
+        check("36:13 Korean text (마지막 절 — 이는 여리고 맞은편 요단 가 모압 평지에서 …)",
+              vmap.get((36, 13), {}).get("ko") == "이는 여리고 맞은편 요단 가 모압 평지에서 여호와께서 모세로 이스라엘 자손에게 명하신 명령과 규례니라",
+              str(vmap.get((36, 13), {}).get("ko")))
+        check("36:13 WLC Hebrew text (אֵ֣לֶּה הַמִּצְוֺ֞ת וְהַמִּשְׁפָּטִ֗ים … יְרֵחֽוֹ׃)",
+              vmap.get((36, 13), {}).get("he", "").startswith("אֵ֣לֶּה הַמִּצְוֺ֞ת") and vmap.get((36, 13), {}).get("he", "").endswith("יְרֵחֽוֹ׃"),
+              str(vmap.get((36, 13), {}).get("he"))[:50])
+        check("chapters 31..36 have 54, 42, 56, 29, 34, 13 verses (228; cumulative 1288)",
+              [c["verse_count"] for c in data["chapters"][30:36]] == [54, 42, 56, 29, 34, 13]
+              and sum(c["verse_count"] for c in data["chapters"][30:36]) == 228
+              and total_slots == 1288,
+              f"{[c['verse_count'] for c in data['chapters'][30:36]]} total {total_slots}")
+        check("batch 4 complete state: 36 chapters, 1288 slots, is_partial false, total_chapters 36",
+              loaded_n == 36 and total_slots == 1288 and data["book"]["is_partial"] is False and data["book"]["total_chapters"] == 36,
+              f"{loaded_n} chapters, {total_slots} slots, is_partial={data['book']['is_partial']}, total={data['book']['total_chapters']}")
+        check("verse-number differences in 1..36: exactly 46 verses (16:36..50, 17:1..13, 26:1, 29:40, 30:1..16); none in 31..36",
+              len(he_ref_found) == 46 and not any(r[0] >= 31 for r in he_ref_found)
+              and [r for r in sorted(he_ref_found) if r[0] >= 31] == [],
+              str(len(he_ref_found)))
+        check("chapters 31..36 carry no reversed nun (U+05C6), no puncta (U+05C4); all 228 end with sof pasuq",
+              not any(REVERSED_NUN in (x.get("he") or "") for ref, x in vmap.items() if 31 <= ref[0] <= 36)
+              and not any(PUNCTUM in (x.get("he") or "") or "\u05C5" in (x.get("he") or "") for ref, x in vmap.items() if 31 <= ref[0] <= 36)
+              and all(ends_with_sof_pasuq(x.get("he") or "") for ref, x in vmap.items() if 31 <= ref[0] <= 36),
+              "special mark in 31..36")
+        check("chapters 31..36 aligned 1:1 with WLC (no he_ref, no 절 번호 차이 notes)",
+              not any("he_ref" in x for ch in data["chapters"][30:36] for x in ch["verses"]),
+              str([r for r in he_ref_found if r[0] >= 31][:5]))
+
     qere_in_data = sorted(ref for ref, x in vmap.items() if "ketiv" in x or "qere" in x)
     expected_qere_refs = sorted(ref for ref in EXPECTED_QERE if ref[0] <= loaded_n)
-    check("ketiv/qere verses in loaded chapters match expected (1:16; 12:3, 14:36, 16:11; 21:32, 23:13, 26:9 through ch30)", qere_in_data == expected_qere_refs,
+    check("ketiv/qere verses in loaded chapters match expected (1:16; 12:3, 14:36, 16:11; 21:32, 23:13, 26:9; 32:7, 34:4)", qere_in_data == expected_qere_refs,
           f"{qere_in_data} vs {expected_qere_refs}")
     for ref in EXPECTED_QERE:
         if ref[0] <= loaded_n:
