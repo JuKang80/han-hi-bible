@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Integrity audit for the Genesis sequential data (data/books/gen.json).
 
-Works for any number of chapters present (batch 1 1..10, batch 2 1..20, up to the full 50장).
+Works for any number of chapters present (batch 1 1..10, batch 2 1..20, up to the full 50장; 41..50 完成 the book).
 
 Checks (exit non-zero on any failure):
   1. index.json GEN entry (testament OT, editions ko=krv1961 / he=wlc,
@@ -11,8 +11,8 @@ Checks (exit non-zero on any failure):
      Testament entries and the 27 NT entries (MAT .. REV) are present, in order
      and untouched.
   2. No "undefined"/"null"/empty-string leaks; `ko: null` only for explicitly
-     flagged `ko_omitted` verses (Genesis 1..40 has none — the pinned 1961
-     sqlite source has a row for all 1,196 KRV verse slots).
+     flagged `ko_omitted` verses (Genesis 1..50 has none — the pinned 1961
+     sqlite source has a row for all 1,533 KRV verse slots).
   3. Every verse has Hebrew letters (U+05D0-U+05EA), niqqud/cantillation marks
      and ends with sof pasuq (U+05C3); stripping marks keeps letters and sof pasuq.
   4. Korean text is verbatim identical to the KRV 1961 SQLite source
@@ -20,22 +20,24 @@ Checks (exit non-zero on any failure):
   5. Hebrew text is verbatim identical to the reading text parsed from the pinned
      WLC Gen.xml (openscriptures/morphhb, when --wlc is given), using the
      versification mapping KRV 31:55 = WLC 32:1 and KRV 32:1..32 = WLC 32:2..33
-     (`he_ref`; 33 verses) — every WLC verse 1..40 is used exactly once.
+     (`he_ref`; 33 verses) — every WLC verse 1..50 is used exactly once.
   6. Zero prohibited edition strings in data (checked by code points); no
      Delitzsch / 번역본 marking in the OT book (WLC is the original-language text).
-  7. Totals match the pinned source (Genesis 1..40: 1,196 WLC / 1,196 KRV verse
+  7. Totals match the pinned source (Genesis 1..50: 1,533 WLC / 1,533 KRV verse
      slots; full book 1,533 verses).
-  8. The parentheses printed in 1:15, 1:24, 10:12, 10:14, 23:19 and the commas
+  8. The parentheses printed in 1:15, 1:24, 10:12, 10:14, 23:19, 48:7 and the commas
      printed in 1:21, 1:25, 1:28, 6:15, 6:20, 7:2, 7:13, 7:14, 9:5, 11:3, 11:4,
      11:7, 14:5, 24:3, 24:38, 30:29, 31:10, 31:12, 31:41, 31:42, 31:52, 31:53,
      32:9, 36:15, 36:16, 36:17, 36:18, 36:29, 36:30, 36:40, 36:41, 36:42, 36:43,
-     37:20 are kept verbatim, and there are no square-bracket verses or ellipsis
-     in Genesis 1..40 (1961); 31..40 have no parentheses.
-  9. Ketiv/qere: twelve verses in chapters 1..40 — 8:17, 13:3, 14:2, 14:8,
-     24:33, 25:23, 27:3, 27:29, 30:11, 36:5, 36:14, 39:20 — `he` carries the
-     qere reading and the verse keeps ketiv, qere and he_note fields.
+     37:20, 44:8, 48:15 are kept verbatim, and there are no square-bracket verses
+     or ellipsis in Genesis 1..50 (1961); 31..40 have no parentheses and 41..50
+     have one parenthesised verse (48:7).
+  9. Ketiv/qere: sixteen verses in chapters 1..50 (49:11 carries two pairs) —
+     8:17, 13:3, 14:2, 14:8, 24:33, 25:23, 27:3, 27:29, 30:11, 36:5, 36:14, 39:20,
+     43:28, 49:10, 49:11 — `he` carries the qere reading and the verse keeps
+     ketiv, qere and he_note fields.
  10. Versification: he_ref/he_note on exactly the 33 verses 31:55 and 32:1..32
-     (KRV ref = WLC ref mapping); chapters 33..40 have no ref difference.
+     (KRV ref = WLC ref mapping); chapters 33..50 have no ref difference.
 
 Usage:
   python3 scripts/verify_gen_data.py \
@@ -104,7 +106,7 @@ def wlc_ref_for(ch: int, v: int) -> tuple[int, int]:
 
 
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
-for _ch in range(31, 41):
+for _ch in range(31, TOTAL_CHAPTERS + 1):
     for _v in range(1, EXPECTED_KRV_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
         _wc, _wv = wlc_ref_for(_ch, _v)
         if (_wc, _wv) != (_ch, _v):
@@ -114,38 +116,44 @@ KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 MAQQEF = "\u05BE"
 PASEQ = "\u05C0"
 SOF_PASUQ = "\u05C3"
-EXPECTED_PASEQ_VERSES = 73
-EXPECTED_MAQQEF_VERSES = 987
-# Per-chapter verse counts carrying paseq / maqqef (WLC Gen.xml, chapters 1..40).
+EXPECTED_PASEQ_VERSES = 85
+EXPECTED_MAQQEF_VERSES = 1262
+# Per-chapter verse counts carrying paseq / maqqef (WLC Gen.xml, chapters 1..50).
 EXPECTED_PASEQ_BY_CHAPTER = [6, 3, 3, 0, 0, 1, 3, 1, 0, 0, 1, 1, 2, 2, 2, 0, 4, 3, 3, 0,
                              2, 3, 2, 3, 0, 3, 1, 1, 2, 3,
-                             3, 1, 0, 0, 1, 2, 3, 2, 3, 3]
+                             3, 1, 0, 0, 1, 2, 3, 2, 3, 3,
+                             3, 3, 1, 0, 1, 2, 1, 1, 0, 0]
 EXPECTED_MAQQEF_BY_CHAPTER = [28, 20, 20, 24, 31, 18, 23, 18, 26, 21, 29, 15, 15, 22, 17, 15, 19, 24, 35, 16,
                               30, 23, 17, 58, 25, 28, 38, 16, 30, 36,
-                              42, 28, 17, 29, 23, 26, 28, 23, 18, 16]
+                              42, 28, 17, 29, 23, 26, 28, 23, 18, 16,
+                              45, 35, 28, 28, 24, 24, 28, 20, 20, 23]
 
-# Ketiv/qere in chapters 1..40: (chapter, verse) -> (ketiv, qere).
-EXPECTED_QERE: dict[tuple[int, int], tuple[str, str]] = {
-    (8, 17): ("הוצא", "הַיְצֵ֣א"),
-    (13, 3): ("אהלה", "אָֽהֳלוֹ֙"),
-    (14, 2): ("צביים", "צְבוֹיִ֔ים"),
-    (14, 8): ("צביים", "צְבוֹיִ֔ם"),
-    (24, 33): ("ויישם", "וַיּוּשַׂ֤ם"),
-    (25, 23): ("גיים", "גוֹיִם֙"),
-    (27, 3): ("צידה", "צָֽיִד"),
-    (27, 29): ("וישתחו", "וְיִֽשְׁתַּחֲו֤וּ"),
-    (30, 11): ("בגד", "בָּ֣א גָ֑ד"),
-    (36, 5): ("יעיש", "יְע֥וּשׁ"),
-    (36, 14): ("יעיש", "יְע֥וּשׁ"),
-    (39, 20): ("אסורי", "אֲסִירֵ֥י"),
+# Ketiv/qere in chapters 1..50: (chapter, verse) -> [(ketiv, qere), ...].
+# 49:11 carries two ketiv/qere pairs in one verse.
+EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
+    (8, 17): [("הוצא", "הַיְצֵ֣א")],
+    (13, 3): [("אהלה", "אָֽהֳלוֹ֙")],
+    (14, 2): [("צביים", "צְבוֹיִ֔ים")],
+    (14, 8): [("צביים", "צְבוֹיִ֔ם")],
+    (24, 33): [("ויישם", "וַיּוּשַׂ֤ם")],
+    (25, 23): [("גיים", "גוֹיִם֙")],
+    (27, 3): [("צידה", "צָֽיִד")],
+    (27, 29): [("וישתחו", "וְיִֽשְׁתַּחֲו֤וּ")],
+    (30, 11): [("בגד", "בָּ֣א גָ֑ד")],
+    (36, 5): [("יעיש", "יְע֥וּשׁ")],
+    (36, 14): [("יעיש", "יְע֥וּשׁ")],
+    (39, 20): [("אסורי", "אֲסִירֵ֥י")],
+    (43, 28): [("וישתחו", "וַיִּֽשְׁתַּחֲוּֽוּ")],
+    (49, 10): [("שילה", "שִׁיל֔וֹ")],
+    (49, 11): [("עירה", "עִיר֔וֹ"), ("סותה", "סוּתֽוֹ")],
 }
 EXPECTED_BRACKET_VERSES: list[tuple[int, int]] = []
-EXPECTED_PAREN_VERSES = [(1, 15), (1, 24), (10, 12), (10, 14), (23, 19)]
+EXPECTED_PAREN_VERSES = [(1, 15), (1, 24), (10, 12), (10, 14), (23, 19), (48, 7)]
 EXPECTED_COMMA_VERSES = [(1, 21), (1, 25), (1, 28), (6, 15), (6, 20), (7, 2), (7, 13), (7, 14), (9, 5),
                          (11, 3), (11, 4), (11, 7), (14, 5), (24, 3), (24, 38), (30, 29),
                          (31, 10), (31, 12), (31, 41), (31, 42), (31, 52), (31, 53), (32, 9),
                          (36, 15), (36, 16), (36, 17), (36, 18), (36, 29), (36, 30), (36, 40),
-                         (36, 41), (36, 42), (36, 43), (37, 20)]
+                         (36, 41), (36, 42), (36, 43), (37, 20), (44, 8), (48, 15)]
 EXPECTED_ELLIPSIS_VERSES: list[tuple[int, int]] = []
 
 # The 27 New Testament entries, in the order they have had since Revelation (PR #37).
@@ -449,14 +457,16 @@ def main() -> None:
             if wlc_src is not None and wlc_src.get(wkey) != he:
                 he_mismatch += 1
                 notes.append(f"WLC mismatch at {ref} (WLC {wc}:{wv})")
-            # ketiv/qere fields
+            # ketiv/qere fields (a verse may carry several pairs, e.g. 49:11)
             expected_q = EXPECTED_QERE.get(ref)
             if expected_q is not None:
-                ket, qer = expected_q
+                ket = " ".join(k for k, _q in expected_q)
+                qer = " ".join(q for _k, q in expected_q)
                 if not (x.get("ketiv") == ket and x.get("qere") == qer):
                     notes.append(f"ketiv/qere fields mismatch at {ref}")
-                if qer not in he or ket in he.replace(qer, ""):
-                    notes.append(f"he does not carry qere reading at {ref}")
+                for k_i, q_i in expected_q:
+                    if q_i not in he or k_i in he.replace(q_i, ""):
+                        notes.append(f"he does not carry qere reading at {ref}")
                 if not isinstance(x.get("he_note"), str) or "케티브" not in x.get("he_note", ""):
                     notes.append(f"he_note missing at {ref}")
             elif "ketiv" in x or "qere" in x:
@@ -489,7 +499,7 @@ def main() -> None:
     check("verse-number difference verses (he_ref + he_note) match expected",
           sorted(he_ref_found) == expected_refs,
           f"{sorted(he_ref_found)} vs {expected_refs}")
-    check("chapters 33..40 have no verse-number difference",
+    check("chapters 33..50 have no verse-number difference",
           not any(c >= 33 for c, _v in he_ref_found), str([r for r in he_ref_found if r[0] >= 33]))
     check("WLC verse count matches slots", total_he == total_slots, f"{total_he} vs {total_slots}")
     check("KRV verse count matches slots minus omissions", total_ko == total_slots - len(expected_omitted),
@@ -574,7 +584,9 @@ def main() -> None:
             (21, 1), (22, 2), (23, 19), (24, 1), (24, 33), (25, 23), (27, 3), (27, 29),
             (30, 11), (30, 43),
             (31, 1), (31, 10), (31, 54), (31, 55), (32, 1), (32, 2), (32, 32), (33, 1),
-            (34, 31), (36, 5), (36, 14), (36, 15), (37, 20), (39, 20), (40, 23)]
+            (34, 31), (36, 5), (36, 14), (36, 15), (37, 20), (39, 20), (40, 23),
+            (41, 1), (41, 57), (43, 28), (44, 8), (45, 1), (48, 7), (48, 15),
+            (49, 10), (49, 11), (50, 1), (50, 26)]
     for ref in spot:
         if ref[0] > loaded_n:
             continue
@@ -605,13 +617,13 @@ def main() -> None:
     expected_parens = [(c, v) for (c, v) in EXPECTED_PAREN_VERSES if c <= loaded_n]
     expected_commas = [(c, v) for (c, v) in EXPECTED_COMMA_VERSES if c <= loaded_n]
     expected_ellipses = [(c, v) for (c, v) in EXPECTED_ELLIPSIS_VERSES if c <= loaded_n]
-    check("bracketed verses in Genesis 1..40 (1961): none, matches expected", bracket_found == expected_brackets,
+    check("bracketed verses in Genesis 1..50 (1961): none, matches expected", bracket_found == expected_brackets,
           f"{bracket_found} vs {expected_brackets}")
-    check("parenthesis verses in Genesis 1..40 (1961): matches expected (1:15, 1:24, 10:12, 10:14, 23:19; none in 31..40)",
+    check("parenthesis verses in Genesis 1..50 (1961): matches expected (1:15, 1:24, 10:12, 10:14, 23:19, 48:7; none in 31..40)",
           paren_found == expected_parens, f"{paren_found} vs {expected_parens}")
-    check("comma verses match expected for loaded chapters (1..40: adds 31:10, 31:12, 31:41, 31:42, 31:52, 31:53, 32:9, 36:15-18, 36:29, 36:30, 36:40-43, 37:20)",
+    check("comma verses match expected for loaded chapters (1..50: adds 44:8, 48:15 to the 1..40 list)",
           comma_found == expected_commas, f"{comma_found} vs {expected_commas}")
-    check("ellipsis verses in Genesis 1..40 (1961): none, matches expected", ellipsis_found == expected_ellipses,
+    check("ellipsis verses in Genesis 1..50 (1961): none, matches expected", ellipsis_found == expected_ellipses,
           f"{ellipsis_found} vs {expected_ellipses}")
 
     if loaded_n >= 1:
@@ -820,6 +832,58 @@ def main() -> None:
         check("40:23 he is WLC 40:23 (וְלֹא־זָכַר ... וַיִּשְׁכָּחֵהוּ׃)",
               vmap.get((40, 23), {}).get("he", "") == "וְלֹֽא־זָכַ֧ר שַֽׂר־הַמַּשְׁקִ֛ים אֶת־יוֹסֵ֖ף וַיִּשְׁכָּחֵֽהוּ׃",
               vmap.get((40, 23), {}).get("he", ""))
+    if loaded_n >= 41:
+        check("41:1 Korean text (만 이년 후에 바로가 꿈을 꾼즉 자기가 하숫가에 섰는데)",
+              vmap.get((41, 1), {}).get("ko") == "만 이년 후에 바로가 꿈을 꾼즉 자기가 하숫가에 섰는데",
+              str(vmap.get((41, 1), {}).get("ko")))
+        check("41:1 he is WLC 41:1 (וַיְהִי מִקֵּץ שְׁנָתַיִם יָמִים ... עַל־הַיְאֹר׃)",
+              vmap.get((41, 1), {}).get("he", "") == "וַיְהִ֕י מִקֵּ֖ץ שְׁנָתַ֣יִם יָמִ֑ים וּפַרְעֹ֣ה חֹלֵ֔ם וְהִנֵּ֖ה עֹמֵ֥ד עַל־הַיְאֹֽר׃",
+              vmap.get((41, 1), {}).get("he", ""))
+        check("41:57 Korean text (각국 백성도 양식을 사려고 애굽으로 들어와 ...)",
+              vmap.get((41, 57), {}).get("ko") == "각국 백성도 양식을 사려고 애굽으로 들어와 요셉에게 이르렀으니 기근이 온 세상에 심함이었더라",
+              str(vmap.get((41, 57), {}).get("ko")))
+    if loaded_n >= 43:
+        x4328 = vmap.get((43, 28), {})
+        check("43:28 ketiv/qere: ketiv וישתחו, qere וַיִּֽשְׁתַּחֲוּֽוּ kept",
+              x4328.get("ketiv") == "וישתחו" and x4328.get("qere") == "וַיִּֽשְׁתַּחֲוּֽוּ", str(x4328)[:120])
+        check("43:28 he carries qere reading and not the ketiv slot",
+              "וַיִּֽשְׁתַּחֲוּֽוּ" in x4328.get("he", "") and "וישתחו" not in x4328.get("he", ""),
+              x4328.get("he", ""))
+    if loaded_n >= 44:
+        check("44:8 Korean text keeps comma (은, 금을)",
+              vmap.get((44, 8), {}).get("ko") == "우리 자루에 있던 돈도 우리가 가나안 땅에서부터 당신에게로 가져왔거늘 우리가 어찌 당신 주인의 집에서 은, 금을 도적질하리이까",
+              str(vmap.get((44, 8), {}).get("ko")))
+    if loaded_n >= 48:
+        check("48:7 Korean text keeps parentheses ((에브랏은 곧 베들레헴이라))",
+              vmap.get((48, 7), {}).get("ko") == "내게 관하여는 내가 이전에 밧단에서 올 때에 라헬이 나를 따르는 노중 가나안 땅에서 죽었는데 그곳은 에브랏까지 길이 오히려 격한 곳이라 내가 거기서 그를 에브랏 길에 장사하였느니라 (에브랏은 곧 베들레헴이라)",
+              str(vmap.get((48, 7), {}).get("ko")))
+        check("48:15 Korean text keeps comma (하나님, 나의 남으로부터)",
+              vmap.get((48, 15), {}).get("ko") == "그가 요셉을 위하여 축복하여 가로되 내 조부 아브라함과 아버지 이삭의 섬기던 하나님, 나의 남으로부터 지금까지 나를 기르신 하나님,",
+              str(vmap.get((48, 15), {}).get("ko")))
+    if loaded_n >= 49:
+        x4910 = vmap.get((49, 10), {})
+        check("49:10 ketiv/qere: ketiv שילה, qere שִׁיל֔וֹ kept",
+              x4910.get("ketiv") == "שילה" and x4910.get("qere") == "שִׁיל֔וֹ", str(x4910)[:120])
+        check("49:10 he carries qere reading and not the ketiv slot",
+              "שִׁיל֔וֹ" in x4910.get("he", "") and "שילה" not in x4910.get("he", ""),
+              x4910.get("he", ""))
+        x4911 = vmap.get((49, 11), {})
+        check("49:11 ketiv/qere (two pairs in one verse): ketiv עירה סותה, qere עִיר֔וֹ סוּתֽוֹ kept",
+              x4911.get("ketiv") == "עירה סותה" and x4911.get("qere") == "עִיר֔וֹ סוּתֽוֹ", str(x4911)[:120])
+        check("49:11 he carries both qere readings and neither ketiv",
+              "עִיר֔וֹ" in x4911.get("he", "") and "סוּתֽוֹ" in x4911.get("he", "")
+              and "עירה" not in x4911.get("he", "") and "סותה" not in x4911.get("he", ""),
+              x4911.get("he", ""))
+        check("49:11 he_note lists both ketiv/qere pairs",
+              "עירה סותה" in x4911.get("he_note", "") and "עִיר֔וֹ סוּתֽוֹ" in x4911.get("he_note", ""),
+              str(x4911.get("he_note")))
+    if loaded_n >= 50:
+        check("50:26 Korean text (요셉이 일백 십세에 죽으매 ... 애굽에서 입관하였더라)",
+              vmap.get((50, 26), {}).get("ko") == "요셉이 일백 십세에 죽으매 그들이 그의 몸에 향 재료를 넣고 애굽에서 입관하였더라",
+              str(vmap.get((50, 26), {}).get("ko")))
+        check("50:26 he is WLC 50:26 (וַיָּמָת יוֹסֵף ... בְּמִצְרָיִם׃)",
+              vmap.get((50, 26), {}).get("he", "") == "וַיָּ֣מָת יוֹסֵ֔ף בֶּן־מֵאָ֥ה וָעֶ֖שֶׂר שָׁנִ֑ים וַיַּחַנְט֣וּ אֹת֔וֹ וַיִּ֥ישֶׂם בָּאָר֖וֹן בְּמִצְרָֽיִם׃",
+              vmap.get((50, 26), {}).get("he", ""))
     qere_in_data = sorted(ref for ref, x in vmap.items() if "ketiv" in x or "qere" in x)
     expected_qere_refs = sorted(ref for ref in EXPECTED_QERE if ref[0] <= loaded_n)
     check("ketiv/qere verses in loaded chapters match expected", qere_in_data == expected_qere_refs,

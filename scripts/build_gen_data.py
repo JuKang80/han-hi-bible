@@ -11,9 +11,11 @@ Sources (first Old Testament book; both verified by hash):
                translation — so no "번역본" badge (unlike the NT Delitzsch books).
 
 Sequential layout
-  * Genesis is a 50-chapter Old Testament book and is added in 10-chapter batches.
+  * Genesis is a 50-chapter Old Testament book and was added in 10-chapter batches.
     `--upto N` writes chapters 1..N into data/books/gen.json and sets
     book.chapters = N, book.total_chapters = 50 and book.is_partial = (N < 50).
+    The default is now `--upto 50` (full book complete): chapters 41..50 are the
+    fifth and last batch, so book.is_partial is false and book.chapters = 50.
   * Earlier chapters already in data/books/gen.json are rebuilt from the same
     pinned sources and must match byte-for-byte in JSON content; a mismatch
     aborts the build instead of silently rewriting history.
@@ -42,30 +44,39 @@ Verse alignment
     have identical verse numbering in both sources (1:1).
   * Genesis 31..40 add 322 verse slots (55, 32, 20, 31, 29, 43, 36, 30, 23, 23)
     → 1,196 verse slots through chapter 40 (KRV 1,196 / WLC 1,196).
-  * The pinned 개역한글(1961) sqlite source has a row for every one of the 322
-    KRV verse numbers in chapters 31..40 (and 874 in 1..30), so there is no
-    omitted verse here (ko_omitted 0 through chapter 40).
+  * Genesis 41..50 are aligned 1:1 by chapter:verse number in both sources:
+    337 verse slots (57, 38, 34, 34, 28, 34, 31, 22, 33, 26) → 1,533 verse
+    slots through chapter 50 (KRV 1,533 / WLC 1,533). Chapters 33..50 have
+    identical verse numbering in both sources (no he_ref beyond 31:55, 32:1..32).
+  * The pinned 개역한글(1961) sqlite source has a row for every one of the 337
+    KRV verse numbers in chapters 41..50 (and 1,196 in 1..40), so there is no
+    omitted verse here (ko_omitted 0 through chapter 50).
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
     not verse text, so they are not included.
-  * Ketiv/qere: twelve verses in chapters 1..40. Nine in 1..30: 8:17 (ketiv
-    הוצא, qere הַיְצֵ֣א), 13:3 (ketiv אהלה, qere אָֽהֳלוֹ֙), 14:2 and 14:8
-    (ketiv צביים, qere צְבוֹיִ֔ים / צְבוֹיִ֔ם), 24:33 (ketiv ויישם, qere
-    וַיּוּשַׂ֤ם), 25:23 (ketiv גיים, qere גוֹיִם֙), 27:3 (ketiv צידה, qere
-    צָֽיִד), 27:29 (ketiv וישתחו, qere וְיִֽשְׁתַּחֲו֤וּ), 30:11 (ketiv בגד,
-    qere בָּ֣א גָ֑ד). Three in 31..40: 36:5 and 36:14 (ketiv יעיש, qere
-    יְע֥וּשׁ), 39:20 (ketiv אסורי, qere אֲסִירֵ֥י). The reading text (qere)
-    goes into `he`; the verse keeps `ketiv`, `qere` and `he_note` so the
-    written form is not lost.
+  * Ketiv/qere: sixteen verses in chapters 1..50 (49:11 carries two pairs).
+    Nine in 1..30: 8:17 (ketiv הוצא, qere הַיְצֵ֣א), 13:3 (ketiv אהלה, qere
+    אָֽהֳלוֹ֙), 14:2 and 14:8 (ketiv צביים, qere צְבוֹיִ֔ים / צְבוֹיִ֔ם),
+    24:33 (ketiv ויישם, qere וַיּוּשַׂ֤ם), 25:23 (ketiv גיים, qere גוֹיִם֙),
+    27:3 (ketiv צידה, qere צָֽיִד), 27:29 (ketiv וישתחו, qere וְיִֽשְׁתַּחֲו֤וּ),
+    30:11 (ketiv בגד, qere בָּ֣א גָ֑ד). Three in 31..40: 36:5 and 36:14 (ketiv
+    יעיש, qere יְע֥וּשׁ), 39:20 (ketiv אסורי, qere אֲסִירֵ֥י). Four in 41..50:
+    43:28 (ketiv וישתחו, qere וַיִּֽשְׁתַּחֲוּֽוּ), 49:10 (ketiv שילה, qere
+    שִׁיל֔וֹ), 49:11 twice in one verse (ketiv עירה, qere עִיר֔וֹ; ketiv סותה,
+    qere סוּתֽוֹ). When one verse has several pairs, the ketiv words and qere
+    words are joined with spaces in that verse's `ketiv` / `qere` fields. The
+    reading text (qere) goes into `he`; the verse keeps `ketiv`, `qere` and
+    `he_note` so the written form is not lost.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing), including the parentheses in 1:15, 1:24, 10:12,
-    10:14, 23:19 and the commas in 1:21, 1:25, 1:28, 6:15, 6:20, 7:2, 7:13,
-    7:14, 9:5, 11:3, 11:4, 11:7, 14:5, 24:3, 24:38, 30:29, 31:10, 31:12,
+    10:14, 23:19, 48:7 and the commas in 1:21, 1:25, 1:28, 6:15, 6:20, 7:2,
+    7:13, 7:14, 9:5, 11:3, 11:4, 11:7, 14:5, 24:3, 24:38, 30:29, 31:10, 31:12,
     31:41, 31:42, 31:52, 31:53, 32:9, 36:15, 36:16, 36:17, 36:18, 36:29,
-    36:30, 36:40, 36:41, 36:42, 36:43, 37:20. There are no parentheses,
-    square brackets or ellipsis printed in Genesis 31..40 (1961), and no square
-    brackets or ellipsis anywhere in Genesis 1..40.
+    36:30, 36:40, 36:41, 36:42, 36:43, 37:20, 44:8, 48:15. There are no
+    parentheses, square brackets or ellipsis printed in Genesis 31..40 (1961);
+    41..50 have one parenthesised verse (48:7), no ellipsis and no square
+    brackets, and Genesis 1..50 has no square brackets or ellipsis anywhere.
 
 Usage (batch 1 — chapters 1..10):
   python3 scripts/build_gen_data.py \
@@ -82,6 +93,10 @@ Usage (batch 3 — chapters 1..30, keeps 1..20 unchanged):
 Usage (batch 4 — chapters 1..40, keeps 1..30 unchanged):
   python3 scripts/build_gen_data.py \
       --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Gen.xml --upto 40
+
+Usage (batch 5 — chapters 1..50, full book, keeps 1..40 unchanged):
+  python3 scripts/build_gen_data.py \
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Gen.xml --upto 50
 
 Usage (extend — rebuild chapters 1..N):
   python3 scripts/build_gen_data.py \
@@ -111,12 +126,12 @@ BOOK_NAME_EN = "Genesis"
 OSIS_BOOK_ID = "Gen"
 TOTAL_CHAPTERS = 50
 BATCH_STEP = 10
-# Chapters 1..40 are covered by the 1~10, 11~20, 21~30 and 31~40 batches (build default).
-BATCH_CHAPTERS = 40
+# Chapters 1..50 are covered by the 1~10, 11~20, 21~30, 31~40 and 41~50 batches (build default = full book).
+BATCH_CHAPTERS = 50
 EXPECTED_WLC_VERSES = 1533
 EXPECTED_KRV_VERSES = 1533
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
-# Genesis 1..40: none (KRV and WLC both have 1,196 verse slots through chapter 40).
+# Genesis 1..50: none (KRV and WLC both have 1,533 verse slots through chapter 50).
 EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
 # Chapter verse counts for all 50 chapters (WLC Gen.xml, 1,533 verses total).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
@@ -148,13 +163,14 @@ def wlc_ref_for(ch: int, v: int) -> tuple[int, int]:
 
 # Verses whose WLC reference differs from the KRV slot: (chapter, verse) -> "wlc_ch:wlc_v".
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
-for _ch in range(31, 41):
+for _ch in range(31, TOTAL_CHAPTERS + 1):
     for _v in range(1, EXPECTED_KRV_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
         _wc, _wv = wlc_ref_for(_ch, _v)
         if (_wc, _wv) != (_ch, _v):
             EXPECTED_HE_REF[(_ch, _v)] = f"{_wc}:{_wv}"
 
-# Ketiv/qere pairs in Genesis 1..40: list of (ketiv written form, qere reading).
+# Ketiv/qere pairs in Genesis 1..50: list of (ketiv written form, qere reading).
+# 49:11 carries two pairs in one verse (עירה→עִיר֔וֹ, סותה→סוּתֽוֹ).
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (8, 17): [("הוצא", "הַיְצֵ֣א")],
     (13, 3): [("אהלה", "אָֽהֳלוֹ֙")],
@@ -168,6 +184,9 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (36, 5): [("יעיש", "יְע֥וּשׁ")],
     (36, 14): [("יעיש", "יְע֥וּשׁ")],
     (39, 20): [("אסורי", "אֲסִירֵ֥י")],
+    (43, 28): [("וישתחו", "וַיִּֽשְׁתַּחֲוּֽוּ")],
+    (49, 10): [("שילה", "שִׁיל֔וֹ")],
+    (49, 11): [("עירה", "עִיר֔וֹ"), ("סותה", "סוּתֽוֹ")],
 }
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
@@ -601,7 +620,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Genesis KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Gen.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 40)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 50)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
