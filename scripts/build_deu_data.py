@@ -14,10 +14,10 @@ Sequential layout
   * Deuteronomy is a 34-chapter Old Testament book and is added in 10-chapter
     batches. `--upto N` writes chapters 1..N into data/books/deu.json and sets
     book.chapters = N, book.total_chapters = 34 and book.is_partial = (N < 34).
-    Batches 1..3 are defined (chapters 1..10, 11..20 and 21..30): the default is
-    `--upto 30`; pass `--upto 10` or `--upto 20` to rebuild an earlier batch.
-    The final batch (31..34) is added later once its verse-number alignment is
-    pinned, and `--upto` > 30 is refused until then.
+    All four batches are defined (chapters 1..10, 11..20, 21..30 and the final
+    batch 31..34): the default is `--upto 34` (whole book, 34/34, is_partial
+    false); pass `--upto 10`, `--upto 20` or `--upto 30` to rebuild an earlier
+    batch. `--upto` must be one of the batch boundaries 10, 20, 30 or 34.
   * Earlier chapters already in data/books/deu.json are rebuilt from the same
     pinned sources and must match exactly in JSON content; a mismatch aborts
     the build instead of silently rewriting history.
@@ -55,6 +55,10 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     So 26 verses (22:30 + 23:1..25) and 29 verses (all of chapter 29) carry
     `he_ref`/`he_note` — 55 verses in chapters 21..30 (74 through chapter 30).
     Chapters 21, 24..27 and 30 are 1:1 with WLC (30:10 is an omitted slot).
+  * Chapters 31..34 (final batch): 123 slots (30, 52, 29, 12), WLC 123 verses
+    (30, 52, 29, 12) and 개역한글(1961) 123 rows. All four chapters are aligned
+    1:1 with WLC (no `he_ref`) and no verse is omitted. The 74 verse-number
+    differences of the whole book stay in 12~13, 22~23 and 28~29.
   * 개역한글(1961) prints 6:19 as "(18절에 포함되어 있음)" (verse 19 is
     included in verse 18), 15:5 as "(4절에 포함되어 있음)" (included in
     verse 4) and 30:10 as "(9절에 포함되어 있음)" (included in verse 9); the
@@ -62,8 +66,10 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     null and ko_omitted true (standard omission note) while he carries WLC
     6:19 / 15:5 / 30:10. No other verse in chapters 1..30 is omitted
     (ko_omitted: 6:19, 15:5, 30:10).
-  * Whole book: WLC 959 verses / KRV 956 rows. The remaining numbering
-    difference (31~34) belongs to the final batch and is not mapped here.
+  * Whole book: WLC 959 verses / KRV 956 rows — 956 slots (46+37+29+49+33+25+
+    26+20+29+22 = 316 · 32+32+18+29+23+22+20+22+21+20 = 239 · 23+30+25+22+19+19+
+    26+68+29+20 = 281 · 30+52+29+12 = 123 = 959). Chapter 30 is the last
+    omitted verse (30:10); chapters 31..34 have no omission.
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
@@ -79,14 +85,15 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     15 more verses: WLC 21:7, 22:15 (two pairs), 22:16, 22:20, 22:21, 22:23,
     22:24, 22:25, 22:26 (two pairs), 22:27, 22:28, 22:29, 28:27, 28:30 and
     29:22 (= 개역한글 29:23). The reading text (qere) goes into `he`; the verse
-    keeps ketiv, qere and he_note so the written form is not lost. (The whole
-    book has 23 ketiv/qere verses; the remaining 3 are 32:13, 33:2 and 33:9 in
-    the final batch.)
+    keeps ketiv, qere and he_note so the written form is not lost. The final
+    batch 31..34 adds 3 more: 32:13 (ketiv במותי, qere בָּ֣מֳתֵי), 33:2 (ketiv
+    אשדת, qere אֵ֥שׁ דָּ֖ת — two words) and 33:9 (ketiv בנ/ו → בנו, qere
+    בָּנָ֖יו) — 23 ketiv/qere verses in the whole book.
   * Large letters: 6:4 (Shema) has two suspended/large letters —
     <w>שְׁמַ֖<seg type="x-large">ע</seg></w> and
     <w>אֶחָֽ<seg type="x-large">ד</seg></w> — kept inline in the word, verbatim
     (שְׁמַ֖ע ... אֶחָֽד). These are the only large/small letters in the book
-    (none in chapters 11..30).
+    (none in chapters 11..34).
   * No reversed nun (U+05C6 ׆) anywhere in Deuteronomy. The book's only puncta
     extraordinaria (U+05C4) are in WLC 29:28 (= 개역한글 29:29, he_ref "29:28")
     on לָ֤ׄנׄוּׄ and וּׄלְׄבָׄנֵׄ֨יׄנׄוּׄ֙ — kept verbatim inside the words
@@ -100,8 +107,9 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     3:13~14, 10:6~9; single verse 3:9, 3:11) and 29:16~17 (one pair across two
     verses), and the commas in 1:33, 3:25, 4:16, 4:17, 4:18, 5:22, 7:8
     (chapters 1..10), 11:14, 11:19, 15:10, 17:11, 19:4, 19:21 (chapters 11..20)
-    and 23:19, 25:16, 28:49, 29:16 (chapters 21..30). There are no square
-    brackets, 낫표 or ellipsis printed in Deuteronomy 21..30 (1961).
+    and 23:19, 25:16, 28:49, 29:16 (chapters 21..30) and 32:8, 32:10, 32:13,
+    32:17, 32:25, 32:38, 33:10, 33:16, 33:19 (chapters 31..34). There are no
+    square brackets, 낫표 or ellipsis printed anywhere in Deuteronomy (1961).
   * WLC paseq / maqqef verse counts by chapter:
       1..10  paseq 4, 2, 3, 4, 5, 3, 4, 1, 4, 0 · maqqef 37, 31, 26, 39, 23,
              19, 24, 18, 26, 19
@@ -109,8 +117,13 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
              16, 20, 19, 15, 20
       21..30 paseq 0, 3, 1, 0, 1, 2, 2, 7, 1, 1 · maqqef 23, 26, 23, 18, 18,
              16, 25, 52, 22, 20
+      31..34 paseq 7, 1, 0, 0 · maqqef 27, 32, 18, 11
 
-Usage (batch 3 — chapters 1..30, default):
+Usage (batch 4 — chapters 1..34, final, default):
+  python3 scripts/build_deu_data.py \\
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Deut.xml --upto 34
+
+Usage (batch 3 — chapters 1..30):
   python3 scripts/build_deu_data.py \\
       --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Deut.xml --upto 30
 
@@ -146,15 +159,17 @@ BOOK_NAME_EN = "Deuteronomy"
 OSIS_BOOK_ID = "Deut"
 TOTAL_CHAPTERS = 34
 BATCH_STEP = 10
-# Batches 1..3 (chapters 1..30) are defined in this build script; --upto > 30 is
-# refused until the final batch's verse-number alignment is pinned.
-BATCH_CHAPTERS = 30
+# All four batches (1..10, 11..20, 21..30 and the final 31..34) are defined in
+# this build script; --upto must be one of the batch boundaries.
+BATCH_CHAPTERS = 34
+ALLOWED_UPTO = (10, 20, 30, 34)
 EXPECTED_WLC_VERSES = 959
 EXPECTED_KRV_VERSES = 956
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
 # 6:19  개역한글(1961) prints "(18절에 포함되어 있음)" (batch 1)
 # 15:5  개역한글(1961) prints "(4절에 포함되어 있음)" (batch 2)
-# Whole book adds 30:10 ("(9절에 포함되어 있음)") in a later batch.
+# 30:10 개역한글(1961) prints "(9절에 포함되어 있음)" (batch 3)
+# (the final batch 31..34 has no omitted verse).
 EXPECTED_KO_OMITTED: list[tuple[int, int]] = [(6, 19), (15, 5), (30, 10)]
 # Chapter verse counts for all 34 chapters (WLC Deut.xml, 959 verses total).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
@@ -174,9 +189,9 @@ EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
 # Slot counts by 개역한글 chapter·verse number (KRV rows + ko_omitted slots).
 # Slots follow the 개역한글 1961 verse numbers (the base text); in chapters 12~13
 # the WLC chapter boundary falls inside 개역한글 chapter 12 (개역한글 12:32 =
-# WLC 13:1), so slot counts differ from the raw WLC chapter counts (12: 32 vs
-# WLC 31 · 13: 18 vs WLC 19). Chapters 1..20 are pinned in this build script;
-# 21..34 stay unused until later batches pin the 22~23·28~30 differences.
+# WLC 13:1), so slot counts differ from the raw WLC chapter counts (12:32 vs
+# WLC 31 · 13:18 vs WLC 19). Chapters 22~23 and 28~29 shift as well; chapters
+# 31..34 are aligned 1:1 (30, 52, 29, 12 slots = WLC and KRV counts).
 EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = [
     46, 37, 29, 49, 33, 25, 26, 20, 29, 22,
     32, 32, 18, 29, 23, 22, 20, 22, 21, 20,
@@ -199,7 +214,7 @@ def wlc_refs_for(ch: int, v: int) -> tuple[tuple[int, int], ...]:
     이 모든 말을 … 가감하지 말찌니라".)
     """
     if ch > BATCH_CHAPTERS:
-        fail(f"chapter {ch} is outside the defined batches (chapters 1..{BATCH_CHAPTERS})")
+        fail(f"chapter {ch} is outside Deuteronomy (chapters 1..{BATCH_CHAPTERS})")
     if ch == 12 and v == 32:
         return ((13, 1),)          # 개역한글 12:32 = WLC 13:1
     if ch == 13:
@@ -231,9 +246,9 @@ for _ch in range(1, BATCH_CHAPTERS + 1):
 
 # Ketiv/qere pairs (WLC verse key): (wlc_chapter, wlc_verse) -> [(ketiv, qere), ...].
 # Chapters 1..10: four verses; chapters 11..20: WLC 13:16 (slot 개역한글 13:15);
-# chapters 21..30: 15 verses (WLC 21:7, 22:15..29, 28:27, 28:30, 29:22).
-# (Whole book has 23 ketiv/qere verses; the remaining 3 are 32:13, 33:2,
-# 33:9 in the final batch.)
+# chapters 21..30: 15 verses (WLC 21:7, 22:15..29, 28:27, 28:30, 29:22);
+# chapters 31..34: 3 verses (WLC 32:13 במותי/בָּ֣מֳתֵי, 33:2 אשדת/אֵ֥שׁ דָּ֖ת,
+# 33:9 בנ/ו → בנו/בָּנָ֖יו). Whole book: 23 ketiv/qere verses.
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (2, 33): [("בנו", "בָּנָ֖יו")],
     (5, 10): [("מצותו", "מִצְוֺתָֽי")],
@@ -255,6 +270,9 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (28, 27): [("ובעפלים", "וּבַטְּחֹרִ֔ים")],
     (28, 30): [("ישגלנה", "יִשְׁכָּבֶ֔נָּה")],
     (29, 22): [("וצביים", "וּצְבוֹיִ֔ם")],
+    (32, 13): [("במותי", "בָּ֣מֳתֵי")],
+    (33, 2): [("אשדת", "אֵ֥שׁ דָּ֖ת")],
+    (33, 9): [("בנו", "בָּנָ֖יו")],
 }
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
@@ -668,8 +686,8 @@ def build_index_entry(counts: dict) -> dict:
 def build(krv_path: str, wlc_path: str, upto: int):
     if not (1 <= upto <= TOTAL_CHAPTERS):
         fail(f"--upto must be between 1 and {TOTAL_CHAPTERS}, got {upto}")
-    if upto > BATCH_CHAPTERS:
-        fail(f"--upto {upto} is beyond the defined batches (chapters 1..{BATCH_CHAPTERS})")
+    if upto not in ALLOWED_UPTO:
+        fail(f"--upto {upto} is not a batch boundary (allowed: {', '.join(str(x) for x in ALLOWED_UPTO)})")
     krv, krv_meta, krv_book = load_krv(krv_path)
     wlc, wlc_sha, qere_seen = load_wlc(wlc_path, upto)
 
@@ -745,7 +763,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Deuteronomy KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Deut.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 30)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 34; batch boundaries 10/20/30/34)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()

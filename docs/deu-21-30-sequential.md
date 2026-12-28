@@ -1,6 +1,6 @@
 # 신명기 21~30장 수록·재생성 절차 (전 34장 중 세 번째 묶음)
 
-> 참고: 이 문서는 3차 묶음(21~30장)을 넣을 당시의 절차·현황입니다. 현재 신명기는 **1~30장**까지 수록되어 있습니다(전 34장 중, `is_partial: true`). 다음 묶음은 31~34장(완결)입니다. 1차 묶음(1~10장)은 [docs/deu-1-10-sequential.md](deu-1-10-sequential.md), 2차 묶음(11~20장)은 [docs/deu-11-20-sequential.md](deu-11-20-sequential.md)를 봅니다.
+> 참고: 이 문서는 3차 묶음(21~30장)을 넣을 당시의 절차·현황입니다. 현재 신명기는 **전 34장**까지 수록되어 완결되었습니다(전 34장 완결, `is_partial: false`). 4차 묶음(31~34장, 완결)은 [docs/deu-31-34-sequential.md](deu-31-34-sequential.md)를 보고, 1차 묶음(1~10장)은 [docs/deu-1-10-sequential.md](deu-1-10-sequential.md), 2차 묶음(11~20장)은 [docs/deu-11-20-sequential.md](deu-11-20-sequential.md)를 봅니다.
 
 구약 다섯 번째 권 **신명기(Deuteronomy)** 34장 중 **세 번째 묶음 21~30장(신명기 21:1~30:20)** 을 `data/books/deu.json`에 이어 수록했습니다.
 1~20장(첫째·둘째 묶음)은 그대로 두고 21~30장만 더했습니다.
