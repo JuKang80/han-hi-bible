@@ -1,7 +1,7 @@
 # 마태복음 한·히 대조 웹뷰 (마태복음 1~28장)
 
 **시안 1 — 강단 OLED 블랙** 디자인으로 마태복음 1~28장을 절 단위 1:1로 대조해 읽는 정적 웹뷰입니다.
-구약은 첫 권 **창세기 1~10장(전 50장 중)** · **WLC 원문(`원문` 배지)** 으로 먼저 수록했습니다(상세: [docs/gen-1-10-sequential.md](gen-1-10-sequential.md)).
+구약은 첫 권 **창세기 1~20장(전 50장 중)** · **WLC 원문(`원문` 배지)** 으로 먼저 수록했습니다(상세: [docs/gen-1-10-sequential.md](gen-1-10-sequential.md) · [docs/gen-11-20-sequential.md](gen-11-20-sequential.md)).
 이 문서는 2026-12-28 기준 구현(HTML·CSS·JS·데이터·빌드/검증 스크립트)의 구조와 검증 기준을 정리합니다.
 
 ## 구성 파일
@@ -12,8 +12,8 @@ css/oled.css                  # 강단 OLED 블랙 테마 · 반응형 레이아
 js/core.js                    # 공용 상수·DOM 도우미 (니쿠드 제거, 요소 생성, 절 본문, 토스트, 절 나누기)
 js/app.js                     # 장 이동, 표시 모드, 니쿠드, 글자 크기, 책갈피, 키보드, 데이터 로드
 js/ppt.js                     # 교회 TV PPT 모드 (1~4절 자동 맞춤, 암전, 장 이동)
-data/index.json               # 책 목록 (창세기 1~10장(전 50장 중, is_partial), 마태복음 28장, 마가복음 16장, 누가복음 24장, 요한복음 21장, 사도행전 28장, 로마서 16장, 고린도전서 16장, 고린도후서 13장, 갈라디아서 6장, 에베소서 6장, 빌립보서 4장, 골로새서 4장, 데살로니가전서 5장, 데살로니가후서 3장, 디모데전서 6장, 디모데후서 4장, 디도서 3장, 빌레몬서 1장, 히브리서 13장, 야고보서 5장, 베드로전서 5장, 베드로후서 3장, 요한일서 5장, 요한이서 1장, 요한삼서 1장, 유다서 1장, 요한계시록 22장 — GEN이 신약 앞)
-data/books/gen.json           # 창세기 1~10장 본문 (절별 ko/he, WLC 원문, docs/gen-1-10-sequential.md)
+data/index.json               # 책 목록 (창세기 1~20장(전 50장 중, is_partial), 마태복음 28장, 마가복음 16장, 누가복음 24장, 요한복음 21장, 사도행전 28장, 로마서 16장, 고린도전서 16장, 고린도후서 13장, 갈라디아서 6장, 에베소서 6장, 빌립보서 4장, 골로새서 4장, 데살로니가전서 5장, 데살로니가후서 3장, 디모데전서 6장, 디모데후서 4장, 디도서 3장, 빌레몬서 1장, 히브리서 13장, 야고보서 5장, 베드로전서 5장, 베드로후서 3장, 요한일서 5장, 요한이서 1장, 요한삼서 1장, 유다서 1장, 요한계시록 22장 — GEN이 신약 앞)
+data/books/gen.json           # 창세기 1~20장 본문 (절별 ko/he, WLC 원문, docs/gen-11-20-sequential.md)
 data/books/mat.json           # 마태복음 1~28장 본문 (절별 ko/he)
 data/books/mrk.json           # 마가복음 1~16장 본문 (절별 ko/he, docs/mark-sequential.md)
 data/books/luk.json           # 누가복음 1~24장 본문 (절별 ko/he, docs/luke-sequential.md)
@@ -41,7 +41,7 @@ data/books/2jn.json           # 요한이서 1장 본문 (절별 ko/he, docs/2jn
 data/books/3jn.json           # 요한삼서 1장 본문 (절별 ko/he, docs/3jn-sequential.md)
 data/books/jud.json           # 유다서 1장 본문 (절별 ko/he, docs/jud-sequential.md)
 data/books/rev.json           # 요한계시록 1~22장 본문 (절별 ko/he, docs/rev-sequential.md)
-scripts/build_gen_data.py      # 창세기 1~N장 재생성 (--upto 10, WLC 원천, index.json GEN 항목)
+scripts/build_gen_data.py      # 창세기 1~N장 재생성 (--upto 20, WLC 원천, index.json GEN 항목)
 scripts/verify_gen_data.py     # 창세기 수록 장 전체 무결성 감사 (NT 27권 index 항목 무변경 포함)
 scripts/build_matthew_data.py # 원천 SQLite + OSIS → data/books/mat.json 재생성
 scripts/verify_matthew_data.py# 마태복음 데이터 무결성 자동 감사 (절 수·원문 일치·금지 판본 0건)
@@ -98,7 +98,8 @@ scripts/verify_jud_data.py     # 유다서 수록 장 전체 무결성 감사
 scripts/build_rev_data.py      # 요한계시록 1~N장 재생성 (--upto 22, index.json REV 항목)
 scripts/verify_rev_data.py     # 요한계시록 수록 장 전체 무결성 감사
 docs/matthew-webview.md       # 이 문서
-docs/gen-1-10-sequential.md   # 창세기 1~10장 수록 절차 (구약 WLC 원문)
+docs/gen-11-20-sequential.md   # 창세기 11~20장 수록 절차 (구약 WLC 원문, 두 번째 묶음)
+docs/gen-1-10-sequential.md   # 창세기 1~10장 수록 절차 (구약 WLC 원문, 첫 묶음)
 docs/mark-sequential.md       # 마가복음 장 순서 수록 절차
 docs/luke-sequential.md       # 누가복음 장 순서 수록 절차
 docs/john-sequential.md       # 요한복음 장 순서 수록 절차
@@ -137,11 +138,11 @@ docs/rev-sequential.md        # 요한계시록 장 순서 수록 절차
 | 히브리어(신약) | **Franz Delitzsch Hebrew New Testament (1877; revised by Gustaf Dalman, 1892)** · `HebrewNewTestament/HebDelitzsch` `base.osis` (commit `cc451f8`, SHA-256 `2d74d4…0816`) | Public Domain · **번역본 배지 필수** (헬라어 원전을 옮긴 2차 번역본) |
 | 히브리어(구약) | **Westminster Leningrad Codex (WLC 4.20)** · `openscriptures/morphhb` `wlc/Gen.xml` (commit `2408955`, SHA-256 `0526e5…6449`) | Public Domain(WLC 원문) · OSHB CC BY 4.0 표기 · **`원문` 배지** (번역본 아님) |
 
-### 구약(창세기 1~10장) 절 정렬
+### 구약(창세기 1~20장) 절 정렬
 
-- 전 50장 중 **1~10장**: **267절 자리** — 개역한글(1961) 267절 · WLC 원문 267절 · 개역한글 미수록 0절, 절 번호 1:1 차이 없음(장별 31, 25, 24, 26, 32, 22, 24, 22, 29, 32).
-- 8:17에는 케티브/케레가 있어 본문(`he`)에는 읽는 말(케레) `הַיְצֵ֣א`를 싣고, 절 객체에 `ketiv`·`qere`·`he_note`를 남겼습니다.
-- 부분 수록 표시: `book.total_chapters = 50`, `book.is_partial = true`, `index.json`의 GEN 항목도 같은 필드. 자세한 원천 대조·표기 규칙은 [docs/gen-1-10-sequential.md](gen-1-10-sequential.md)를 봅니다.
+- 전 50장 중 **1~20장**: **514절 자리** — 개역한글(1961) 514절 · WLC 원문 514절 · 개역한글 미수록 0절, 절 번호 1:1 차이 없음(1~10장 267절 + 11~20장 247절; 장별 31, 25, 24, 26, 32, 22, 24, 22, 29, 32, 32, 20, 18, 24, 21, 16, 27, 33, 38, 18).
+- 케티브/케레 네 곳(8:17·13:3·14:2·14:8)이 있어 본문(`he`)에는 읽는 말(케레)을 싣고, 절 객체에 `ketiv`·`qere`·`he_note`를 남겼습니다.
+- 부분 수록 표시: `book.total_chapters = 50`, `book.is_partial = true`, `index.json`의 GEN 항목도 같은 필드. 자세한 원천 대조·표기 규칙은 [docs/gen-11-20-sequential.md](gen-11-20-sequential.md)를 봅니다.
 
 ### 절 수와 빠진 절 처리
 
@@ -202,7 +203,7 @@ python3 scripts/verify_matthew_data.py \
 ## 화면과 기능
 
 - **디자인**: 순수 블랙 `#000000` · 한글 `#F5F5F7` · 히브리어 `#FFE08A` · 강조 `#E9B96C`
-- **책 전환**: 사이드바 `책 선택`( `#bookSwitch` )이 `data/index.json`의 `books`를 버튼으로 표시 — 창세기(10/50장, 전 50장 중 1~10장) ↔ 마태복음(28장) ↔ 마가복음(16장) ↔ 누가복음(24장) ↔ 요한복음(21장) ↔ 사도행전(28장) ↔ 로마서(16장) ↔ 고린도전서(16장) ↔ 고린도후서(13장) ↔ 갈라디아서(6장) ↔ 에베소서(6장) ↔ 빌립보서(4장) ↔ 골로새서(4장) ↔ 데살로니가전서(5장) ↔ 데살로니가후서(3장) ↔ 디모데전서(6장) ↔ 디모데후서(4장) ↔ 디도서(3장) ↔ 빌레몬서(1장) ↔ 히브리서(13장) ↔ 야고보서(5장) ↔ 베드로전서(5장) ↔ 베드로후서(3장) ↔ 요한일서(5장) ↔ 요한이서(1장) ↔ 요한삼서(1장) ↔ 유다서(1장) ↔ 요한계시록(22장). 책별로 읽던 위치를 따로 저장(기본 진입 책은 기존대로 마태복음)
+- **책 전환**: 사이드바 `책 선택`( `#bookSwitch` )이 `data/index.json`의 `books`를 버튼으로 표시 — 창세기(20/50장, 전 50장 중 1~20장) ↔ 마태복음(28장) ↔ 마가복음(16장) ↔ 누가복음(24장) ↔ 요한복음(21장) ↔ 사도행전(28장) ↔ 로마서(16장) ↔ 고린도전서(16장) ↔ 고린도후서(13장) ↔ 갈라디아서(6장) ↔ 에베소서(6장) ↔ 빌립보서(4장) ↔ 골로새서(4장) ↔ 데살로니가전서(5장) ↔ 데살로니가후서(3장) ↔ 디모데전서(6장) ↔ 디모데후서(4장) ↔ 디도서(3장) ↔ 빌레몬서(1장) ↔ 히브리서(13장) ↔ 야고보서(5장) ↔ 베드로전서(5장) ↔ 베드로후서(3장) ↔ 요한일서(5장) ↔ 요한이서(1장) ↔ 요한삼서(1장) ↔ 유다서(1장) ↔ 요한계시록(22장). 책별로 읽던 위치를 따로 저장(기본 진입 책은 기존대로 마태복음)
 - **상단 고정 바**: 장 선택 버튼(모바일 드로어 / PC 좌측 사이드바), 절 수, **히브리어 판본 배지**(구약 책은 `원문`, 신약 책은 `번역본`), `📺 PPT 모드`. 사이드바·열 머리글·PPT 우상단 라벨도 구약은 `WLC (레닌그라드 사본)`, 신약은 `Delitzsch 1877/1892`로 바뀝니다
 - **표시 언어**: `한글+히브리어` / `한글만` / `히브리어만` (`html[data-lang]`로 전환)
 - **니쿠드 ON/OFF**: OFF일 때 히브리어 조합 부호(U+0591–U+05BD, U+05BF, U+05C1–05C2, U+05C4–05C5, U+05C7)만 제거. 마카프(`־`, U+05BE)와 소프 파수크(`׃`, U+05C3) 문장부호는 보존
@@ -237,9 +238,9 @@ python3 scripts/verify_matthew_data.py \
 
 ## 검증 요약 (2026-12-28)
 
-- 구약 창세기 1~10장 `verify_gen_data.py`: **109/109 통과** (267절 자리, 한글 267, WLC 267, 금지 판본 0건, 케티브/케레 8:17, NT 27권 index 항목 무변경)
+- 구약 창세기 1~20장 `verify_gen_data.py`: **138/138 통과** (514절 자리, 한글 514, WLC 514, 금지 판본 0건, 케티브/케레 8:17·13:3·14:2·14:8, NT 27권 index 항목 무변경)
 - 신약 27권 `verify_*_data.py` 회귀: **27/27 통과**, `data/books/*.json` 27개 blob SHA `main`과 동일
-- Playwright 스모크(데스크톱 1280×900 + 모바일 390×844): **97/97 통과** — 창세기 1~10장 전환, `원문` WLC 배지·`번역본` Delitzsch 배지, 정보 모달, 8:17 케레, PPT 모드, 신약 27권 전환 회귀, 콘솔·페이지·요청 오류 0
+- Playwright 스모크(데스크톱 1280×900 + 모바일 390×844): **122/122 통과** — 창세기 1~20장 전환, `원문` WLC 배지·`번역본` Delitzsch 배지, 정보 모달, 8:17·13:3·14:2·14:8 케레, PPT 모드, 신약 27권 전환 회귀, 콘솔·페이지·요청 오류 0
 - 아래 마태복음 검증은 2026-12-27 기준입니다.
 
 - 데이터 감사 `verify_matthew_data.py`: 31/31 통과 (1,071 자리, 한글 1,068, 히브리어 1,071, 금지 판본 0건, 원문 일치)
