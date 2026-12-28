@@ -1,9 +1,9 @@
 # 레위기 1~10장 수록·재생성 절차 (전 27장 중 첫 묶음)
 
-> 참고: 이 문서는 1차 묶음(1~10장)을 넣을 당시의 절차·현황입니다. 현재 레위기는 **1~20장**까지 수록되어 있으며(2차 묶음 11~20장은 [docs/lev-11-20-sequential.md](lev-11-20-sequential.md)) 최신 수록 상태는 `data/books/lev.json`의 `book.chapters` 값을 봅니다.
+> 참고: 이 문서는 1차 묶음(1~10장)을 넣을 당시의 절차·현황입니다. 현재 레위기는 **전 27장**까지 수록이 완료되어 있으며(2차 묶음 11~20장은 [docs/lev-11-20-sequential.md](lev-11-20-sequential.md), 마지막 묶음 21~27장은 [docs/lev-21-27-sequential.md](lev-21-27-sequential.md)) 최신 수록 상태는 `data/books/lev.json`의 `book.chapters` 값을 봅니다.
 
 구약 세 번째 권 **레위기(Leviticus)** 를 27장 중 **1~10장(레위기 1:1~10:20)** 부터 `data/books/lev.json`에 수록했습니다.
-큰 책은 10장 단위 묶음으로 차례로 채우며(다음: 11~20장 → 21~27장),
+큰 책은 10장 단위 묶음으로 차례로 채우며(11~20장 → 21~27장 순서로 3개 묶음),
 원천에서 다시 만들거나 일부 장만 다시 검증할 때 쓰는 절차를 정리합니다.
 현재 수록 상태는 `data/books/lev.json`의 `book.chapters` 값(**10장**, 252절 자리, `is_partial: true`, `total_chapters: 27`)이 기준입니다.
 

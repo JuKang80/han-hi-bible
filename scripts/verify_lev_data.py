@@ -11,13 +11,14 @@ Checks (exit non-zero on any failure):
      third (after EXO, before the New Testament) and the 27 NT entries
      (MAT .. REV) are present, in order and untouched.
   2. No "undefined"/"null"/empty-string leaks; `ko: null` only for explicitly
-     flagged `ko_omitted` verses (Leviticus 1..20 has none — the pinned 1961
-     sqlite source has a row for all 600 KRV verse slots through chapter 20;
+     flagged `ko_omitted` verses (Leviticus 1..27 has none — the pinned 1961
+     sqlite source has a row for all 859 KRV verse slots through chapter 27;
      whole book 859).
   3. Every verse has Hebrew letters (U+05D0-U+05EA) and niqqud/cantillation marks.
      Every verse ends with sof pasuq (U+05C3) — in chapters 1..10 all 252 verses
-     do; in chapters 11..20 WLC 4.20 has no sof pasuq at 18:17 and 19:1 and those
-     two verses are kept verbatim without it (whole-book exceptions: 18:17, 19:1, 26:7).
+     do; in chapters 11..20 WLC 4.20 has no sof pasuq at 18:17 and 19:1; in
+     chapters 21..27 at 26:7 — those three verses are kept verbatim without it
+     (whole-book exceptions: 18:17, 19:1, 26:7; 856/859 end with sof pasuq).
   4. Korean text is verbatim identical to the KRV 1961 SQLite source
      (when --krv is given) — no modernization/editing (동일성유지권).
   5. Hebrew text is verbatim identical to the reading text parsed from the pinned
@@ -27,16 +28,19 @@ Checks (exit non-zero on any failure):
   6. Zero prohibited edition strings in data (checked by code points); no
      Delitzsch / 번역본 marking in the OT book (WLC is the original-language text).
   7. Totals match the pinned source (Leviticus 1..10: 252 WLC / 252 KRV verse
-     slots; 11..20: 348 / 348; loaded 1..20: 600 / 600; whole book 859 / 859).
-  8. The commas printed in 4:17, 6:20, 9:7 (chapters 1..10) and 12:8, 14:22,
-     14:31, 15:15, 15:30 (chapters 11..20) are kept verbatim; Leviticus 1..20 has
-     no parentheses, square brackets, 낫표 or ellipsis (1961).
+     slots; 11..20: 348 / 348; 21..27: 259 / 259; loaded 1..27: 859 / 859 —
+     whole book 859 / 859).
+  8. The commas printed in 4:17, 6:20, 9:7 (chapters 1..10), 12:8, 14:22,
+     14:31, 15:15, 15:30 (chapters 11..20) and 23:38, 24:20 (chapters 21..27)
+     are kept verbatim; Leviticus 1..27 has no parentheses, square brackets,
+     낫표 or ellipsis (1961).
      A WLC word with an inline large-letter <seg> (11:42 גָּח֜וֹן) is parsed in
      full (seg text + tail included in the word), not truncated.
-  9. Ketiv/qere: 9:22 (chapters 1..10, ketiv ידו, qere יָדָ֛יו) and 11:21
-     (ketiv לא, qere ל֤וֹ), 16:21 (ketiv ידו, qere יָדָ֗יו) in chapters 11..20 —
-     `he` carries the qere reading and each verse keeps ketiv, qere and he_note
-     fields. (Later batch: 21:5, 25:30.)
+  9. Ketiv/qere: 9:22 (chapters 1..10, ketiv ידו, qere יָדָ֛יו), 11:21
+     (ketiv לא, qere ל֤וֹ), 16:21 (ketiv ידו, qere יָדָ֗יו) in chapters 11..20,
+     and 21:5 (ketiv יקרחה, qere יִקְרְח֤וּ), 25:30 (ketiv לא, qere ל֣וֹ) in
+     chapters 21..27 — `he` carries the qere reading and each verse keeps
+     ketiv, qere and he_note fields (whole book: five ketiv/qere verses).
  10. Versification: he_ref/he_note on exactly the 30 verses 6:1..30
      (6:1..7 = WLC 5:20..26, 6:8..30 = WLC 6:1..23); chapters 1..5 and 7..10
      have no ref difference (whole book: only chapter 6).
@@ -136,6 +140,7 @@ EXPECTED_PAREN_VERSES: list[tuple[int, int]] = []
 EXPECTED_COMMA_VERSES = [
     (4, 17), (6, 20), (9, 7),
     (12, 8), (14, 22), (14, 31), (15, 15), (15, 30),
+    (23, 38), (24, 20),
 ]
 EXPECTED_ELLIPSIS_VERSES: list[tuple[int, int]] = []
 EXPECTED_GEN_ENTRY = {
@@ -594,7 +599,9 @@ def main() -> None:
     spot = [(1, 1), (1, 2), (1, 17), (2, 1), (3, 1), (4, 17), (5, 1), (5, 19),
             (6, 1), (6, 7), (6, 8), (6, 13), (6, 20), (6, 30), (7, 1), (9, 7),
             (9, 22), (10, 20), (11, 1), (11, 21), (12, 8), (14, 22), (14, 31),
-            (15, 15), (15, 30), (16, 1), (16, 21), (18, 17), (19, 1), (20, 1), (20, 27)]
+            (15, 15), (15, 30), (16, 1), (16, 21), (18, 17), (19, 1), (20, 1), (20, 27),
+            (21, 5), (21, 24), (22, 33), (23, 38), (23, 44), (24, 20), (24, 23),
+            (25, 30), (25, 55), (26, 7), (26, 46), (27, 34)]
     for ref in spot:
         if ref[0] > loaded_n:
             continue
@@ -634,7 +641,7 @@ def main() -> None:
           f"{bracket_found} vs {expected_brackets}")
     check("parenthesis verses in loaded Leviticus chapters (1961): none, matches expected",
           paren_found == expected_parens, f"{paren_found} vs {expected_parens}")
-    check("comma verses match expected (4:17, 6:20, 9:7, 12:8, 14:22, 14:31, 15:15, 15:30)",
+    check("comma verses match expected (4:17, 6:20, 9:7, 12:8, 14:22, 14:31, 15:15, 15:30, 23:38, 24:20)",
           comma_found == expected_commas, f"{comma_found} vs {expected_commas}")
     check("ellipsis verses in loaded Leviticus chapters (1961): none, matches expected", ellipsis_found == expected_ellipses,
           f"{ellipsis_found} vs {expected_ellipses}")
@@ -847,6 +854,87 @@ def main() -> None:
         check("chapters 1..20: he_ref only at 6:1..30 (30 verses)",
               sorted(r for r in he_ref_found if r[0] <= 20) == [(6, v) for v in range(1, 31)],
               str([r for r in he_ref_found if r[0] <= 20][:5]))
+    if loaded_n >= 21:
+        x215 = vmap.get((21, 5), {})
+        check("21:5 ketiv/qere: ketiv יקרחה, qere יִקְרְח֤וּ kept",
+              x215.get("ketiv") == "יקרחה" and x215.get("qere") == "יִקְרְח֤וּ", str(x215)[:200])
+        check("21:5 he carries qere reading (יִקְרְח֤וּ) and not the ketiv",
+              "יִקְרְח֤וּ" in x215.get("he", "") and "יקרחה" not in x215.get("he", ""),
+              x215.get("he", ""))
+        check("21:5 he_note lists ketiv and qere",
+              "יקרחה" in x215.get("he_note", "") and "יִקְרְח֤וּ" in x215.get("he_note", ""),
+              str(x215.get("he_note")))
+        check("21:5 is WLC 21:5 (aligned 1:1, no he_ref)",
+              "he_ref" not in x215 and x215.get("he", "").startswith("לֹֽא־יִקְרְח֤וּ קָרְחָה֙"),
+              str(x215.get("he_ref")))
+        check("21:5 Korean text (제사장들은 머리털을 깎아 대머리 같게 하지 말며 ...)",
+              x215.get("ko") == "제사장들은 머리털을 깎아 대머리 같게 하지 말며 그 수염 양편을 깎지 말며 살을 베지 말고",
+              str(x215.get("ko")))
+        check("21:24 Korean text (last verse of chapter 21)",
+              vmap.get((21, 24), {}).get("ko") == "모세가 이대로 아론과 그 아들들과 온 이스라엘 자손에게 고하였더라",
+              str(vmap.get((21, 24), {}).get("ko")))
+        check("22:33 Korean text (last verse of chapter 22)",
+              vmap.get((22, 33), {}).get("ko") == "너희 하나님이 되려고 너희를 애굽 땅에서 인도하여 낸 자니 나는 여호와니라",
+              str(vmap.get((22, 33), {}).get("ko")))
+        check("23:38 Korean text keeps commas (안식일 외에, 헌물 외에, 서원 예물 외에, 낙헌 예물 외에)",
+              vmap.get((23, 38), {}).get("ko") == "이는 여호와의 안식일 외에, 너희의 헌물 외에, 너희의 모든 서원 예물 외에, 너희의 모든 낙헌 예물 외에 너희가 여호와께 드리는 것이니라",
+              str(vmap.get((23, 38), {}).get("ko")))
+        check("23:44 Korean text (last verse of chapter 23)",
+              vmap.get((23, 44), {}).get("ko") == "모세가 여호와의 절기를 이스라엘 자손에게 공포하였더라",
+              str(vmap.get((23, 44), {}).get("ko")))
+        check("24:20 Korean text keeps commas (파상은 파상으로, 눈은 눈으로, 이는 이로 갚을찌라)",
+              vmap.get((24, 20), {}).get("ko") == "파상은 파상으로, 눈은 눈으로, 이는 이로 갚을찌라 남에게 손상을 입힌 대로 그에게 그렇게 할것이며",
+              str(vmap.get((24, 20), {}).get("ko")))
+        check("24:23 Korean text (last verse of chapter 24)",
+              vmap.get((24, 23), {}).get("ko", "").startswith("모세가 이스라엘 자손에게 고하니 그들이 저주한 자를 진 밖에 끌어 내어") and
+              vmap.get((24, 23), {}).get("ko", "").endswith("이스라엘 자손이 여호와께서 모세에게 명하신대로 행하였더라"),
+              str(vmap.get((24, 23), {}).get("ko")))
+        x2530 = vmap.get((25, 30), {})
+        check("25:30 ketiv/qere: ketiv לא, qere ל֣וֹ kept",
+              x2530.get("ketiv") == "לא" and x2530.get("qere") == "ל֣וֹ", str(x2530)[:200])
+        check("25:30 he carries qere reading (ל֣וֹ) and not the bare ketiv",
+              "ל֣וֹ" in x2530.get("he", "") and x2530.get("he", "").startswith("וְאִ֣ם לֹֽא־יִגָּאֵ֗ל עַד־מְלֹ֣את לוֹ֮"),
+              x2530.get("he", "")[:80])
+        check("25:30 he_note lists ketiv and qere",
+              "לא" in x2530.get("he_note", "") and "ל֣וֹ" in x2530.get("he_note", ""),
+              str(x2530.get("he_note")))
+        check("25:30 is WLC 25:30 (aligned 1:1, no he_ref)", "he_ref" not in x2530, str(x2530.get("he_ref")))
+        check("25:30 Korean text (주년 내에 무르지 못하면 ...)",
+              x2530.get("ko", "").startswith("주년 내에 무르지 못하면 그 성내 가옥은 산 자의 소유로 확정되어") and
+              x2530.get("ko", "").endswith("희년에라도 돌려 보내지 아니할 것이니라"),
+              str(x2530.get("ko")))
+        check("25:55 Korean text (last verse of chapter 25)",
+              vmap.get((25, 55), {}).get("ko") == "이스라엘 자손은 나의 품군이 됨이라 그들은 내가 애굽 땅에서 인도하여 낸 나의 품군이요 나는 너희 하나님 여호와니라",
+              str(vmap.get((25, 55), {}).get("ko")))
+        x267 = vmap.get((26, 7), {})
+        check("26:7 WLC has no sof pasuq (kept verbatim, ends ... לֶחָֽרֶב)",
+              isinstance(x267.get("he"), str) and not x267.get("he", "").endswith("׃")
+              and x267.get("he", "").endswith("וְנָפְל֥וּ לִפְנֵיכֶ֖ם לֶחָֽרֶב"),
+              x267.get("he", "")[-30:])
+        check("26:7 Korean text (너희가 대적을 쫓으리니 그들이 너희 앞에서 칼에 엎드러질 것이라)",
+              x267.get("ko") == "너희가 대적을 쫓으리니 그들이 너희 앞에서 칼에 엎드러질 것이라",
+              str(x267.get("ko")))
+        check("26:46 Korean text (last verse of chapter 26)",
+              vmap.get((26, 46), {}).get("ko") == "이상은 여호와께서 시내산에서 자기와 이스라엘 자손 사이에 모세로 세우신 규례와 법도와 율법이니라",
+              str(vmap.get((26, 46), {}).get("ko")))
+        check("27:34 Korean text (final verse of Leviticus — 27장 완결)",
+              vmap.get((27, 34), {}).get("ko") == "이상은 여호와께서 시내산에서 이스라엘 자손을 위하여 모세에게 명하신 계명이니라",
+              str(vmap.get((27, 34), {}).get("ko")))
+        check("27:34 WLC ends with sof pasuq (בְּהַ֖ר סִינָֽי׃)",
+              vmap.get((27, 34), {}).get("he", "").endswith("בְּהַ֖ר סִינָֽי׃"),
+              vmap.get((27, 34), {}).get("he", "")[-25:])
+        check("chapters 21..27 have 24, 33, 44, 23, 55, 46, 34 verses (259; cumulative 859)",
+              [c["verse_count"] for c in data["chapters"][20:27]] == [24, 33, 44, 23, 55, 46, 34],
+              str([c["verse_count"] for c in data["chapters"][20:27]]))
+        check("chapters 21..27 carry no he_ref (aligned 1:1 with WLC)",
+              not any(21 <= c <= 27 for c, _v in he_ref_found),
+              str([r for r in he_ref_found if 21 <= r[0] <= 27][:5]))
+        check("chapters 1..27: he_ref only at 6:1..30 (30 verses)",
+              sorted(r for r in he_ref_found if r[0] <= 27) == [(6, v) for v in range(1, 31)],
+              str([r for r in he_ref_found if r[0] <= 27][:5]))
+        check("whole book complete: 27 chapters, 859 slots, is_partial false",
+              loaded_n == 27 and total_slots == 859 and data["book"]["is_partial"] is False,
+              f"{loaded_n} chapters, {total_slots} slots, is_partial={data['book']['is_partial']}")
 
     qere_in_data = sorted(ref for ref, x in vmap.items() if "ketiv" in x or "qere" in x)
     expected_qere_refs = sorted(ref for ref in EXPECTED_QERE if ref[0] <= loaded_n)
