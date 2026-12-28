@@ -11,12 +11,13 @@ Sources (sixth Old Testament book; both verified by hash):
                translation — so no "번역본" badge (unlike the NT Delitzsch books).
 
 Sequential layout
-  * Joshua is a 24-chapter Old Testament book and is added in 10-chapter
+  * Joshua is a 24-chapter Old Testament book and was added in three
     batches. `--upto N` writes chapters 1..N into data/books/jos.json and sets
     book.chapters = N, book.total_chapters = 24 and book.is_partial = (N < 24).
-    Two batches are defined here: batch 1 (chapters 1..10) and batch 2
-    (chapters 11..20, cumulative 1..20 — the default `--upto 20`, 20/24,
-    is_partial true). The final batch (21..24) is defined in a later build.
+    Three batches are defined here: batch 1 (chapters 1..10), batch 2
+    (chapters 11..20, cumulative 1..20 — is_partial true) and the final
+    batch 3 (chapters 21..24, cumulative 1..24 — the default `--upto 24`,
+    24/24, is_partial false, complete).
   * Earlier chapters already in data/books/jos.json are rebuilt from the same
     pinned sources and must match exactly in JSON content; a mismatch aborts
     the build instead of silently rewriting history.
@@ -38,20 +39,26 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     either). WLC and 개역한글(1961) each have 274 verses (counts 23, 24, 33,
     15, 63, 10, 18, 28, 51, 9) and no verse is omitted from the KRV sqlite in
     these chapters. Cumulative 1..20: 530 slots (WLC 530 / KRV 529).
+  * Chapters 21..24: aligned 1:1 with WLC as well (no `he_ref` anywhere in
+    the book). WLC and 개역한글(1961) each have 128 verses (counts 45, 34,
+    16, 33) and no verse is omitted from the KRV sqlite in these chapters.
+    Cumulative 1..24 (whole book): 658 slots (WLC 658 / KRV 657 — only 2:13
+    omitted).
   * 개역한글(1961) prints 2:13 as "12절과 상동" (verse 13 is the same as verse
     12 — the text of 2:12 includes it); the pinned sqlite has no text row for
     2:13. That slot is kept with ko null and ko_omitted true (standard omission
-    note) while he carries WLC 2:13. No other verse in chapters 1..20 is
+    note) while he carries WLC 2:13. No other verse in the whole book is
     omitted (ko_omitted: 2:13).
-  * Whole book: WLC 658 verses / KRV 657 rows — 657 slots (18+24+17+24+15+27+
-    26+35+27+43 = 256 in chapters 1..10, plus 274 in chapters 11..20 = 530).
+  * Whole book: WLC 658 verses / KRV 657 rows — 658 slots (18+24+17+24+15+27+
+    26+35+27+43 = 256 in chapters 1..10, plus 274 in chapters 11..20 = 530,
+    plus 128 in chapters 21..24 = 658).
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
     not verse text, so they are not included.
   * WLC 4.20 Joshua: all 658/658 verses end with sof pasuq (no exception in the
-    whole book; 256/256 in chapters 1..10 and 274/274 in chapters 11..20 —
-    530/530 in chapters 1..20).
+    whole book; 256/256 in chapters 1..10, 274/274 in chapters 11..20 and
+    128/128 in chapters 21..24 — 658/658 in the whole book).
   * Ketiv/qere: chapters 1..10 have thirteen ketiv/qere verses (fourteen pairs)
     — 2:13 (ketiv אחותי, qere אַחְיוֹתַ֔י), 3:4 (ketiv ובינו, qere וּבֵינָ֔יו),
     3:16 (ketiv באדם, qere מֵֽאָדָ֤ם), 4:18 (ketiv בעלות, qere כַּעֲל֨וֹת),
@@ -66,30 +73,36 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     (תצאתו / תֹּצְאֹתָ֖יו), 18:12 (והיה / וְהָיוּ֙), 18:14 (והיה / וְהָי֣וּ),
     18:19 (והיה / וְהָי֣וּ and תצאותיו / תֹּצְא֣וֹת), 18:24 (העמני /
     הָֽעַמֹּנָ֛ה), 19:22 (ושחצומה / וְשַׁחֲצִ֨ימָה֙), 19:29 (ויהיו / וְהָי֧וּ)
-    and 20:8 (גלון / גּוֹלָ֥ן). Cumulative 1..20: 25 verses / 27 pairs.
-    The reading text (qere) goes into `he`; the verse keeps ketiv, qere and
-    he_note so the written form is not lost.
+    and 20:8 (גלון / גּוֹלָ֥ן). Chapters 21..24 have five more ketiv/qere
+    verses (five pairs): 21:27 (גלון / גּוֹלָ֤ן), 22:7 (מעבר / בְּעֵ֥בֶר),
+    24:3 (וארב / וָאַרְבֶּה֙), 24:8 (ואבאה / וָאָבִ֣יא) and 24:15 (בעבר /
+    מֵעֵ֣בֶר). Cumulative 1..24: 30 verses / 32 pairs. The reading text
+    (qere) goes into `he`; the verse keeps ketiv, qere and he_note so the
+    written form is not lost.
   * Large/small letters: none anywhere in Joshua (no x-large / x-small <seg>).
   * No reversed nun (U+05C6 ׆) and no puncta extraordinaria (U+05C4) anywhere
     in Joshua.
   * <note> elements without type="variant" (n="1" editorial notes at 4:8 and
     10:30 in chapters 1..10; n="c" at 18:28 and n="p" at 20:4 in chapters
-    11..20) are editorial comparison notes, not verse text, so they are skipped.
+    11..20; n="a" at 22:7 and 24:15 in chapters 21..24 — adaptations to a
+    qere) are editorial notes, not verse text, so they are skipped.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing), including the parenthesis in 3:15, the parentheses
-    opening at 12:7 and closing at 12:8, and the commas in 8:33 and 17:14.
-    There are no square brackets, 낫표 or ellipsis printed anywhere in Joshua
-    1..20 (1961).
-  * WLC paseq / maqqef verse counts by chapter (1..20):
-      paseq  2, 2, 1, 0, 3, 4, 1, 2, 2, 5,  1, 1, 3, 1, 3, 0, 1, 1, 4, 3
-             (22 in 1..10 + 18 in 11..20 = 40 verses)
+    opening at 12:7 and closing at 12:8, and the commas in 8:33, 17:14, 22:8,
+    22:22, 24:2 and 24:17. There are no parentheses in chapters 21..24 and no
+    square brackets, 낫표 or ellipsis printed anywhere in Joshua 1..24 (1961).
+  * WLC paseq / maqqef verse counts by chapter (1..24):
+      paseq  2, 2, 1, 0, 3, 4, 1, 2, 2, 5,  1, 1, 3, 1, 3, 0, 1, 1, 4, 3,
+             2, 9, 3, 4
+             (22 in 1..10 + 18 in 11..20 + 18 in 21..24 = 58 verses)
       maqqef 16, 20, 16, 22, 14, 23, 23, 34, 20, 40,
-             22, 11, 29, 13, 35, 8, 16, 23, 30, 9
-             (228 in 1..10 + 196 in 11..20 = 424 verses)
+             22, 11, 29, 13, 35, 8, 16, 23, 30, 9,
+             44, 32, 16, 31
+             (228 in 1..10 + 196 in 11..20 + 123 in 21..24 = 547 verses)
 
-Usage (batch 2 — chapters 1..20, default):
+Usage (batch 3 — chapters 1..24, default, complete):
   python3 scripts/build_jos_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Josh.xml --upto 20
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Josh.xml --upto 24
 """
 from __future__ import annotations
 
@@ -115,10 +128,11 @@ BOOK_NAME_EN = "Joshua"
 OSIS_BOOK_ID = "Josh"
 TOTAL_CHAPTERS = 24
 BATCH_STEP = 10
-# Batch 1 (chapters 1..10) and batch 2 (chapters 11..20) are defined in this
-# build script; --upto must be one of the batch boundaries.
-BATCH_CHAPTERS = 20
-ALLOWED_UPTO = (10, 20)
+# Batches 1 (chapters 1..10), 2 (chapters 11..20) and 3 (chapters 21..24,
+# complete) are defined in this build script; --upto must be one of the
+# batch boundaries.
+BATCH_CHAPTERS = 24
+ALLOWED_UPTO = (10, 20, 24)
 EXPECTED_WLC_VERSES = 658
 EXPECTED_KRV_VERSES = 657
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
@@ -153,8 +167,9 @@ EXPECTED_NO_SOF_PASUQ_FULL: list[tuple[int, int]] = []
 def wlc_refs_for(ch: int, v: int) -> tuple[tuple[int, int], ...]:
     """Map a 개역한글 1961 chapter:verse slot to the WLC 4.20 verse(s) carrying it.
 
-    Chapters 1..10 are aligned 1:1 with WLC (chapter 2 skips slot 2:13 only
-    because the Korean text is omitted — slot 2:13 still carries WLC 2:13).
+    All chapters 1..24 are aligned 1:1 with WLC (chapter 2 skips slot 2:13
+    only because the Korean text is omitted — slot 2:13 still carries WLC
+    2:13).
     """
     if ch > TOTAL_CHAPTERS:
         fail(f"chapter {ch} is outside Joshua (chapters 1..{TOTAL_CHAPTERS})")
@@ -166,11 +181,13 @@ def wlc_ref_label(refs: tuple[tuple[int, int], ...]) -> str:
     return "+".join(f"{c}:{v}" for c, v in refs)
 
 
-# Verses whose WLC reference differs from the 개역한글 slot: none in 1..10.
+# Verses whose WLC reference differs from the 개역한글 slot: none in 1..24.
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
 
 # Ketiv/qere pairs (WLC verse key): (wlc_chapter, wlc_verse) -> [(ketiv, qere), ...].
-# Chapters 1..10: thirteen verses (fourteen pairs; 9:7 has two pairs).
+# Chapters 1..10: thirteen verses (fourteen pairs; 9:7 has two pairs);
+# 11..20: twelve verses (thirteen pairs; 18:19 two); 21..24: five verses
+# (five pairs). Whole book: 30 verses / 32 pairs.
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (2, 13): [("אחותי", "אַחְיוֹתַ֔י")],
     (3, 4): [("ובינו", "וּבֵינָ֔יו")],
@@ -198,6 +215,12 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (19, 22): [("ושחצומה", "וְשַׁחֲצִ֨ימָה֙")],
     (19, 29): [("ויהיו", "וְהָי֧וּ")],
     (20, 8): [("גלון", "גּוֹלָ֥ן")],
+    # chapters 21..24: five verses, five pairs
+    (21, 27): [("גלון", "גּוֹלָ֤ן")],
+    (22, 7): [("מעבר", "בְּעֵ֥בֶר")],
+    (24, 3): [("וארב", "וָאַרְבֶּה֙")],
+    (24, 8): [("ואבאה", "וָאָבִ֣יא")],
+    (24, 15): [("בעבר", "מֵעֵ֣בֶר")],
 }
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
@@ -684,7 +707,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Joshua KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Josh.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 20; batch boundaries 10/20)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 24; batch boundaries 10/20/24)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
