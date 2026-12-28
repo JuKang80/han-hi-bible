@@ -1,6 +1,6 @@
 # 창세기 21~30장 수록·재생성 절차 (전 50장 중 세 번째 묶음)
 
-> 참고: 이 문서는 3차 묶음(21~30장)을 넣을 당시의 절차·현황입니다. 현재 창세기는 **1~40장**까지 수록되어 있으며 최신 현황은 [docs/gen-31-40-sequential.md](gen-31-40-sequential.md)를 봅니다.
+> 참고: 이 문서는 3차 묶음(21~30장)을 넣을 당시의 절차·현황입니다. 현재 창세기는 **전 50장**까지 수록이 완료되어 있으며 최신 현황은 [docs/gen-41-50-sequential.md](gen-41-50-sequential.md)를 봅니다.
 
 구약 첫 권 **창세기(Genesis)** 50장 중 **세 번째 묶음 21~30장(창세기 21:1~30:43)** 을 `data/books/gen.json`에 이어 수록했습니다.
 1~20장(첫·두 번째 묶음, [docs/gen-1-10-sequential.md](gen-1-10-sequential.md) · [docs/gen-11-20-sequential.md](gen-11-20-sequential.md))은 그대로 두고 21~30장만 더했습니다.

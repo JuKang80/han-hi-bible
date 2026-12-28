@@ -1,6 +1,6 @@
 # 창세기 11~20장 수록·재생성 절차 (전 50장 중 두 번째 묶음)
 
-> 참고: 이 문서는 2차 묶음(11~20장)을 넣을 당시의 절차·현황입니다. 현재 창세기는 **1~40장**까지 수록되어 있으며 최신 현황은 [docs/gen-31-40-sequential.md](gen-31-40-sequential.md)를 봅니다(21~30장 묶음은 [docs/gen-21-30-sequential.md](gen-21-30-sequential.md)).
+> 참고: 이 문서는 2차 묶음(11~20장)을 넣을 당시의 절차·현황입니다. 현재 창세기는 **전 50장**까지 수록이 완료되어 있으며 최신 현황은 [docs/gen-41-50-sequential.md](gen-41-50-sequential.md)를 봅니다(21~30장 묶음은 [docs/gen-21-30-sequential.md](gen-21-30-sequential.md)).
 
 구약 첫 권 **창세기(Genesis)** 50장 중 **두 번째 묶음 11~20장(창세기 11:1~20:18)** 을 `data/books/gen.json`에 이어 수록했습니다.
 1~10장(첫 묶음, [docs/gen-1-10-sequential.md](gen-1-10-sequential.md))은 그대로 두고 11~20장만 더했습니다.
