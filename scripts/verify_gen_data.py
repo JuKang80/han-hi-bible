@@ -270,14 +270,16 @@ def main() -> None:
     if entries:
         check("GEN is the first entry (Old Testament before New Testament)", entries[0].get("slug") == "gen",
               str(entries[0].get("slug")))
-    check("the 27 NT entries follow GEN in the same order", len(entries) == 28 and all(
-        entries[i + 1].get("code") == exp[0] and entries[i + 1].get("slug") == exp[1]
+    ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
+    nt_entries = entries[ot_count:]
+    check("the 27 NT entries follow the Old Testament entries in the same order", len(nt_entries) == len(EXPECTED_NT_ENTRIES) and all(
+        nt_entries[i].get("code") == exp[0] and nt_entries[i].get("slug") == exp[1]
         for i, exp in enumerate(EXPECTED_NT_ENTRIES)
-    ), str([b.get("code") for b in entries[1:29]]))
+    ), str([b.get("code") for b in nt_entries]))
     for i, (code, slug, name, name_en, chapters, slots, ko, he) in enumerate(EXPECTED_NT_ENTRIES):
-        if i + 1 >= len(entries):
+        if i >= len(nt_entries):
             break
-        e = entries[i + 1]
+        e = nt_entries[i]
         check(f"index {code} entry untouched (chapters {chapters}, verse_slots {slots})",
               e.get("code") == code and e.get("slug") == slug and e.get("name") == name
               and e.get("name_en") == name_en and e.get("testament") == "NT"
