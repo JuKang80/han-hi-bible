@@ -26,27 +26,31 @@ Sequential layout
     are never read or written here.
 
 Verse alignment
-  * Genesis 1..20 are aligned 1:1 by absolute chapter:verse number: both sources
-    number Genesis 1..10 in 267 verses (31, 25, 24, 26, 32, 22, 24, 22, 29, 32)
-    and Genesis 11..20 in 247 verses (32, 20, 18, 24, 21, 16, 27, 33, 38, 18) —
-    514 verses through chapter 20.
-  * The pinned 개역한글(1961) sqlite source has a row for every one of the 514
-    WLC verses in chapters 1..20, so there is no omitted verse here.
+  * Genesis 1..30 are aligned 1:1 by absolute chapter:verse number: both sources
+    number Genesis 1..10 in 267 verses (31, 25, 24, 26, 32, 22, 24, 22, 29, 32),
+    Genesis 11..20 in 247 verses (32, 20, 18, 24, 21, 16, 27, 33, 38, 18) and
+    Genesis 21..30 in 360 verses (34, 24, 20, 67, 34, 35, 46, 22, 35, 43) —
+    874 verses through chapter 30.
+  * The pinned 개역한글(1961) sqlite source has a row for every one of the 874
+    WLC verses in chapters 1..30, so there is no omitted verse here.
     (Note: beyond this batch, Genesis 31/32 differs in verse numbering between
     WLC and KRV — 31:54/32:1 — and will be recorded when that batch is added.)
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
     not verse text, so they are not included.
-  * Ketiv/qere: four verses in chapters 1..20 — 8:17 (ketiv הוצא, qere הַיְצֵ֣א),
+  * Ketiv/qere: nine verses in chapters 1..30 — 8:17 (ketiv הוצא, qere הַיְצֵ֣א),
     13:3 (ketiv אהלה, qere אָֽהֳלוֹ֙), 14:2 and 14:8 (ketiv צביים,
-    qere צְבוֹיִ֔ים / צְבוֹיִ֔ם). The reading text (qere) goes into `he`; the
+    qere צְבוֹיִ֔ים / צְבוֹיִ֔ם), 24:33 (ketiv ויישם, qere וַיּוּשַׂ֤ם),
+    25:23 (ketiv גיים, qere גוֹיִם֙), 27:3 (ketiv צידה, qere צָֽיִד),
+    27:29 (ketiv וישתחו, qere וְיִֽשְׁתַּחֲו֤וּ), 30:11 (ketiv בגד,
+    qere בָּ֣א גָ֑ד). The reading text (qere) goes into `he`; the
     verse keeps `ketiv`, `qere` and `he_note` so the written form is not lost.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing), including the parentheses in 1:15, 1:24, 10:12,
-    10:14 and the commas in 1:21, 1:25, 1:28, 6:15, 6:20, 7:2, 7:13, 7:14, 9:5,
-    11:3, 11:4, 11:7, 14:5. There are no square brackets or ellipsis printed in
-    Genesis 1..20 (1961).
+    10:14, 23:19 and the commas in 1:21, 1:25, 1:28, 6:15, 6:20, 7:2, 7:13,
+    7:14, 9:5, 11:3, 11:4, 11:7, 14:5, 24:3, 24:38, 30:29. There are no square
+    brackets or ellipsis printed in Genesis 1..30 (1961).
 
 Usage (batch 1 — chapters 1..10):
   python3 scripts/build_gen_data.py \
@@ -55,6 +59,10 @@ Usage (batch 1 — chapters 1..10):
 Usage (batch 2 — chapters 1..20, keeps 1..10 unchanged):
   python3 scripts/build_gen_data.py \
       --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Gen.xml --upto 20
+
+Usage (batch 3 — chapters 1..30, keeps 1..20 unchanged):
+  python3 scripts/build_gen_data.py \
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Gen.xml --upto 30
 
 Usage (extend — rebuild chapters 1..N):
   python3 scripts/build_gen_data.py \
@@ -84,12 +92,12 @@ BOOK_NAME_EN = "Genesis"
 OSIS_BOOK_ID = "Gen"
 TOTAL_CHAPTERS = 50
 BATCH_STEP = 10
-# Chapters 1..20 are covered by the 1~10 and 11~20 batches (build default).
-BATCH_CHAPTERS = 20
+# Chapters 1..30 are covered by the 1~10, 11~20 and 21~30 batches (build default).
+BATCH_CHAPTERS = 30
 EXPECTED_WLC_VERSES = 1533
 EXPECTED_KRV_VERSES = 1533
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
-# Genesis 1..20: none (both sources have all 514 verses).
+# Genesis 1..30: none (both sources have all 874 verses).
 EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
 # Chapter verse counts for all 50 chapters (WLC Gen.xml, 1,533 verses total).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
@@ -99,12 +107,17 @@ EXPECTED_CHAPTER_VERSE_COUNTS = [
     54, 33, 20, 31, 29, 43, 36, 30, 23, 23,
     57, 38, 34, 34, 28, 34, 31, 22, 33, 26,
 ]
-# Ketiv/qere pairs in Genesis 1..20: list of (ketiv written form, qere reading).
+# Ketiv/qere pairs in Genesis 1..30: list of (ketiv written form, qere reading).
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (8, 17): [("הוצא", "הַיְצֵ֣א")],
     (13, 3): [("אהלה", "אָֽהֳלוֹ֙")],
     (14, 2): [("צביים", "צְבוֹיִ֔ים")],
     (14, 8): [("צביים", "צְבוֹיִ֔ם")],
+    (24, 33): [("ויישם", "וַיּוּשַׂ֤ם")],
+    (25, 23): [("גיים", "גוֹיִם֙")],
+    (27, 3): [("צידה", "צָֽיִד")],
+    (27, 29): [("וישתחו", "וְיִֽשְׁתַּחֲו֤וּ")],
+    (30, 11): [("בגד", "בָּ֣א גָ֑ד")],
 }
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
@@ -507,7 +520,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Genesis KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Gen.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 20)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 30)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
