@@ -14,10 +14,11 @@ Sequential layout
   * Numbers is a 36-chapter Old Testament book and is added in 10-chapter batches.
     `--upto N` writes chapters 1..N into data/books/num.json and sets
     book.chapters = N, book.total_chapters = 36 and book.is_partial = (N < 36).
-    This build script currently defines batch 1 (chapters 1..10) and batch 2
-    (chapters 11..20); `--upto` > 20 is refused until batch 3 (21..30) and
-    batch 4 (31..36) alignments are pinned. The default is `--upto 10`
-    (first batch — chapters 1..10); pass `--upto 20` to extend to 11..20.
+    This build script currently defines batch 1 (chapters 1..10), batch 2
+    (chapters 11..20) and batch 3 (chapters 21..30); `--upto` > 30 is refused
+    until batch 4 (31..36) alignment is pinned. The default is `--upto 30`
+    (all three defined batches); pass `--upto 10` or `--upto 20` to rebuild an
+    earlier boundary.
   * Earlier chapters already in data/books/num.json are rebuilt from the same
     pinned sources and must match byte-for-byte in JSON content; a mismatch
     aborts the build instead of silently rewriting history.
@@ -38,11 +39,27 @@ Verse alignment
     개역한글 16:36..50 = WLC 17:1..15 (15 verses) and 개역한글 17:1..13 =
     WLC 17:16..28 (13 verses); chapters 11..15 and 18..20 are 1:1. Each of
     those 28 verses keeps `he_ref` and `he_note` so both numbering systems
-    survive without loss. (Whole book: KRV 1288 / WLC 1289; further differences
-    are in 25 and 29~30, handled by later batches.)
+    survive without loss.
+  * Numbers 21..30: KRV has 324 verse slots (counts 35, 41, 30, 25, 18, 65,
+    23, 31, 40, 16) and WLC has 325 verses (35, 41, 30, 25, 19, 65, 23, 31,
+    39, 17). Three places differ in numbering:
+      - 개역한글 26:1 = WLC 25:19 + WLC 26:1. WLC 25:19 is the short verse
+        וַיְהִי אַחֲרֵי הַמַּגֵּפָה ("after the plague") that 개역한글 1961 prints
+        inside 26:1 ("염병 후에 여호와께서…"; KJV likewise joins it to 26:1).
+        The two WLC texts are joined with one space in `he`, and `he_ref` is
+        "25:19+26:1" so neither text is lost. WLC 25:19 has no sof pasuq in
+        the source; the joined verse ends with WLC 26:1's sof pasuq.
+      - 개역한글 29:40 = WLC 30:1 (KJV:Num.29.40) — one verse moved into the
+        next WLC chapter.
+      - 개역한글 30:1..16 = WLC 30:2..17 (KJV:Num.30.1..30.16) — shifted by
+        one verse.
+    Chapters 21..24, 25:1..18, 26:2..65, 27, 28, 29:1..39 are aligned 1:1.
+    (Whole book: KRV 1288 / WLC 1289; no numbering difference remains in
+    chapters 31..36.)
   * The pinned 개역한글(1961) sqlite source has a row for every one of the 420
-    KRV verse numbers in chapters 1..10 and 316 KRV verse numbers in chapters
-    11..20, so there is no omitted verse here (ko_omitted 0 through chapter 20).
+    KRV verse numbers in chapters 1..10, 316 in chapters 11..20 and 324 in
+    chapters 21..30, so there is no omitted verse here (ko_omitted 0 through
+    chapter 30; whole book 1288).
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
@@ -53,26 +70,37 @@ Verse alignment
   * Ketiv/qere: chapters 1..10 have one ketiv/qere verse — 1:16 (ketiv קריאי,
     qere קְרוּאֵ֣י). Chapters 11..20 add three more — 12:3 (ketiv ענו, qere
     עָנָ֣יו), 14:36 (ketiv וילונו, qere וַיַּלִּ֤ינוּ), 16:11 (ketiv תלונו, qere
-    תַלִּ֖ינוּ). The reading text (qere) goes into `he`; the verse keeps ketiv,
+    תַלִּ֖ינוּ). Chapters 21..30 add three more — 21:32 (ketiv ויירש, qere
+    וַיּ֖וֹרֶשׁ), 23:13 (ketiv לך, qere לְכָה), 26:9 (ketiv קרואי, qere
+    קְרִיאֵ֣י). The reading text (qere) goes into `he`; the verse keeps ketiv,
     qere and he_note so the written form is not lost. Further ketiv/qere verses
-    in the book (chapters 21..34): 21:32, 23:13, 26:9, 32:7, 34:4 — nine in the
-    whole book.
+    in the book (chapters 31..36): 32:7, 34:4 — nine in the whole book.
   * Reversed nun (U+05C6 ׆): WLC 4.20 marks the inverted-nun passage with
     <seg type="x-reversednun">׆</seg> at the end of 10:34 and 10:36 (after the
     verse's sof pasuq; 10:35~36 themselves carry no reversed nun inside the
     verse text). Both are preserved verbatim, so 10:34 and 10:36 end with "׃׆".
     (The editorial note "Inverted nun in the text." is not verse text.)
+    Chapters 11..30 carry no reversed nun.
   * Puncta extraordinaria (U+05C4): 3:39 (וְׄאַׄהֲׄרֹ֛ׄןׄ) and 9:10 (רְחֹקָ֜הׄ)
-    are kept verbatim inside the words.
+    (chapters 1..10) plus 21:30 (אֲשֶׁ֖רׄ) and 29:15 (וְעִשָּׂרׄוֹן֙) (chapters
+    21..30) are kept verbatim inside the words.
+  * Large letter: 27:5 has a suspended/large final nun inside the word
+    (<w>מִשְׁפָּטָ֖/<seg type="x-large">ן</seg></w> → מִשְׁפָּטָ֖ן) — the seg text
+    and the rest of the word are kept as one word, verbatim.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing), including the parentheses in 5:21 and the commas in
-    5:21, 6:11, 8:8, 8:12 (chapters 1..10) and 14:14, 15:16, 16:5 (chapters
-    11..20). There are no square brackets, 낫표 or ellipsis printed in Numbers
-    1..20 (1961).
-  * Chapters 11..20 carry no reversed nun and no puncta extraordinaria in WLC
-    4.20; all 316 verses end with sof pasuq (no exception in this batch).
+    5:21, 6:11, 8:8, 8:12 (chapters 1..10), 14:14, 15:16, 16:5 (chapters
+    11..20) and 22:18, 23:7, 24:4, 24:5, 24:16, 27:16, 28:2, 29:39, 30:16
+    (chapters 21..30). There are no square brackets, 낫표, parentheses or
+    ellipsis printed in Numbers 21..30 (1961).
+  * Chapters 11..30 carry no reversed nun in WLC 4.20. All 316 verses of 11..20
+    and all 324 KRV slots of 21..30 end with sof pasuq (the only WLC verse in
+    21..30 without sof pasuq is 25:19, which is joined into KRV 26:1 before
+    WLC 26:1's own text and sof pasuq).
     WLC 11..20 paseq 23 verses by chapter 7, 0, 0, 2, 2, 2, 4, 2, 2, 2;
     maqqef 284 verses by chapter 29, 13, 32, 43, 31, 30, 25, 32, 22, 27.
+    WLC 21..30 paseq 7 verses by chapter 1, 1, 0, 0, 0, 4, 0, 0, 0, 1;
+    maqqef 227 verses by chapter 27, 37, 23, 17, 16, 32, 23, 16, 19, 17.
 
 Usage (batch 1 — chapters 1..10):
   python3 scripts/build_num_data.py \\
@@ -81,6 +109,10 @@ Usage (batch 1 — chapters 1..10):
 Usage (batch 2 — chapters 1..20, extends 11..20):
   python3 scripts/build_num_data.py \\
       --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Num.xml --upto 20
+
+Usage (batch 3 — chapters 1..30, extends 21..30):
+  python3 scripts/build_num_data.py \\
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Num.xml --upto 30
 """
 from __future__ import annotations
 
@@ -106,9 +138,10 @@ BOOK_NAME_EN = "Numbers"
 OSIS_BOOK_ID = "Num"
 TOTAL_CHAPTERS = 36
 BATCH_STEP = 10
-# Batch 1 (chapters 1..10) and batch 2 (chapters 11..20) are defined in this
-# build script; --upto > 20 is refused until the next batch's alignment is pinned.
-BATCH_CHAPTERS = 20
+# Batch 1 (chapters 1..10), batch 2 (chapters 11..20) and batch 3 (chapters
+# 21..30) are defined in this build script; --upto > 30 is refused until the
+# next batch's alignment is pinned.
+BATCH_CHAPTERS = 30
 EXPECTED_WLC_VERSES = 1289
 EXPECTED_KRV_VERSES = 1288
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
@@ -122,8 +155,8 @@ EXPECTED_CHAPTER_VERSE_COUNTS = [
     54, 42, 56, 29, 34, 13,
 ]
 # Chapter verse counts for all 36 chapters in 개역한글(1961) numbering
-# (chapters 1..15 and 18..20 are equal to WLC; chapters 16/17 differ — batch 2 —
-# and 25, 29/30 differ in later batches).
+# (chapters 1..15 and 18..24 and 27..28 match WLC; chapters 16/17, 25, 29/30
+# differ — 26:1 absorbs WLC 25:19, 29:40 = WLC 30:1, 30:1..16 = WLC 30:2..17).
 EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
     54, 34, 51, 49, 31, 27, 89, 26, 23, 36,
     35, 16, 33, 45, 41, 50, 13, 32, 22, 29,
@@ -132,37 +165,61 @@ EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
 ]
 
 # WLC 4.20 verses (whole book) that do not end with sof pasuq in the source.
+# 25:19 is not a standalone KRV slot in 21..30: it is joined into KRV 26:1.
 EXPECTED_NO_SOF_PASUQ_FULL: list[tuple[int, int]] = [(7, 32), (7, 40), (7, 55), (7, 68), (25, 19)]
+# WLC verses that are joined into a KRV slot with another WLC verse
+# (KRV 26:1 = WLC 25:19 + WLC 26:1).
+MERGED_WLC_REFS: dict[tuple[int, int], tuple[tuple[int, int], ...]] = {
+    (26, 1): ((25, 19), (26, 1)),
+}
+# WLC verses without their own KRV slot (absorbed into another slot).
+MERGED_WLC_ONLY: set[tuple[int, int]] = {r for refs in MERGED_WLC_REFS.values() for r in refs}
 
-def wlc_ref_for(ch: int, v: int) -> tuple[int, int]:
-    """Map a KRV 1961 chapter:verse slot to the WLC 4.20 verse carrying it.
+
+def wlc_refs_for(ch: int, v: int) -> tuple[tuple[int, int], ...]:
+    """Map a KRV 1961 chapter:verse slot to the WLC 4.20 verse(s) carrying it.
 
     Chapters 1..10 are aligned 1:1. In batch 2 (11..20) only the chapter 16/17
     boundary differs:
       * 개역한글 16:1..35  = WLC 16:1..35
       * 개역한글 16:36..50 = WLC 17:1..15
       * 개역한글 17:1..13  = WLC 17:16..28
-    Chapters 11..15 and 18..20 are 1:1. Later batches (21..36) have further
-    differences (25, 29~30) and are not defined in this build script yet.
+    In batch 3 (21..30):
+      * 개역한글 26:1 = WLC 25:19 + WLC 26:1 (joined; "25:19+26:1")
+      * 개역한글 29:40 = WLC 30:1
+      * 개역한글 30:1..16 = WLC 30:2..17
+    Chapters 21..24, 25:1..18, 26:2..65, 27, 28, 29:1..39 are 1:1. Chapters
+    31..36 (batch 4) are not defined in this build script yet.
     """
     if ch > BATCH_CHAPTERS:
-        fail(f"chapter {ch} is outside batch 2 (chapters 1..{BATCH_CHAPTERS}) — verse mapping not defined yet")
+        fail(f"chapter {ch} is outside batch 3 (chapters 1..{BATCH_CHAPTERS}) — verse mapping not defined yet")
     if ch == 16:
         if v <= 35:
-            return (16, v)
-        return (17, v - 35)      # 개역한글 16:36..50 = WLC 17:1..15
+            return ((16, v),)
+        return ((17, v - 35),)      # 개역한글 16:36..50 = WLC 17:1..15
     if ch == 17:
-        return (17, v + 15)      # 개역한글 17:1..13 = WLC 17:16..28
-    return (ch, v)
+        return ((17, v + 15),)      # 개역한글 17:1..13 = WLC 17:16..28
+    if (ch, v) in MERGED_WLC_REFS:
+        return MERGED_WLC_REFS[(ch, v)]  # 개역한글 26:1 = WLC 25:19 + WLC 26:1
+    if ch == 29 and v == 40:
+        return ((30, 1),)           # 개역한글 29:40 = WLC 30:1
+    if ch == 30:
+        return ((30, v + 1),)       # 개역한글 30:1..16 = WLC 30:2..17
+    return ((ch, v),)
+
+
+def wlc_ref_label(refs: tuple[tuple[int, int], ...]) -> str:
+    """he_ref string for a multi-verse mapping: '17:1' or '25:19+26:1'."""
+    return "+".join(f"{c}:{v}" for c, v in refs)
 
 
 # Verses whose WLC reference differs from the KRV slot: (chapter, verse) -> "wlc_ch:wlc_v".
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
-for _ch in range(1, BATCH_CHAPTERS + 1):  # chapters 1..20 (only 16:36..50 and 17:1..13 differ)
+for _ch in range(1, BATCH_CHAPTERS + 1):  # chapters 1..30
     for _v in range(1, EXPECTED_KRV_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
-        _wc, _wv = wlc_ref_for(_ch, _v)
-        if (_wc, _wv) != (_ch, _v):
-            EXPECTED_HE_REF[(_ch, _v)] = f"{_wc}:{_wv}"
+        _refs = wlc_refs_for(_ch, _v)
+        if _refs != ((_ch, _v),):
+            EXPECTED_HE_REF[(_ch, _v)] = wlc_ref_label(_refs)
 
 # Ketiv/qere pairs in Numbers 1..36: list of (ketiv written form, qere reading).
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
@@ -179,6 +236,7 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
 VERSE_REF_NOTE_TEMPLATE = "절 번호 차이: 개역한글 {ko_ref} = 히브리어 WLC {wlc_ref} — 히브리어 본문 칸에는 WLC {wlc_ref} 절 본문을 실었습니다."
+MERGED_REF_NOTE_TEMPLATE = "절 번호 차이: 개역한글 {ko_ref} = 히브리어 WLC {wlc_ref} — 히브리어 본문 칸에는 WLC {wlc_list} 절 본문을 이어 실었습니다."
 MAQQEF = "\u05BE"
 PASEQ = "\u05C0"
 SOF_PASUQ = "\u05C3"
@@ -397,13 +455,20 @@ def check_source_counts(krv: dict, wlc: dict, upto: int) -> None:
     # Versification-aware coverage for the loaded batch (chapters 1..upto).
     krv_batch = [k for k in krv if k[0] <= upto]
     wlc_batch = [k for k in wlc if k[0] <= upto]
-    if len(krv_batch) != len(wlc_batch):
-        fail(f"KRV/WLC batch verse totals differ: KRV {len(krv_batch)} vs WLC {len(wlc_batch)}")
+    expected_krv_batch = sum(EXPECTED_KRV_CHAPTER_VERSE_COUNTS[:upto])
+    expected_wlc_batch = sum(EXPECTED_CHAPTER_VERSE_COUNTS[:upto])
+    if len(krv_batch) != expected_krv_batch:
+        fail(f"KRV batch verse total {len(krv_batch)} != {expected_krv_batch}")
+    if len(wlc_batch) != expected_wlc_batch:
+        fail(f"WLC batch verse total {len(wlc_batch)} != {expected_wlc_batch}")
     if not EXPECTED_KO_OMITTED:
+        used: list[tuple[int, int]] = []
         for key in sorted(krv_batch):
-            if wlc_ref_for(*key) not in wlc:
-                fail(f"KRV verse {key} has no mapped WLC verse {wlc_ref_for(*key)}")
-        used = [wlc_ref_for(*key) for key in krv_batch]
+            refs = wlc_refs_for(*key)
+            for r in refs:
+                if r not in wlc:
+                    fail(f"KRV verse {key} has no mapped WLC verse {r}")
+            used.extend(refs)
         if len(used) != len(set(used)):
             fail("duplicate WLC verse used by KRV mapping")
         if set(used) != set(wlc_batch):
@@ -441,7 +506,11 @@ def build_verse(ch: int, v: int, ko: str | None, he: str, pairs: list[tuple[str,
         notes.append(QERE_NOTE_TEMPLATE.format(ketiv=ketiv, qere=qere))
     if he_ref is not None:
         entry["he_ref"] = he_ref
-        notes.append(VERSE_REF_NOTE_TEMPLATE.format(ko_ref=f"{ch}:{v}", wlc_ref=he_ref))
+        if "+" in he_ref:
+            notes.append(MERGED_REF_NOTE_TEMPLATE.format(
+                ko_ref=f"{ch}:{v}", wlc_ref=he_ref, wlc_list=he_ref.replace("+", "와 ")))
+        else:
+            notes.append(VERSE_REF_NOTE_TEMPLATE.format(ko_ref=f"{ch}:{v}", wlc_ref=he_ref))
     if notes:
         entry["he_note"] = " ".join(notes)
     return entry
@@ -462,15 +531,17 @@ def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int) -> list[dic
 
         verses = []
         for v in ch_krv:
-            wc, wv = wlc_ref_for(ch, v)
-            if (wc, wv) not in wlc:
-                fail(f"KRV {ch}:{v} maps to missing WLC verse {wc}:{wv}")
-            if (wc, wv) in used_wlc:
-                fail(f"WLC verse {wc}:{wv} is mapped twice")
-            used_wlc.add((wc, wv))
-            pairs = qere_seen.get((wc, wv), [])
-            he_ref = f"{wc}:{wv}" if (wc, wv) != (ch, v) else None
-            verses.append(build_verse(ch, v, krv.get((ch, v)), wlc[(wc, wv)], pairs, he_ref))
+            refs = wlc_refs_for(ch, v)
+            for r in refs:
+                if r not in wlc:
+                    fail(f"KRV {ch}:{v} maps to missing WLC verse {r[0]}:{r[1]}")
+                if r in used_wlc:
+                    fail(f"WLC verse {r[0]}:{r[1]} is mapped twice")
+                used_wlc.add(r)
+            pairs = [p for r in refs for p in qere_seen.get(r, [])]
+            he = " ".join(wlc[r] for r in refs)
+            he_ref = wlc_ref_label(refs) if refs != ((ch, v),) else None
+            verses.append(build_verse(ch, v, krv.get((ch, v)), he, pairs, he_ref))
         chapters.append(
             {
                 "chapter": ch,
@@ -557,7 +628,7 @@ def build(krv_path: str, wlc_path: str, upto: int):
     if not (1 <= upto <= TOTAL_CHAPTERS):
         fail(f"--upto must be between 1 and {TOTAL_CHAPTERS}, got {upto}")
     if upto > BATCH_CHAPTERS:
-        fail(f"--upto {upto} is beyond batch 2 (chapters 1..{BATCH_CHAPTERS}) — later batches are not defined yet")
+        fail(f"--upto {upto} is beyond batch 3 (chapters 1..{BATCH_CHAPTERS}) — later batches are not defined yet")
     krv, krv_meta, krv_book = load_krv(krv_path)
     wlc, wlc_sha, qere_seen = load_wlc(wlc_path, upto)
 
@@ -652,7 +723,7 @@ def main() -> None:
         f"OK: {args.index} (NUM entry only; GEN + EXO + LEV + the 27 NT entries MAT .. REV untouched; NUM placed after LEV, before NT)"
     )
     if args.upto < TOTAL_CHAPTERS:
-        print(f"NEXT: add chapters {args.upto + 1}.. with a later batch build (batch 2 ends at chapter {BATCH_CHAPTERS})")
+        print(f"NEXT: add chapters {args.upto + 1}.. with a later batch build (batch 3 ends at chapter {BATCH_CHAPTERS})")
     else:
         print("DONE: all chapters of Numbers are included (36/36)")
 
