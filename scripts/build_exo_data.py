@@ -15,7 +15,9 @@ Sequential layout
     `--upto N` writes chapters 1..N into data/books/exo.json and sets
     book.chapters = N, book.total_chapters = 40 and book.is_partial = (N < 40).
     The default is `--upto 10` (first batch — chapters 1..10); `--upto 20` adds the
-    second batch (chapters 11..20); `--upto 30` adds the third batch (chapters 21..30).
+    second batch (chapters 11..20); `--upto 30` adds the third batch (chapters 21..30);
+    `--upto 40` adds the fourth and final batch (chapters 31..40) — Exodus complete
+    (is_partial = false).
   * Earlier chapters already in data/books/exo.json are rebuilt from the same
     pinned sources and must match byte-for-byte in JSON content; a mismatch
     aborts the build instead of silently rewriting history.
@@ -35,7 +37,11 @@ Verse alignment
   * Exodus 21..30: both sources have 343 verse slots (KRV 21..30 = 36, 31, 33,
     18, 40, 37, 21, 43, 46, 38; WLC 21..30 = 37, 30, 33, 18, 40, 37, 21, 43,
     46, 38). Cumulative through chapter 30: 888 verse slots (KRV 888 / WLC 888).
-  * Chapters 1..6, 9..21, 23..30 are aligned 1:1 by chapter:verse number.
+  * Exodus 31..40: both sources have 325 verse slots (KRV 31..40 = 18, 35, 23,
+    35, 35, 38, 29, 31, 43, 38; WLC 31..40 identical) and are aligned 1:1 by
+    chapter:verse number. Cumulative through chapter 40: 1,213 verse slots
+    (KRV 1,213 / WLC 1,213) — Exodus complete.
+  * Chapters 1..6, 9..21, 23..40 are aligned 1:1 by chapter:verse number.
   * Chapters 7..8 differ in verse boundaries between 개역한글(1961) and WLC:
       KRV 7:1..25  = WLC 7:1..25
       KRV 8:1..4   = WLC 7:26..29   (개역한글 8:1~4 = 히브리어 7:26~29)
@@ -74,14 +80,21 @@ Verse alignment
     qere וְעַמּוּדָ֣יו) and 28:28 (ketiv מטבעתו, qere מִֽטַּבְּעֹתָ֞יו).
     The reading text (qere) goes into `he`; the verse keeps
     ketiv, qere and he_note so the written form is not lost.
-  * WLC 4.20 Exod 21..30 all end with sof pasuq in the source.
+  * Chapters 31..40 add four more WLC ketiv/qere verses — 32:19, 37:8, 39:4
+    and 39:33 — handled the same way (qere in `he`, ketiv/qere/he_note kept).
+  * WLC 4.20 Exod 21..30 all end with sof pasuq in the source; in 31..40 only
+    34:6 has no sof pasuq in the source (the verse closes with a paseq after
+    the last word; kept verbatim). Full-book exception list: 2:5, 14:25, 14:29,
+    34:6.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing), including the commas in 1:10, 3:6, 3:8, 3:15, 3:17,
     4:5, 7:4, 8:13 (chapters 1..10), 11:2, 13:22, 14:9, 14:23, 15:9, 17:12,
     20:2 (chapters 11..20) and 21:23, 21:24, 21:25, 23:31, 25:10, 25:17, 25:19,
     25:23, 26:2, 26:8, 26:13, 26:16, 26:21, 27:1, 28:10, 28:34, 30:2
-    (chapters 21..30). There are no parentheses, square brackets or ellipsis
-    printed in Exodus 1..30 (1961).
+    (chapters 21..30) and 32:27, 35:21, 36:9, 36:15, 36:21, 37:1, 37:6, 37:8,
+    37:10, 38:15, 39:9 (chapters 31..40). The 낫표 「여호와께 성결」 in 28:36
+    and 39:30 is kept verbatim. There are no parentheses, square brackets or
+    ellipsis printed in Exodus 1..40 (1961).
 
 Usage (batch 1 — chapters 1..10):
   python3 scripts/build_exo_data.py \
@@ -159,13 +172,13 @@ def wlc_ref_for(ch: int, v: int) -> tuple[int, int]:
 
 # Verses whose WLC reference differs from the KRV slot: (chapter, verse) -> "wlc_ch:wlc_v".
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
-for _ch in range(1, 31):  # chapters implemented so far (1..30)
+for _ch in range(1, TOTAL_CHAPTERS + 1):  # all 40 chapters (31..40 aligned 1:1)
     for _v in range(1, EXPECTED_KRV_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
         _wc, _wv = wlc_ref_for(_ch, _v)
         if (_wc, _wv) != (_ch, _v):
             EXPECTED_HE_REF[(_ch, _v)] = f"{_wc}:{_wv}"
 
-# Ketiv/qere pairs in Exodus 1..20: list of (ketiv written form, qere reading).
+# Ketiv/qere pairs in Exodus 1..40: list of (ketiv written form, qere reading).
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (4, 2): [("מזה", "מַה־זֶּ֣ה")],
     (16, 2): [("וילינו", "וַיִּלּ֜וֹנוּ")],
@@ -175,6 +188,10 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (22, 26): [("כסותה", "כְסוּתוֹ֙")],
     (27, 11): [("ועמדו", "וְעַמּוּדָ֣יו")],
     (28, 28): [("מטבעתו", "מִֽטַּבְּעֹתָ֞יו")],
+    (32, 19): [('מידו', 'מִיָּדָיו֙')],
+    (37, 8): [('קצוותו', 'קְצוֹתָֽיו')],
+    (39, 4): [('קצוותו', 'קְצוֹתָ֖יו')],
+    (39, 33): [('בריחו', 'בְּרִיחָ֖יו')],
 }
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."

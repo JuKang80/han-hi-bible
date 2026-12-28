@@ -14,9 +14,9 @@ Checks (exit non-zero on any failure):
      flagged `ko_omitted` verses (Exodus 1..10 has none — the pinned 1961
      sqlite source has a row for all 274 KRV verse slots).
   3. Every verse has Hebrew letters (U+05D0-U+05EA) and niqqud/cantillation marks.
-     Every verse ends with sof pasuq (U+05C3) except WLC 4.20 Exod 2:5, 14:25 and
-     14:29, which have no sof pasuq in the source (same in UXLC 2.6 and the
-     scrollmapper mirror).
+     Every verse ends with sof pasuq (U+05C3) except WLC 4.20 Exod 2:5, 14:25,
+     14:29 and 34:6, which have no sof pasuq in the source (2:5/14:25/14:29 same
+     in UXLC 2.6 and the scrollmapper mirror).
   4. Korean text is verbatim identical to the KRV 1961 SQLite source
      (when --krv is given) — no modernization/editing (동일성유지권).
   5. Hebrew text is verbatim identical to the reading text parsed from the pinned
@@ -26,21 +26,23 @@ Checks (exit non-zero on any failure):
      — every WLC verse 1..N is used exactly once.
   6. Zero prohibited edition strings in data (checked by code points); no
      Delitzsch / 번역본 marking in the OT book (WLC is the original-language text).
-  7. Totals match the pinned source (Exodus 1..30: 888 WLC / 888 KRV verse slots;
-     full book 1,213 verses).
+  7. Totals match the pinned source (Exodus 1..40: 1,213 WLC / 1,213 KRV verse
+     slots — full book complete).
   8. The commas printed in 1:10, 3:6, 3:8, 3:15, 3:17, 4:5, 7:4, 8:13, 11:2,
-     13:22, 14:9, 14:23, 15:9, 17:12, 20:2 and 21:23, 21:24, 21:25, 23:31, 25:10,
+     13:22, 14:9, 14:23, 15:9, 17:12, 20:2, 21:23, 21:24, 21:25, 23:31, 25:10,
      25:17, 25:19, 25:23, 26:2, 26:8, 26:13, 26:16, 26:21, 27:1, 28:10, 28:34,
-     30:2 are kept verbatim; Exodus 1..30 has no parentheses, square brackets or
-     ellipsis (1961).
+     30:2, 32:27, 35:21, 36:9, 36:15, 36:21, 37:1, 37:6, 37:8, 37:10, 38:15, 39:9
+     are kept verbatim, and the 낫표 「여호와께 성결」 in 28:36 and 39:30 is kept;
+     Exodus 1..40 has no parentheses, square brackets or ellipsis (1961).
   9. Ketiv/qere: three verses in chapters 1..20 — 4:2 (ketiv מזה, qere מַה־זֶּ֣ה),
      16:2 (ketiv וילינו, qere וַיִּלּ֜וֹנוּ), 16:7 (ketiv תלונו, qere תַלִּ֖ינוּ) —
-     plus five in chapters 21..30 — 21:8, 22:5, 22:27, 27:11, 28:28 in KRV slots
-     (WLC 22:4 and 22:26 for KRV 22:5 and 22:27) — `he` carries the qere reading
-     and the verse keeps ketiv, qere and he_note fields.
+     five in chapters 21..30 — 21:8, 22:5, 22:27, 27:11, 28:28 in KRV slots
+     (WLC 22:4 and 22:26 for KRV 22:5 and 22:27) — and four in chapters 31..40 —
+     32:19, 37:8, 39:4, 39:33 — `he` carries the qere reading and the verse keeps
+     ketiv, qere and he_note fields.
  10. Versification: he_ref/he_note on exactly the 32 verses 8:1..32
      (8:1..4 = WLC 7:26..29, 8:5..32 = WLC 8:1..28) and the 31 verses 22:1..31
-     (22:1 = WLC 21:37, 22:2..31 = WLC 22:1..30); chapters 1..7, 9..21, 23..30
+     (22:1 = WLC 21:37, 22:2..31 = WLC 22:1..30); chapters 1..7, 9..21, 23..40
      have no ref difference.
 
 Usage:
@@ -114,7 +116,7 @@ def wlc_ref_for(ch: int, v: int) -> tuple[int, int]:
 
 
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
-for _ch in range(1, 31):  # chapters implemented so far (1..30)
+for _ch in range(1, TOTAL_CHAPTERS + 1):  # all 40 chapters (31..40 aligned 1:1)
     for _v in range(1, EXPECTED_KRV_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
         _wc, _wv = wlc_ref_for(_ch, _v)
         if (_wc, _wv) != (_ch, _v):
@@ -124,13 +126,13 @@ KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 MAQQEF = "\u05BE"
 PASEQ = "\u05C0"
 SOF_PASUQ = "\u05C3"
-EXPECTED_PASEQ_VERSES = 34
-EXPECTED_MAQQEF_VERSES = 465
-# Per-chapter verse counts carrying paseq / maqqef (WLC Exod.xml, chapters 1..20).
-EXPECTED_PASEQ_BY_CHAPTER = [0, 1, 1, 1, 0, 1, 3, 1, 1, 1, 3, 3, 3, 3, 2, 4, 3, 1, 1, 1, 1, 1, 2, 0, 1, 2, 3, 1, 2, 3]
-EXPECTED_MAQQEF_BY_CHAPTER = [14, 25, 21, 28, 20, 22, 27, 22, 29, 28, 9, 45, 17, 26, 17, 32, 14, 25, 24, 20, 27, 27, 28, 15, 21, 23, 10, 32, 38, 32]
+EXPECTED_PASEQ_VERSES = 71
+EXPECTED_MAQQEF_VERSES = 987
+# Per-chapter verse counts carrying paseq / maqqef (WLC Exod.xml, chapters 1..40).
+EXPECTED_PASEQ_BY_CHAPTER = [0, 1, 1, 1, 0, 1, 3, 1, 1, 1, 3, 3, 3, 3, 2, 4, 3, 1, 1, 1, 1, 1, 2, 0, 1, 2, 3, 1, 2, 3, 1, 3, 2, 5, 3, 1, 3, 2, 1, 0]
+EXPECTED_MAQQEF_BY_CHAPTER = [14, 25, 21, 28, 20, 22, 27, 22, 29, 28, 9, 45, 17, 26, 17, 32, 14, 25, 24, 20, 27, 27, 28, 15, 21, 23, 10, 32, 38, 32, 17, 29, 22, 30, 29, 28, 21, 19, 39, 35]
 
-# Ketiv/qere in chapters 1..20: (chapter, verse) -> [(ketiv, qere), ...].
+# Ketiv/qere in chapters 1..40: (chapter, verse) -> [(ketiv, qere), ...].
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (4, 2): [("מזה", "מַה־זֶּ֣ה")],
     (16, 2): [("וילינו", "וַיִּלּ֜וֹנוּ")],
@@ -140,8 +142,13 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (22, 27): [("כסותה", "כְסוּתוֹ֙")],
     (27, 11): [("ועמדו", "וְעַמּוּדָ֣יו")],
     (28, 28): [("מטבעתו", "מִֽטַּבְּעֹתָ֞יו")],
+    (32, 19): [('מידו', 'מִיָּדָיו֙')],
+    (37, 8): [('קצוותו', 'קְצוֹתָֽיו')],
+    (39, 4): [('קצוותו', 'קְצוֹתָ֖יו')],
+    (39, 33): [('בריחו', 'בְּרִיחָ֖יו')],
 }
 EXPECTED_BRACKET_VERSES: list[tuple[int, int]] = []
+EXPECTED_QUOTE_VERSES: list[tuple[int, int]] = [(28, 36), (39, 30)]
 EXPECTED_PAREN_VERSES: list[tuple[int, int]] = []
 EXPECTED_COMMA_VERSES = [
     (1, 10), (3, 6), (3, 8), (3, 15), (3, 17), (4, 5), (7, 4), (8, 13),
@@ -149,6 +156,8 @@ EXPECTED_COMMA_VERSES = [
     (21, 23), (21, 24), (21, 25), (23, 31), (25, 10), (25, 17), (25, 19),
     (25, 23), (26, 2), (26, 8), (26, 13), (26, 16), (26, 21), (27, 1),
     (28, 10), (28, 34), (30, 2),
+    (32, 27), (35, 21), (36, 9), (36, 15), (36, 21), (37, 1), (37, 6),
+    (37, 8), (37, 10), (38, 15), (39, 9),
 ]
 EXPECTED_ELLIPSIS_VERSES: list[tuple[int, int]] = []
 EXPECTED_GEN_ENTRY = {
@@ -508,7 +517,7 @@ def main() -> None:
     check("verse-number difference verses (he_ref + he_note) match expected",
           sorted(he_ref_found) == expected_refs,
           f"{sorted(he_ref_found)} vs {expected_refs}")
-    check("chapters 1..30 have no verse-number difference except chapters 8 and 22",
+    check("chapters 1..40 have no verse-number difference except chapters 8 and 22",
           not any(c not in (8, 22) for c, _v in he_ref_found), str([r for r in he_ref_found if r[0] not in (8, 22)]))
     check("WLC verse count matches slots", total_he == total_slots, f"{total_he} vs {total_slots}")
     check("KRV verse count matches slots minus omissions", total_ko == total_slots - len(expected_omitted),
@@ -521,9 +530,9 @@ def main() -> None:
     }, str(data["counts"]))
     check("every verse has Hebrew letters", missing_hebrew == 0, str(missing_hebrew))
     check("every verse has niqqud/cantillation marks", niqqud_missing == 0, str(niqqud_missing))
-    check("every verse ends with sof pasuq except WLC 4.20 Exod 2:5, 14:25, 14:29 (source has none)",
+    check("every verse ends with sof pasuq except WLC 4.20 Exod 2:5, 14:25, 14:29, 34:6 (source has none)",
           sof_pasuq_missing == 0, str(sof_pasuq_missing))
-    check("WLC 4.20 no-sof-pasuq exceptions present (2:5, 14:25, 14:29 for loaded chapters)",
+    check("WLC 4.20 no-sof-pasuq exceptions present (2:5, 14:25, 14:29, 34:6 for loaded chapters)",
           no_sof_expected_found == expected_no_sof,
           f"{no_sof_expected_found} vs {expected_no_sof}")
     if loaded_n <= len(EXPECTED_MAQQEF_BY_CHAPTER):
@@ -594,7 +603,8 @@ def main() -> None:
     spot = [(1, 1), (1, 5), (1, 22), (2, 1), (2, 5), (3, 6), (3, 14), (4, 2), (5, 1),
             (6, 1), (7, 1), (7, 25), (8, 1), (8, 4), (8, 5), (8, 32), (9, 1), (9, 35),
             (10, 1), (10, 29), (21, 1), (21, 8), (21, 36), (22, 1), (22, 5), (22, 31),
-            (25, 10), (27, 11), (30, 38)]
+            (25, 10), (27, 11), (30, 38), (31, 1), (31, 18), (32, 19), (32, 35),
+            (34, 6), (37, 8), (39, 4), (39, 30), (39, 33), (40, 38)]
     for ref in spot:
         if ref[0] > loaded_n:
             continue
@@ -621,10 +631,15 @@ def main() -> None:
         ref for ref, x in vmap.items()
         if isinstance(x.get("ko"), str) and ("......" in x["ko"] or "…" in x["ko"] or "‥" in x["ko"])
     )
+    quote_found = sorted(
+        ref for ref, x in vmap.items()
+        if isinstance(x.get("ko"), str) and ("「" in x["ko"] or "」" in x["ko"])
+    )
     expected_brackets = [(c, v) for (c, v) in EXPECTED_BRACKET_VERSES if c <= loaded_n]
     expected_parens = [(c, v) for (c, v) in EXPECTED_PAREN_VERSES if c <= loaded_n]
     expected_commas = [(c, v) for (c, v) in EXPECTED_COMMA_VERSES if c <= loaded_n]
     expected_ellipses = [(c, v) for (c, v) in EXPECTED_ELLIPSIS_VERSES if c <= loaded_n]
+    expected_quotes = [(c, v) for (c, v) in EXPECTED_QUOTE_VERSES if c <= loaded_n]
     check("bracketed verses in loaded Exodus chapters (1961): none, matches expected", bracket_found == expected_brackets,
           f"{bracket_found} vs {expected_brackets}")
     check("parenthesis verses in loaded Exodus chapters (1961): none, matches expected",
@@ -633,6 +648,8 @@ def main() -> None:
           comma_found == expected_commas, f"{comma_found} vs {expected_commas}")
     check("ellipsis verses in loaded Exodus chapters (1961): none, matches expected", ellipsis_found == expected_ellipses,
           f"{ellipsis_found} vs {expected_ellipses}")
+    check("quote (낫표 「」) verses match expected (28:36, 39:30)", quote_found == expected_quotes,
+          f"{quote_found} vs {expected_quotes}")
 
     if loaded_n >= 1:
         check("1:1 Korean text (opening verse)",
@@ -908,6 +925,65 @@ def main() -> None:
         check("chapters 21..30: he_ref only at 22:1..31 (31 verses)",
               sorted(r for r in he_ref_found if 21 <= r[0] <= 30) == [(22, v) for v in range(1, 32)],
               str([r for r in he_ref_found if 21 <= r[0] <= 30][:5]))
+    if loaded_n >= 40:
+        # batch 4 (chapters 31..40): aligned 1:1 with WLC, 4 ketiv/qere verses, 11 comma verses, 39:30 「」, 34:6 no sof pasuq
+        check("31:1 aligned 1:1 (no he_ref)", "he_ref" not in vmap.get((31, 1), {}) and not vmap.get((31, 1), {}).get("he_note"),
+              str(vmap.get((31, 1), {}).get("he_ref")))
+        check("31:1 Korean text (opening verse of batch 4)",
+              vmap.get((31, 1), {}).get("ko") == '여호와께서 모세에게 일러 가라사대',
+              str(vmap.get((31, 1), {}).get("ko")))
+        check("31:18 Korean text (last verse of ch31)",
+              vmap.get((31, 18), {}).get("ko") == '여호와께서 시내산 위에서 모세에게 이르시기를 마치신 때에 증거판 둘을 모세에게 주시니 이는 돌판이요 하나님이 친히 쓰신 것이더라',
+              str(vmap.get((31, 18), {}).get("ko")))
+        x3219 = vmap.get((32, 19), {})
+        check("32:19 ketiv/qere: ketiv מידו, qere מִיָּדָיו֙ kept",
+              x3219.get("ketiv") == 'מידו' and x3219.get("qere") == 'מִיָּדָיו֙', str(x3219)[:160])
+        check("32:19 he carries qere reading and not the ketiv slot",
+              'מִיָּדָיו֙' in x3219.get("he", "") and 'מידו' not in x3219.get("he", ""), x3219.get("he", ""))
+        check("32:19 he_note lists ketiv and qere",
+              'מידו' in x3219.get("he_note", "") and 'מִיָּדָיו֙' in x3219.get("he_note", ""),
+              str(x3219.get("he_note")))
+        check("32:27 Korean text keeps commas (각 사람이 그 형제를, ...)",
+              vmap.get((32, 27), {}).get("ko") == '모세가 그들에게 이르되 이스라엘의 하나님 여호와께서 이같이 말씀하시기를 너희는 각각 허리에 칼을 차고 진 이 문에서 저 문까지 왕래하며 각 사람이 그 형제를, 각 사람이 그 친구를, 각 사람이 그 이웃을 도륙하라 하셨느니라',
+              str(vmap.get((32, 27), {}).get("ko")))
+        x346 = vmap.get((34, 6), {})
+        check("34:6 WLC Hebrew has no sof pasuq in source (kept verbatim without adding one)",
+              not x346.get("he", "").endswith("\u05C3") and x346.get("he", "") == 'וַיַּעֲבֹ֨ר יְהוָ֥ה ׀ עַל־פָּנָיו֮ וַיִּקְרָא֒ יְהוָ֣ה ׀ יְהוָ֔ה אֵ֥ל רַח֖וּם וְחַנּ֑וּן אֶ֥רֶךְ אַפַּ֖יִם וְרַב־חֶ֥סֶד וֶאֱמֶֽת ׀',
+              str(x346.get("he", ""))[-40:])
+        check("35:21 Korean text keeps comma (모든 것을 위하여, 거룩한 옷을 위하여 ...)",
+              vmap.get((35, 21), {}).get("ko") == '무릇 마음이 감동된 자와 무릇 자원하는 자가 와서 성막을 짓기 위하여 그 속에서 쓸 모든 것을 위하여, 거룩한 옷을 위하여 예물을 가져 여호와께 드렸으니',
+              str(vmap.get((35, 21), {}).get("ko")))
+        x378 = vmap.get((37, 8), {})
+        check("37:8 ketiv/qere: ketiv קצוותו, qere קְצוֹתָֽיו kept",
+              x378.get("ketiv") == 'קצוותו' and x378.get("qere") == 'קְצוֹתָֽיו', str(x378)[:160])
+        check("37:8 he carries qere reading and not the ketiv slot",
+              'קְצוֹתָֽיו' in x378.get("he", "") and 'קצוותו' not in x378.get("he", ""), x378.get("he", ""))
+        check("37:8 Korean text keeps commas (한 그룹은 이편 끝에, 한 그룹은 저편 끝에 ...)",
+              vmap.get((37, 8), {}).get("ko") == '한 그룹은 이편 끝에, 한 그룹은 저편 끝에 곧 속죄소와 한 덩이로 그 양편에 만들었으니',
+              str(vmap.get((37, 8), {}).get("ko")))
+        x394 = vmap.get((39, 4), {})
+        check("39:4 ketiv/qere: ketiv קצוותו, qere קְצוֹתָ֖יו kept",
+              x394.get("ketiv") == 'קצוותו' and x394.get("qere") == 'קְצוֹתָ֖יו', str(x394)[:160])
+        check("39:4 he carries qere reading and not the ketiv slot",
+              'קְצוֹתָ֖יו' in x394.get("he", "") and 'קצוותו' not in x394.get("he", ""), x394.get("he", ""))
+        check("39:9 Korean text keeps comma (한 뼘, 광이 한 뼘으로 ...)",
+              vmap.get((39, 9), {}).get("ko") == '그것의 장이 한 뼘, 광이 한 뼘으로 네모 반듯하고 두 겹이며',
+              str(vmap.get((39, 9), {}).get("ko")))
+        check("39:30 Korean text keeps 낫표 「여호와께 성결」",
+              vmap.get((39, 30), {}).get("ko") == '그들이 또 정금으로 거룩한 패를 만들고 인을 새김 같이 그 위에 「여호와께 성결」이라 새기고',
+              str(vmap.get((39, 30), {}).get("ko")))
+        x3933 = vmap.get((39, 33), {})
+        check("39:33 ketiv/qere: ketiv בריחו, qere בְּרִיחָ֖יו kept",
+              x3933.get("ketiv") == 'בריחו' and x3933.get("qere") == 'בְּרִיחָ֖יו', str(x3933)[:160])
+        check("39:33 he carries qere reading and not the ketiv slot",
+              'בְּרִיחָ֖יו' in x3933.get("he", "") and 'בריחו' not in x3933.get("he", ""), x3933.get("he", ""))
+        check("40:38 Korean text (last verse of Exodus)",
+              vmap.get((40, 38), {}).get("ko") == '낮에는 여호와의 구름이 성막 위에 있고 밤에는 불이 그 구름 가운데 있음을 이스라엘의 온 족속이 그 모든 행하는 길에서 친히 보았더라',
+              str(vmap.get((40, 38), {}).get("ko")))
+        check("chapters 31..40 carry no he_ref (aligned 1:1 with WLC)",
+              not any((c, v) in EXPECTED_HE_REF for (c, v) in vmap if 31 <= c <= 40),
+              str([r for r in he_ref_found if 31 <= r[0] <= 40][:5]))
+        check("chapters 31..40: he_ref count 0", not any(31 <= r[0] <= 40 for r in he_ref_found))
     qere_in_data = sorted(ref for ref, x in vmap.items() if "ketiv" in x or "qere" in x)
     expected_qere_refs = sorted(ref for ref in EXPECTED_QERE if ref[0] <= loaded_n)
     check("ketiv/qere verses in loaded chapters match expected", qere_in_data == expected_qere_refs,

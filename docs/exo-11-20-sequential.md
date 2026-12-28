@@ -1,6 +1,6 @@
 # 출애굽기 11~20장 수록·재생성 절차 (전 40장 중 두 번째 묶음)
 
-> 참고: 이 문서는 2차 묶음(11~20장)을 넣을 당시의 절차·현황입니다. 현재 출애굽기는 **1~30장**까지 수록되어 있으며 최신 현황은 [docs/exo-21-30-sequential.md](exo-21-30-sequential.md)를 봅니다. 1차 묶음(1~10장)은 [docs/exo-1-10-sequential.md](exo-1-10-sequential.md)를 봅니다.
+> 참고: 이 문서는 2차 묶음(11~20장)을 넣을 당시의 절차·현황입니다. 현재 출애굽기는 **1~40장**까지 수록되어 **전 40장이 완결**되었으며 최신 현황은 [docs/exo-31-40-sequential.md](exo-31-40-sequential.md)를 봅니다(3차 묶음 21~30장은 [docs/exo-21-30-sequential.md](exo-21-30-sequential.md)). 1차 묶음(1~10장)은 [docs/exo-1-10-sequential.md](exo-1-10-sequential.md)를 봅니다.
 
 구약 두 번째 권 **출애굽기(Exodus)** 40장 중 **두 번째 묶음 11~20장(출애굽기 11:1~20:26)** 을 `data/books/exo.json`에 이어 수록했습니다.
 1~10장(첫 묶음, [docs/exo-1-10-sequential.md](exo-1-10-sequential.md))은 그대로 두고 11~20장만 더했습니다.
