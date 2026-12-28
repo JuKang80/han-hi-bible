@@ -53,6 +53,17 @@ Verse alignment
       without it); 11..20 otherwise all end with sof pasuq (346/348).
     - 개역한글(1961) commas in 11..20: 12:8, 14:22, 14:31, 15:15, 15:30 — kept
       verbatim; no parentheses/square brackets/낫표/ellipsis in 11..20.
+  * Chapters 21..27 (third and final batch, 259 slots): 개역한글(1961) and WLC
+    4.20 have the same chapter:verse boundaries 1:1 (KRV = WLC verse counts 24,
+    33, 44, 23, 55, 46, 34 = 259) — no `he_ref` verses in this batch; whole book
+    1..27 = 859 slots (WLC 1..27 = 859, every WLC verse used once).
+    - Ketiv/qere in 21..27: 21:5 (ketiv יקרחה, qere יִקְרְח֤וּ) and 25:30
+      (ketiv לא, qere ל֣וֹ) — qere reading in `he`, ketiv/qere/he_note kept.
+    - WLC 4.20 has no sof pasuq at 26:7 in this batch (kept verbatim without
+      it); 21..27 otherwise all end with sof pasuq (258/259; whole book 856/859).
+    - 개역한글(1961) commas in 21..27: 23:38, 24:20 — kept verbatim; no
+      parentheses/square brackets/낫표/ellipsis in 21..27. No inline large-letter
+      <seg> word in this batch (only 11:42 has one in Leviticus).
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,

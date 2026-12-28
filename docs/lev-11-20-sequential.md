@@ -1,10 +1,10 @@
 # 레위기 11~20장 수록·재생성 절차 (전 27장 중 두 번째 묶음)
 
-> 참고: 이 문서는 2차 묶음(11~20장)을 넣을 당시의 절차·현황입니다. 현재 레위기는 **1~20장**까지 수록되어 있으며(전 27장 중, `is_partial: true`) 최신 수록 상태는 `data/books/lev.json`의 `book.chapters` 값을 봅니다. 1차 묶음(1~10장)은 [docs/lev-1-10-sequential.md](lev-1-10-sequential.md), 다음 묶음은 21~27장(완결)입니다.
+> 참고: 이 문서는 2차 묶음(11~20장)을 넣을 당시의 절차·현황입니다. 현재 레위기는 **전 27장**까지 수록이 완료되어 있으며 최신 수록 상태는 `data/books/lev.json`의 `book.chapters` 값을 봅니다. 1차 묶음(1~10장)은 [docs/lev-1-10-sequential.md](lev-1-10-sequential.md), 마지막 묶음 21~27장(완결)은 [docs/lev-21-27-sequential.md](lev-21-27-sequential.md)입니다.
 
 구약 세 번째 권 **레위기(Leviticus)** 27장 중 **두 번째 묶음 11~20장(레위기 11:1~20:27)** 을 `data/books/lev.json`에 이어 수록했습니다.
 1~10장(첫 묶음, [docs/lev-1-10-sequential.md](lev-1-10-sequential.md))은 그대로 두고 11~20장만 더했습니다.
-큰 책은 10장 단위 묶음으로 차례로 채우며(다음: 21~27장),
+큰 책은 10장 단위 묶음으로 차례로 채우며(마지막 묶음: 21~27장),
 원천에서 다시 만들거나 일부 장만 다시 검증할 때 쓰는 절차를 정리합니다.
 현재 수록 상태는 `data/books/lev.json`의 `book.chapters` 값(**20장**, 600절 자리, `is_partial: true`, `total_chapters: 27`)이 기준입니다.
 
