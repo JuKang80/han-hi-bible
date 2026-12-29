@@ -79,7 +79,11 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
              37, 13, 24, 13, 17, 29, 12, 31, 27, 44, 23
              (281 in 1..10 + 270 in 11..21 = 551 verses)
 
-Usage (batch 1 — chapters 1..10):
+Usage (final batch — cumulative chapters 1..21, complete):
+  python3 scripts/build_jdg_data.py \\
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Judg.xml --upto 21
+
+Usage (batch 1 — chapters 1..10, kept for reproducing the partial state):
   python3 scripts/build_jdg_data.py \\
       --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Judg.xml --upto 10
 """
@@ -107,10 +111,10 @@ BOOK_NAME_EN = "Judges"
 OSIS_BOOK_ID = "Judg"
 TOTAL_CHAPTERS = 21
 BATCH_STEP = 10
-# This script currently defines batch 1 (chapters 1..10) only; --upto must be
-# 10. The next batch (chapters 11..21, complete) will add its alignment here.
-BATCH_CHAPTERS = 10
-ALLOWED_UPTO = (10,)
+# Judges is built in two batches: batch 1 = chapters 1..10 (is_partial true),
+# final batch 2 = cumulative chapters 1..21 (default, is_partial false).
+BATCH_CHAPTERS = 21
+ALLOWED_UPTO = (10, 21)
 EXPECTED_WLC_VERSES = 618
 EXPECTED_KRV_VERSES = 618
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
@@ -147,10 +151,11 @@ def wlc_ref_label(refs: tuple[tuple[int, int], ...]) -> str:
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
 
 # Ketiv/qere pairs (WLC verse key): (wlc_chapter, wlc_verse) -> [(ketiv, qere), ...].
-# Chapters 1..10: seven verses (seven pairs). Chapters 11..21 (later batch):
-# eleven more verses — 11:37, 13:17, 16:18, 16:21, 16:25 (two pairs:
-# כי טוב / כְּט֣וֹב and האסירים / הָאֲסוּרִ֗ים), 16:26, 17:2, 19:3, 19:25,
-# 21:20, 21:22.
+# Whole book: 18 verses (19 pairs). Chapters 1..10: seven verses (seven pairs);
+# chapters 11..21: eleven verses — 11:37, 13:17, 16:18, 16:21, 16:25 (two
+# pairs: כי טוב / כְּט֣וֹב and האסירים / הָאֲסוּרִ֗ים), 16:26, 17:2, 19:3,
+# 19:25, 21:20, 21:22. 20:13 carries a qere reading with no ketiv word
+# (n="a"): reading text only, not a ketiv/qere pair.
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (1, 27): [("ישב", "יֹשְׁבֵ֨י")],
     (4, 11): [("בצענים", "בְּצַעֲנַנִּ֖ים")],
@@ -159,6 +164,17 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (7, 21): [("ויניסו", "וַיָּנֽוּסוּ")],
     (9, 8): [("מלוכה", "מָלְכָ֥ה")],
     (9, 12): [("מלוכי", "מָלְכִ֥י")],
+    (11, 37): [("ורעיתי", "וְרֵעוֹתָֽי")],
+    (13, 17): [("דבריך", "דְבָרְךָ֖")],
+    (16, 18): [("לה", "לִ֖י")],
+    (16, 21): [("האסירים", "הָאֲסוּרִֽים")],
+    (16, 25): [("כי טוב", "כְּט֣וֹב"), ("האסירים", "הָאֲסוּרִ֗ים")],
+    (16, 26): [("והימשני", "וַהֲמִשֵׁ֨נִי֙")],
+    (17, 2): [("ואתי", "וְאַ֤תְּ")],
+    (19, 3): [("להשיבו", "לַהֲשִׁיבָ֔הּ")],
+    (19, 25): [("בעלות", "כַּעֲל֥וֹת")],
+    (21, 20): [("ויצו", "וַיְצַוּ֕וּ")],
+    (21, 22): [("לרוב", "לָרִ֣יב")],
 }
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
@@ -657,7 +673,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Judges KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Judg.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 10; batch boundary 10)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 21 complete; batch boundaries 10 and 21)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
