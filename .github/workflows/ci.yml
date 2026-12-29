@@ -1,0 +1,257 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: CI Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate data/books/*.json and data/index.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob
+          import json
+          import pathlib
+          import sys
+
+          index_path = pathlib.Path("data/index.json")
+          if not index_path.is_file():
+              sys.exit("FAIL: data/index.json not found")
+
+          index = json.loads(index_path.read_text(encoding="utf-8"))
+          if index.get("schema_version") != 1:
+              sys.exit(f"FAIL: unexpected schema_version: {index.get('schema_version')!r}")
+
+          books = index.get("books")
+          if not isinstance(books, list) or not books:
+              sys.exit("FAIL: data/index.json books must be a non-empty list")
+
+          book_files = sorted(glob.glob("data/books/*.json"))
+          if not book_files:
+              sys.exit("FAIL: no data/books/*.json files found")
+
+          seen_codes = set()
+          seen_slugs = set()
+          index_paths = []
+          has_mat = False
+
+          for entry in books:
+              code = entry.get("code")
+              slug = entry.get("slug")
+              path_str = entry.get("path")
+              if not code or not slug or not path_str:
+                  sys.exit(f"FAIL: missing code/slug/path in index entry: {entry!r}")
+              if code in seen_codes:
+                  sys.exit(f"FAIL: duplicate book code in index.json: {code}")
+              if slug in seen_slugs:
+                  sys.exit(f"FAIL: duplicate book slug in index.json: {slug}")
+              seen_codes.add(code)
+              seen_slugs.add(slug)
+              index_paths.append(path_str)
+              if code == "MAT":
+                  has_mat = True
+
+              editions = entry.get("editions") or {}
+              if editions.get("ko") != "krv1961":
+                  sys.exit(f"FAIL: {code} editions.ko must be 'krv1961', got {editions.get('ko')!r}")
+
+              testament = entry.get("testament")
+              if testament == "NT":
+                  if editions.get("he") != "delitzsch" or entry.get("he_is_translation") is not True:
+                      sys.exit(f"FAIL: {code} NT must use delitzsch with he_is_translation=true")
+              elif testament == "OT":
+                  if editions.get("he") != "wlc" or entry.get("he_is_translation") is not False:
+                      sys.exit(f"FAIL: {code} OT must use wlc with he_is_translation=false")
+              else:
+                  sys.exit(f"FAIL: {code} invalid testament: {testament!r}")
+
+              book_path = pathlib.Path(path_str)
+              if not book_path.is_file():
+                  sys.exit(f"FAIL: indexed book file missing: {path_str}")
+
+              data = json.loads(book_path.read_text(encoding="utf-8"))
+              book_meta = data.get("book") or {}
+              chapters = data.get("chapters")
+              if book_meta.get("code") != code:
+                  sys.exit(f"FAIL: {path_str} book.code={book_meta.get('code')!r} != index code={code!r}")
+              if not isinstance(chapters, list) or len(chapters) != entry.get("chapters"):
+                  sys.exit(
+                      f"FAIL: {path_str} chapter count {len(chapters) if isinstance(chapters, list) else None} "
+                      f"!= index {entry.get('chapters')}"
+                  )
+
+              slots = sum(len(ch.get("verses", [])) for ch in chapters)
+              ko_verses = sum(1 for ch in chapters for v in ch.get("verses", []) if v.get("ko") is not None)
+              he_verses = sum(1 for ch in chapters for v in ch.get("verses", []) if v.get("he") is not None)
+              if slots != entry.get("verse_slots"):
+                  sys.exit(f"FAIL: {code} verse_slots {slots} != index {entry.get('verse_slots')}")
+              if ko_verses != entry.get("ko_verses"):
+                  sys.exit(f"FAIL: {code} ko_verses {ko_verses} != index {entry.get('ko_verses')}")
+              if he_verses != entry.get("he_verses"):
+                  sys.exit(f"FAIL: {code} he_verses {he_verses} != index {entry.get('he_verses')}")
+
+          if not has_mat:
+              sys.exit("FAIL: MAT entry missing from data/index.json")
+
+          if sorted(index_paths) != book_files:
+              extra_files = sorted(set(book_files) - set(index_paths))
+              missing_files = sorted(set(index_paths) - set(book_files))
+              sys.exit(f"FAIL: data/index.json and data/books/*.json mismatch (extra={extra_files}, missing={missing_files})")
+
+          print(f"PASS: data/index.json + {len(book_files)} data/books/*.json files parsed and verified")
+          PY
+
+      - name: Run standalone scripts/verify_*_data.py
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob
+          import subprocess
+          import sys
+
+          scripts = sorted(glob.glob("scripts/verify_*_data.py"))
+          if not scripts:
+              sys.exit("FAIL: no scripts/verify_*_data.py files found")
+
+          failed = []
+          for script in scripts:
+              proc = subprocess.run([sys.executable, script], capture_output=True, text=True)
+              if proc.returncode != 0:
+                  failed.append((script, proc.returncode, proc.stdout, proc.stderr))
+                  print(f"FAIL: {script} (exit {proc.returncode})")
+                  if proc.stdout:
+                      print(proc.stdout.rstrip())
+                  if proc.stderr:
+                      print(proc.stderr.rstrip(), file=sys.stderr)
+              else:
+                  print(f"PASS: {script}")
+
+          print(f"Summary: {len(scripts) - len(failed)}/{len(scripts)} verify_*_data.py scripts passed")
+          if failed:
+              sys.exit(1)
+          PY
+
+      - name: Check JS syntax (node --check)
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for required in js/core.js js/app.js js/ppt.js; do
+            if [[ ! -f "$required" ]]; then
+              echo "FAIL: required JS file missing: $required" >&2
+              exit 1
+            fi
+          done
+          js_files=(js/*.js)
+          if [[ ${#js_files[@]} -eq 0 ]]; then
+            echo "FAIL: no js/*.js files found" >&2
+            exit 1
+          fi
+          for f in "${js_files[@]}"; do
+            node --check "$f"
+            echo "PASS: node --check $f"
+          done
+
+      - name: Check whitespace and conflict markers (git diff --check)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          empty_tree=$(git hash-object -t tree /dev/null)
+          git diff --check "$empty_tree" HEAD
+          echo "PASS: git diff --check (working tree + HEAD tracked files)"
+
+      - name: PUBLIC hygiene and AGENTS.md compliance scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import subprocess
+          import sys
+
+          tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          if not tracked:
+              sys.exit("FAIL: git ls-files returned empty list")
+
+          global_patterns = [
+              ("personal_path_mac", re.compile(r"/Users/[A-Za-z0-9._-]+")),
+              ("personal_path_linux", re.compile(r"/home/[A-Za-z0-9._-]+")),
+              ("personal_path_win", re.compile(r"[A-Za-z]:[\\/]+Users[\\/][A-Za-z0-9._-]+")),
+              ("github_token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
+              ("api_secret_key", re.compile(r"\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b")),
+              ("aws_access_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+              ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+              ("private_key_header", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----")),
+          ]
+
+          ui_forbidden_patterns = [
+              ("internal_agent_doc_ref", re.compile(r"\b(?:AGENTS|CLAUDE|GEMINI)\.md\b")),
+              ("internal_audit_phrase", re.compile(r"내부\s*검수\s*규칙|검수\s*게이트")),
+              ("ai_disclaimer_phrase", re.compile(r"AI\s*면책|AI가\s*생성|실기\s*검증:\s*미검증|요약본\(미검증\)")),
+          ]
+
+          hits = []
+          for rel in tracked:
+              path = pathlib.Path(rel)
+              if not path.is_file():
+                  continue
+              raw = path.read_bytes()
+              if b"\x00" in raw:
+                  continue
+              text = raw.decode("utf-8", errors="ignore")
+              for name, pat in global_patterns:
+                  for m in pat.finditer(text):
+                      hits.append((rel, name, m.group(0)))
+
+              if rel in ("README.md", "index.html") or rel.startswith(("js/", "css/")):
+                  for name, pat in ui_forbidden_patterns:
+                      for m in pat.finditer(text):
+                          hits.append((rel, name, m.group(0)))
+
+          required_credits = [
+              "개역한글",
+              "대한성서공회",
+              "Franz Delitzsch",
+              "1877/1892",
+              "번역본",
+              "Public Domain",
+          ]
+          for target in ("index.html", "README.md"):
+              text = pathlib.Path(target).read_text(encoding="utf-8")
+              for token in required_credits:
+                  if token not in text:
+                      hits.append((target, "missing_required_credit", token))
+
+          index_html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          for asset in ("css/oled.css?v=", "js/core.js?v=", "js/app.js?v=", "js/ppt.js?v="):
+              if asset not in index_html:
+                  hits.append(("index.html", "missing_cache_bust_query", asset))
+
+          if hits:
+              for rel, kind, detail in hits:
+                  print(f"FAIL [{kind}] {rel}: {detail}")
+              sys.exit(f"FAIL: {len(hits)} PUBLIC hygiene issue(s) found")
+
+          print(f"PASS: PUBLIC hygiene scan clean across {len(tracked)} tracked files")
+          PY
