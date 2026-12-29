@@ -399,7 +399,7 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 34 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + 27 NT)", len(entries) == 34, str(len(entries)))
+    check("index has 35 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 27 NT)", len(entries) == 35, str(len(entries)))
     deu_entries = [b for b in entries if b.get("code") == "DEU" or b.get("slug") == "deu"]
     check("index has exactly one DEU entry", len(deu_entries) == 1, str(len(deu_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
@@ -419,6 +419,8 @@ def main() -> None:
               str(entries[5].get("slug") if len(entries) > 5 else None))
         check("JDG follows JOS as the seventh entry (before NT)", len(entries) > 6 and entries[6].get("slug") == "jdg" and entries[6].get("testament") == "OT",
               str(entries[6].get("slug") if len(entries) > 6 else None))
+        check("RUT follows JDG as the eighth entry (before NT)", len(entries) > 7 and entries[7].get("slug") == "rut" and entries[7].get("testament") == "OT",
+              str(entries[7].get("slug") if len(entries) > 7 else None))
     check("the 27 NT entries follow the Old Testament entries in the same order", len(nt_entries) == len(EXPECTED_NT_ENTRIES) and all(
         nt_entries[i].get("code") == exp[0] and nt_entries[i].get("slug") == exp[1]
         for i, exp in enumerate(EXPECTED_NT_ENTRIES)
