@@ -17,9 +17,9 @@ Sequential layout
     Batch 1 is chapters 1..10 (is_partial true), batch 2 is chapters 11..20
     (cumulative 1..20, is_partial true) and the final batch 3 is chapters
     21..24 (cumulative 1..24 — complete, is_partial false).
-  * This file currently supports batches 1..2 (chapters 1..20). The final
-    batch 3 (chapters 21..24) is added by extending the ketiv/qere list for
-    chapters 21..24 in EXPECTED_QERE.
+  * This file supports all three batches (chapters 1..24). Batch 3
+    (chapters 21..24) completes the book (is_partial false) and is defined by
+    the ketiv/qere list for chapters 21..24 in EXPECTED_QERE.
   * Earlier chapters already in data/books/2sa.json are rebuilt from the same
     pinned sources and must match exactly in JSON content; a mismatch aborts
     the build instead of silently rewriting history.
@@ -31,12 +31,13 @@ Sequential layout
     .. rev.json, gen.json .. 1sa.json are never read or written here.
 
 Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
-  * Chapters 1..17 and 20: 개역한글(1961) and WLC 4.20 share the same
+  * Chapters 1..17 and 20..24: 개역한글(1961) and WLC 4.20 share the same
     chapter:verse numbering (aligned 1:1 — no `he_ref`). WLC has 237 verses in
     chapters 1..10 (counts 27, 32, 39, 12, 25, 23, 29, 18, 13, 19) and 321
     verses in chapters 11..20 (counts 27, 31, 39, 33, 37, 23, 29, 32, 44, 26);
     the pinned 개역한글(1961) sqlite has 237 rows in 1..10 and 321 rows in
-    11..20 (no verse is omitted from the KRV sqlite in 1..20).
+    11..20 (no verse is omitted from the KRV sqlite in 1..20). Chapters
+    21..24 hold 137 verses (22, 51, 39, 25) aligned 1:1 in both sources.
   * Chapters 18..19: versification shift — KRV ch18 has 33 verses (WLC 32),
     KRV ch19 has 43 verses (WLC 44). 개역한글 18:33 = WLC 19:1, and
     개역한글 19:1..43 = WLC 19:2..44 (44 he_ref verses; confirmed by the WLC
@@ -45,7 +46,7 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
   * Whole book: WLC 2Sam.xml has 695 verses (24 chapters), the pinned
     개역한글(1961) sqlite has 695 rows. Chapters 21..24 are aligned 1:1
     (22, 51, 39, 25).
-  * No 개역한글(1961) omission in chapters 1..20 (ko_omitted: none).
+  * No 개역한글(1961) omission anywhere in 2 Samuel 1..24 (ko_omitted: none).
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
@@ -66,33 +67,41 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     12:24, 12:31, 13:8, 13:34, 13:37, 14:7, 14:11, 14:22, 14:30, 15:8,
     15:20, 15:28, 16:2, 16:8, 16:10 (two pairs: כי + כֹּ֣ה, וכי + כִּ֤י),
     16:12, 16:18, 17:12, 18:3, 18:8, 18:12, 18:13, 18:17, 18:18, 18:20,
-    19:7, 19:19, 19:32, 19:41, 20:5, 20:8, 20:14, 20:23, 20:25. Whole 1..20:
-    51 verses / 55 pairs.
+    19:7, 19:19, 19:32, 19:41, 20:5, 20:8, 20:14, 20:23, 20:25 (38 verses /
+    40 pairs).
+    Chapters 21..24 add 25 ketiv/qere verses (32 pairs) — 21:4, 21:6, 21:9
+    (three pairs), 21:12 (two pairs: תלום + תְּלָא֥וּם · שם הפלשתים +
+    שָׁ֨מָּה֙ פְּלִשְׁתִּ֔ים), 21:16, 21:20, 21:21, 22:8, 22:15, 22:23, 22:33,
+    22:34, 22:51, 23:8 (two pairs), 23:9 (three pairs), 23:13, 23:18, 23:20
+    (two pairs), 23:21, 23:35, 23:37, 24:14, 24:16, 24:18, 24:22.
+    Whole book 1..24: 76 verses / 87 pairs.
   * Qere-only verses (variant note with a qere reading and no ketiv word —
     reading text only, no ketiv/qere fields): 8:3 (פְּרָֽת) in 1..10 and
-    16:23 (אִ֖ישׁ) in 11..20. No ketiv-only verse in 1..20.
+    16:23 (אִ֖ישׁ) in 11..20. None in 21..24. No ketiv-only verse anywhere.
   * Large/small letters: none anywhere in 2 Samuel (no x-large / x-small <seg>).
   * No reversed nun (U+05C6 ׆) anywhere in 2 Samuel. Puncta extraordinaria
     (U+05C4): one verse in the whole book — WLC 19:20 = 개역한글 slot 19:19
-    (יָׄצָ֥ׄאׄ, three U+05C4 marks) — kept verbatim. No punctum in 1..18.
-    No suspended letter anywhere in 2 Samuel.
+    (יָׄצָ֥ׄאׄ, three U+05C4 marks) — kept verbatim. No punctum in 1..18 or
+    21..24. No suspended letter anywhere in 2 Samuel.
   * <note> elements without type="variant" (editorial notes n="1"/"c"/"p"/"a"/
     "q"/"v"/"k"/"y" ...) are editorial notes, not verse text, so they are
     skipped. The <catchWord> child of a variant note is not verse text.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
-    modernization/editing), including the commas in 1:20, 1:22, 7:23 (1..10)
-    and 16:16, 18:2, 18:33 (11..20).
+    modernization/editing), including the commas in 1:20, 1:22, 7:23 (1..10),
+    16:16, 18:2, 18:33 (11..20) and 22:25, 23:1, 23:3 (21..24).
     There are no parentheses, square brackets, 낫표 or ellipsis printed
-    anywhere in 2 Samuel 1..20 (1961).
+    anywhere in 2 Samuel 1..24 (1961).
   * WLC paseq / maqqef verse counts by chapter:
       paseq  1..10: 3, 3, 5, 1, 0, 3, 3, 0, 0, 1 (19)
              11..20: 2, 4, 3, 5, 3, 1, 2, 0, 5, 3 (28; 1..20 = 47)
+             21..24: 2, 0, 3, 5 (10; 1..24 = 57)
       maqqef 1..10: 22, 28, 33, 12, 17, 21, 29, 16, 13, 16 (207)
              11..20: 24, 29, 37, 31, 33, 20, 27, 29, 42, 21 (293; 1..20 = 500)
+             21..24: 21, 29, 27, 24 (101; 1..24 = 601)
 
-Usage (batch 2 — cumulative chapters 1..20, current partial state):
+Usage (batch 3 — cumulative chapters 1..24, complete book):
   python3 scripts/build_2sa_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/2Sam.xml --upto 20
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/2Sam.xml --upto 24
 """
 from __future__ import annotations
 
@@ -121,7 +130,7 @@ BATCH_STEP = 10
 # 2 Samuel is built in three batches: batch 1 = chapters 1..10 (is_partial true),
 # batch 2 = cumulative chapters 1..20 (is_partial true), final batch 3 =
 # cumulative chapters 1..24 (is_partial false, complete).
-BATCH_CHAPTERS = 20
+BATCH_CHAPTERS = 24
 ALLOWED_UPTO = (10, 20, 24)
 EXPECTED_WLC_VERSES = 695
 EXPECTED_KRV_VERSES = 695
@@ -241,6 +250,32 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (20, 14): [("ויקלהו", "וַיִּקָּ֣הֲל֔וּ")],
     (20, 23): [("הכרי", "הַכְּרֵתִ֖י")],
     (20, 25): [("ושיא", "וּשְׁוָ֖א")],
+    # ── batch 3: chapters 21..24 (25 verses / 32 pairs) ──
+    (21, 4): [("לי", "לָ֜נוּ")],
+    (21, 6): [("ינתן", "יֻתַּן")],
+    (21, 9): [("שבעתים", "שְׁבַעְתָּ֖ם"), ("והם", "וְהֵ֨מָּה"), ("תחלת", "בִּתְחִלַּ֖ת")],
+    (21, 12): [("תלום", "תְּלָא֥וּם"), ("שם הפלשתים", "שָׁ֨מָּה֙ פְּלִשְׁתִּ֔ים")],
+    (21, 16): [("וישבו", "וְיִשְׁבִּ֨י")],
+    (21, 20): [("מדין", "מָד֗וֹן")],
+    (21, 21): [("שמעי", "שִׁמְעָ֖ה")],
+    (22, 8): [("ותגעש", "וַיִּתְגָּעַ֤שׁ")],
+    (22, 15): [("ויהמם", "וַיָּהֹֽם")],
+    (22, 23): [("משפטו", "מִשְׁפָּטָ֖יו")],
+    (22, 33): [("דרכו", "דַּרְכִּֽי")],
+    (22, 34): [("רגליו", "רַגְלַ֖י")],
+    (22, 51): [("מגדיל", "מִגְדּ֖וֹל")],
+    (23, 8): [("העצנו", "הָֽעֶצְנִ֔י"), ("אחד", "אֶחָֽת")],
+    (23, 9): [("ואחרו", "וְאַחֲרָ֛יו"), ("דדי", "דֹּד֖וֹ"), ("גברים", "הַגִּבֹּרִ֜ים")],
+    (23, 13): [("שלשים", "שְׁלֹשָׁ֜ה")],
+    (23, 18): [("השלשי", "הַשְּׁלֹשָׁ֔ה")],
+    (23, 20): [("חי", "חַ֛יִל"), ("האריה", "הָאֲרִ֛י")],
+    (23, 21): [("אשר", "אִ֣ישׁ")],
+    (23, 35): [("חצרו", "חֶצְרַי֙")],
+    (23, 37): [("נשאי", "נֹשֵׂ֕א")],
+    (24, 14): [("רחמו", "רַֽחֲמָ֔יו")],
+    (24, 16): [("האורנה", "הָאֲרַ֥וְנָה")],
+    (24, 18): [("ארניה", "אֲרַ֥וְנָה")],
+    (24, 22): [("בעינו", "בְּעֵינָ֑יו")],
 }
 # Verses with a qere reading and no ketiv word (variant note only): 8:3 (1..10)
 # and 16:23 (11..20).
@@ -749,7 +784,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend 2 Samuel KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/2Sam.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 20 batch 2; batch boundaries 10, 20, 24)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 24 batch 3 — complete; batch boundaries 10, 20, 24)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
