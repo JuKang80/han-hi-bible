@@ -399,7 +399,7 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 35 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 27 NT)", len(entries) == 35, str(len(entries)))
+    check("index has 36 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 27 NT)", len(entries) == 36, str(len(entries)))
     deu_entries = [b for b in entries if b.get("code") == "DEU" or b.get("slug") == "deu"]
     check("index has exactly one DEU entry", len(deu_entries) == 1, str(len(deu_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
