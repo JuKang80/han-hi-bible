@@ -17,7 +17,7 @@ Sequential layout
     `--upto N` writes chapters 1..N into data/books/job.json and sets
     book.chapters = N, book.total_chapters = 42 and book.is_partial = (N < 42).
     Batch boundaries are defined by ALLOWED_UPTO = (15, 30, 42).
-    Batch 1 (this script's default): chapters 1..15 (369 slots, is_partial true).
+    Batch 2 (this script's default): chapters 1..30 (719 slots, is_partial true).
   * Earlier chapters already in data/books/job.json are rebuilt from the same
     pinned sources and must match exactly in JSON content; a mismatch aborts
     the build instead of silently rewriting history.
@@ -34,21 +34,28 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     26, 21, 27, 30, 21, 22, 35, 22, 20, 25, 28, 22, 35 — the pinned 개역한글(1961)
     sqlite has the same 369 rows, contiguous 1..N in every chapter). Every slot
     is aligned 1:1 — no verse-number difference (he_ref none), no 개역한글
-    omission (ko_omitted none), no WLC omission (he_omitted none). WLC Job.xml has
-    no KJV cross-reference note in chapters 1..15 (the plain <note> KJV notes in
-    Job appear only at WLC 40:25..41:26, later batch).
-  * Whole book source counts (for reference; chapters 16..42 are later batches and
-    not mapped yet): WLC Job.xml has 1070 verses, the pinned 개역한글(1961) sqlite
-    has 1068 rows. Chapters 1..30 agree in verse count; later the counts differ at
-    chapter 31 (WLC 40 / KRV 39), chapter 35 (WLC 16 / KRV 15) and the chapter
-    40..41 boundary (WLC 40:25..32 = KJV 41:1..8, WLC 41:1..26 = KJV 41:9..34 —
-    34 KJV cross-reference notes at WLC 40:25..41:26). Those later-batch
-    versification shifts must be mapped when chapters 16..42 are built.
+    omission (ko_omitted none), no WLC omission (he_omitted none).
+  * Chapters 16..30 (batch 2, this build): WLC Job.xml has 350 verses (chapter
+    counts 22, 16, 21, 29, 29, 34, 30, 17, 25, 6, 14, 23, 28, 25, 31) and the
+    pinned 개역한글(1961) sqlite has the same 350 rows (cumulative 1..30 = 719
+    slots / 719 KRV / 719 WLC). Every slot is aligned 1:1 — no verse-number
+    difference (he_ref none), no 개역한글 omission, no WLC omission. WLC Job.xml
+    has no KJV cross-reference note in chapters 1..30 (the plain <note> KJV notes
+    in Job appear only at WLC 40:25..41:26, final batch).
+  * Whole book source counts (for reference; chapters 31..42 are the final batch
+    and not mapped yet): WLC Job.xml has 1070 verses, the pinned 개역한글(1961)
+    sqlite has 1068 rows. Chapters 1..30 agree in verse count; the counts differ
+    at chapter 31 (WLC 40 / KRV 39), chapter 35 (WLC 16 / KRV 15) and the
+    chapter 40..41 boundary (WLC 40:25..32 = KJV 41:1..8, WLC 41:1..26 = KJV
+    41:9..34 — 34 KJV cross-reference notes at WLC 40:25..41:26). Those
+    versification shifts must be mapped when chapters 31..42 are built.
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
-    not verse text, so they are not included (1..15: x-pe 11, x-samekh 1 at 15:35).
-  * WLC 4.20 Job: all 369/369 verses in chapters 1..15 end with sof pasuq (the
+    not verse text, so they are not included (1..15: x-pe 11, x-samekh 1 at 15:35;
+    16..30: x-pe 5, x-samekh 7 at 17:16 · 18:21 · 19:29 · 21:34 · 24:25 · 26:14 ·
+    28:28).
+  * WLC 4.20 Job: all 719/719 verses in chapters 1..30 end with sof pasuq (the
     whole book has 1070 x-sof-pasuq elements for 1070 verses — no exception).
   * Ketiv/qere (WLC verse key; the reading text qere goes into `he`, and the
     verse keeps ketiv, qere and he_note so the written form is not lost):
@@ -60,32 +67,51 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     10:20 two pairs (יחדל + וַחֲדָ֑ל · ישית + וְשִׁ֥ית), 13:15 (לא + ל֣וֹ),
     14:5 (חקו + חֻקָּ֥יו), 15:15 (בקדשו + בִּ֭קְדֹשָׁיו),
     15:22 (וצפו + וְצָפ֖וּי), 15:31 (בשו + בַּשָּׁ֣יו).
+    Chapters 16..30 add 12 ketiv/qere verses (13 pairs; 26:14 has two pairs) —
+    16:16 (חמרמרה + חֳ֭מַרְמְרוּ), 19:29 (שדין + שַׁדּֽוּן), 20:11 (עלומו + עֲלוּמָ֑יו),
+    21:13 (יבלו + יְכַלּ֣וּ), 21:20 (עינו + עֵינָ֣יו), 24:1 (וידעו + וְ֝יֹדְעָ֗יו),
+    24:6 (יקצירו + יִקְצ֑וֹרוּ), 26:12 (ובתובנתו + וּ֝בִתְבוּנָת֗וֹ),
+    26:14 two pairs (דרכו + דְּרָכָ֗יו · גבורתו + גְּ֝בוּרוֹתָ֗יו),
+    27:15 (שרידו + שְׂ֭רִידָיו), 30:11 (יתרו + יִתְרִ֣י), 30:22 (תשוה + תּוּשִׁיָּֽה).
+    Cumulative 1..30: 30 ketiv/qere verses / 32 pairs.
     Exact pointed forms live in EXPECTED_QERE below. Morpheme dividers ("/")
     inside a ketiv or qere word are removed. No ketiv-only (empty qere) verse and
-    no qere-only verse in chapters 1..15.
-  * Large/small letters: none in chapters 1..15 (no x-large / x-small <seg>).
+    no qere-only verse in chapters 1..30.
+  * Large/small letters: none in chapters 1..30 (no x-large / x-small <seg>).
     No reversed nun (U+05C6 ׆), no puncta extraordinaria (U+05C4/U+05C5).
-    Suspended letters (x-suspended, inside the word) are not in 1..15 — they
-    appear at WLC 38:13 and 38:15 (later batch). No x-ketiv maqqef <seg> anywhere.
+    Suspended letters (x-suspended, inside the word) are not in 1..30 — they
+    appear at WLC 38:13 and 38:15 (final batch). No x-ketiv maqqef <seg> anywhere.
   * <note> elements without type="variant" are editorial notes, not verse text,
     so they are skipped. The <catchWord> child of a variant note is not verse
     text. Chapters 1..15 have 35 <note> elements: 19 variant notes (18 ketiv/qere
     verses, 10:20 two) and 16 editorial notes — n="c" 8 (3:3 · 3:16 · 4:4 · 6:29 ·
     8:16 two · 14:13 · 15:35), n="1" 7 (1:21 · 6:20 · 8:1 · 9:6 · 11:3 · 11:13 ·
-    12:16) and n="k" 1 (6:29). No KJV cross-reference note in 1..15.
+    12:16) and n="k" 1 (6:29). Chapters 16..30 have 30 <note> elements: 12 variant
+    notes (12 ketiv/qere verses, 26:14 two pairs) and 18 editorial notes — n="c"
+    11 (18:6 · 19:28 · 20:23 · 22:12 · 22:14 · 22:28 · 23:6 · 28:24 · 30:18 ·
+    30:22 · 30:30), n="1" 4 (19:5 · 22:21 · 22:30 · 28:11), n="k" 1 (26:14),
+    n="p" 1 (17:4), n="v" 1 (28:26). No KJV cross-reference note in 1..30.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
-    modernization/editing), including the commas in 16 verses — 3:3, 3:4, 3:5,
+    modernization/editing). Chapters 1..15: commas in 16 verses — 3:3, 3:4, 3:5,
     3:6, 3:7, 3:8, 3:9, 5:15, 5:20, 6:14, 6:25, 7:4, 8:21, 9:10, 15:3, 15:28
     (27 commas total) — and the parentheses in 8:9 (opening and closing in the
     same verse: "(우리는 어제부터 있었을 뿐이라 … 그림자와 같으니라)").
-    There are no square brackets, no periods, no ellipsis and no 낫표 in Job 1..15.
-  * WLC paseq / maqqef verse counts by chapter (1..15):
-      paseq   4, 1, 2, 3, 3, 1, 2, 0, 1, 3, 2, 3, 2, 3, 4 = 34 verses
-      maqqef 17, 12, 16, 8, 20, 21, 15, 20, 30, 16, 14, 11, 23, 18, 26 = 267 verses
+    Chapters 16..30: commas in 9 verses — 17:11, 17:14, 19:23, 19:26, 21:5,
+    21:18, 25:6, 27:2, 27:13 (12 commas total) — and the parentheses in 27:3
+    (opening and closing in the same verse: "(나의 생명이 아직 내 속에 완전히
+    있고 하나님의 기운이 오히려 내 코에 있느니라)"). Cumulative 1..30: 25 comma
+    verses (39 commas), 2 parenthesis verses (8:9 · 27:3).
+    There are no square brackets, no periods, no ellipsis and no 낫표 in Job 1..30.
+  * WLC paseq / maqqef verse counts by chapter:
+      1..15:  paseq   4, 1, 2, 3, 3, 1, 2, 0, 1, 3, 2, 3, 2, 3, 4 = 34 verses
+              maqqef 17, 12, 16, 8, 20, 21, 15, 20, 30, 16, 14, 11, 23, 18, 26 = 267 verses
+      16..30: paseq   5, 0, 1, 3, 3, 2, 0, 0, 8, 0, 1, 2, 3, 0, 1 = 29 verses (31 paseq marks)
+              maqqef 14, 9, 11, 18, 15, 18, 23, 11, 17, 4, 8, 13, 17, 9, 17 = 204 verses
+      total 1..30: paseq 63 verses · maqqef 471 verses
 
-Usage (batch 1 — chapters 1..15, is_partial true):
+Usage (batch 2 — chapters 1..30, is_partial true):
   python3 scripts/build_job_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Job.xml --upto 15
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Job.xml --upto 30
 """
 from __future__ import annotations
 
@@ -114,12 +140,12 @@ BATCH_STEP = 15
 # Job is built in three batches: batch 1 = chapters 1..15 (is_partial true),
 # batch 2 = chapters 1..30 (is_partial true), batch 3 (final) = 1..42 (complete,
 # is_partial false).
-BATCH_CHAPTERS = 15
+BATCH_CHAPTERS = 30
 ALLOWED_UPTO = (15, 30, 42)
 EXPECTED_WLC_VERSES = 1070
 EXPECTED_KRV_VERSES = 1068
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
-# Job 1..15: none. Later-batch versification shifts (ch31, ch35, ch40..41) are
+# Job 1..30: none. Later-batch versification shifts (ch31, ch35, ch40..41) are
 # numbering differences only and will be mapped when those batches are built.
 EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
 # Chapter verse counts for all 42 chapters (WLC Job.xml, 1070 verses total).
@@ -141,7 +167,7 @@ EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
     34, 17,
 ]
 # Slot counts by 개역한글 chapter·verse number (KRV rows; no ko_omitted slots
-# in Job 1..15). Chapters 1..15 are aligned 1:1 with WLC (369 slots).
+# in Job 1..30). Chapters 1..30 are aligned 1:1 with WLC (719 slots).
 EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = [
     22, 13, 26, 21, 27, 30, 21, 22, 35, 22,
     20, 25, 28, 22, 35, 22, 16, 21, 29, 29,
@@ -151,12 +177,12 @@ EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = [
 ]
 
 # WLC 4.20 verses (whole book) that do not end with sof pasuq in the source.
-# Job: none — all 1070 verses have an x-sof-pasuq element (369/369 in 1..15).
+# Job: none — all 1070 verses have an x-sof-pasuq element (719/719 in 1..30).
 EXPECTED_NO_SOF_PASUQ_FULL: list[tuple[int, int]] = []
 
 
-# Job 1..15 has no joined slot (no slot carries two WLC verses) and no
-# versification shift — every chapter 1..15 is aligned 1:1 with WLC.
+# Job 1..30 has no joined slot (no slot carries two WLC verses) and no
+# versification shift — every chapter 1..30 is aligned 1:1 with WLC.
 MERGED_WLC_REFS: dict[tuple[int, int], tuple[tuple[int, int], ...]] = {}
 # WLC verses without their own 개역한글 slot (absorbed into another slot).
 MERGED_WLC_ONLY: set[tuple[int, int]] = set()
@@ -165,11 +191,12 @@ MERGED_WLC_ONLY: set[tuple[int, int]] = set()
 def wlc_refs_for(ch: int, v: int) -> tuple[tuple[int, int], ...]:
     """Map a 개역한글 1961 chapter:verse slot to the WLC 4.20 verse(s) carrying it.
 
-    Chapters 1..15 are aligned 1:1 with WLC Job.xml (same chapter verse counts
-    22, 13, 26, 21, 27, 30, 21, 22, 35, 22, 20, 25, 28, 22, 35 — 369 verses; no
-    KJV cross-reference note in 1..15, no omitted verse on either side), so
-    every slot maps to the same WLC verse (no he_ref).
-    Later-batch chapters (16..42) are not mapped yet.
+    Chapters 1..30 are aligned 1:1 with WLC Job.xml (same chapter verse counts
+    22, 13, 26, 21, 27, 30, 21, 22, 35, 22, 20, 25, 28, 22, 35, 22, 16, 21,
+    29, 29, 34, 30, 17, 25, 6, 14, 23, 28, 25, 31 — 719 verses; no KJV
+    cross-reference note in 1..30, no omitted verse on either side), so every
+    slot maps to the same WLC verse (no he_ref).
+    Final-batch chapters (31..42) are not mapped yet.
     """
     if ch > TOTAL_CHAPTERS:
         fail(f"chapter {ch} is outside Job (chapters 1..{TOTAL_CHAPTERS})")
@@ -183,7 +210,7 @@ def wlc_ref_label(refs: tuple[tuple[int, int], ...]) -> str:
     return "+".join(f"{c}:{v}" for c, v in refs)
 
 
-# Verse-number differences (chapters 1..15): none — all aligned 1:1 with WLC.
+# Verse-number differences (chapters 1..30): none — all aligned 1:1 with WLC.
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
 for _ch in range(1, BATCH_CHAPTERS + 1):
     for _v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
@@ -191,10 +218,14 @@ for _ch in range(1, BATCH_CHAPTERS + 1):
         if _refs != ((_ch, _v),):
             EXPECTED_HE_REF[(_ch, _v)] = wlc_ref_label(_refs)
 
-# Ketiv/qere pairs in Job 1..15 (WLC verse key; slot = WLC verse, 1:1):
-# (chapter, verse) -> [(ketiv, qere), ...]. 1..15: 18 verses / 19 pairs
-# (10:20 has two pairs) — 1:4, 1:10, 1:21, 2:7, 5:18, 6:2, 6:21, 6:29, 7:1,
-# 7:5, 9:13, 9:30, 10:20 (two), 13:15, 14:5, 15:15, 15:22, 15:31.
+# Ketiv/qere pairs in Job 1..30 (WLC verse key; slot = WLC verse, 1:1):
+# (chapter, verse) -> [(ketiv, qere), ...].
+# 1..15: 18 verses / 19 pairs (10:20 has two pairs) — 1:4, 1:10, 1:21, 2:7,
+# 5:18, 6:2, 6:21, 6:29, 7:1, 7:5, 9:13, 9:30, 10:20 (two), 13:15, 14:5, 15:15,
+# 15:22, 15:31.
+# 16..30: 12 verses / 13 pairs (26:14 has two pairs) — 16:16, 19:29, 20:11,
+# 21:13, 21:20, 24:1, 24:6, 26:12, 26:14 (two), 27:15, 30:11, 30:22.
+# Cumulative 1..30: 30 verses / 32 pairs.
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (1, 4): [('אחיתיהם', 'אַחְיֽוֹתֵיהֶ֔ם')],
     (1, 10): [('את', 'אַ֠תָּה')],
@@ -214,12 +245,24 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (15, 15): [('בקדשו', 'בִּ֭קְדֹשָׁיו')],
     (15, 22): [('וצפו', 'וְצָפ֖וּי')],
     (15, 31): [('בשו', 'בַּשָּׁ֣יו')],
+    (16, 16): [('חמרמרה', 'חֳ֭מַרְמְרוּ')],
+    (19, 29): [('שדין', 'שַׁדּֽוּן')],
+    (20, 11): [('עלומו', 'עֲלוּמָ֑יו')],
+    (21, 13): [('יבלו', 'יְכַלּ֣וּ')],
+    (21, 20): [('עינו', 'עֵינָ֣יו')],
+    (24, 1): [('וידעו', 'וְ֝יֹדְעָ֗יו')],
+    (24, 6): [('יקצירו', 'יִקְצ֑וֹרוּ')],
+    (26, 12): [('ובתובנתו', 'וּ֝בִתְבוּנָת֗וֹ')],
+    (26, 14): [('דרכו', 'דְּרָכָ֗יו'), ('גבורתו', 'גְּ֝בוּרוֹתָ֗יו')],
+    (27, 15): [('שרידו', 'שְׂ֭רִידָיו')],
+    (30, 11): [('יתרו', 'יִתְרִ֣י')],
+    (30, 22): [('תשוה', 'תּוּשִׁיָּֽה')],
 }
 # Verses with a ketiv word but an empty qere reading (ketiv stays in `he`):
-# none anywhere in Job 1..15 (or anywhere in Job).
+# none anywhere in Job 1..30 (or anywhere in Job).
 EXPECTED_KETIV_ONLY: dict[tuple[int, int], str] = {}
 # Verses with a qere reading and no ketiv word (variant note only): none
-# anywhere in Job 1..15 (or anywhere in Job).
+# anywhere in Job 1..30 (or anywhere in Job).
 EXPECTED_QERE_ONLY: dict[tuple[int, int], str] = {}
 KETIV_ONLY_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) 표기 없음 — 본문 칸에는 쓰인 말(케티브)을 그대로 실었습니다."
 
@@ -757,7 +800,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Job KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Job.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 15 — batch 1; batch boundaries 15, 30, 42)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 30 — batch 2; batch boundaries 15, 30, 42)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
