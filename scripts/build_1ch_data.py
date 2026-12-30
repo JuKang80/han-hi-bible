@@ -14,7 +14,8 @@ Sequential layout
   * 1 Chronicles is a 29-chapter Old Testament book and is added in batches.
     `--upto N` writes chapters 1..N into data/books/1ch.json and sets
     book.chapters = N, book.total_chapters = 29 and book.is_partial = (N < 29).
-    Batch 1 is chapters 1..10 (is_partial true); later batches will extend it.
+    Batch 1 is chapters 1..10; batch 2 (this script's current default) is
+    chapters 1..20 (is_partial true); batch 3 (29) will complete the book.
     Batch boundaries are defined by ALLOWED_UPTO = (10, 20, 29).
   * Earlier chapters already in data/books/1ch.json are rebuilt from the same
     pinned sources and must match exactly in JSON content; a mismatch aborts
@@ -28,10 +29,9 @@ Sequential layout
     written here.
 
 Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
-  * Chapters 1..5 and 7..10: 개역한글(1961) and WLC 4.20 share the same
-    chapter:verse numbering (54, 55, 24, 43, 26, 40, 40, 44, 14 — aligned
-    1:1, no he_ref). In chapter 5 only KRV 5:1..26 exist (WLC 5 has 41 verses:
-    WLC 5:27..41 are KJV 6:1..15).
+  * Chapters 1..5 and 7..11 and 13..15 and 17..20: 개역한글(1961) and WLC 4.20
+    share the same chapter:verse numbering (aligned 1:1, no he_ref), except
+    that 개역한글 16:13 has no row of its own (see below).
   * Chapter 6: versification shift — KRV ch6 has 81 verses (WLC 6 has 66) and
     WLC ch5 has 41 verses (KRV ch5 has 26). KRV 6:1..15 = WLC 5:27..41 (15
     verses, KJV 1Chr.6.1..6.15) and KRV 6:16..81 = WLC 6:1..66 (66 verses, KJV
@@ -41,27 +41,50 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     content (WLC 5:27 בְּנֵי לֵוִי גֵּרְשׁוֹן קְהָת וּמְרָרִי = KRV 6:1
     레위의 아들들은 게르손과 그핫과 므라리요; WLC 6:1 = KRV 6:16 레위의
     아들들은 게르손과 그핫과 므라리며).
+  * Chapter 12: 개역한글(1961) has 40 verses, WLC has 41. KRV 12:4 prints
+    WLC 12:4 + 12:5 together (기브온 사람 … 이스마야며 / 또 예레미야와 야하시엘과
+    요하난과 그데라 사람 요사밧과 = WLC 12:4 יִשְׁמַעְיָה הַגִּבְעוֹנִי … +
+    12:5 וְיִרְמְיָה וְיַחֲזִיאֵל וְיוֹחָנָן וְיוֹזָבָד הַגְּדֵרָתִי), so slot
+    12:4 = WLC 12:4+12:5 (he_ref "12:4+12:5", WLC 12:5 is merged into it) and
+    KRV 12:5..40 = WLC 12:6..41 (36 shifted verses, he_ref "12:6".."12:41") —
+    37 he_ref verses in chapter 12. The WLC KJV cross-reference notes confirm
+    it: WLC 12:5 → KJV 1Chr.12.4 … WLC 12:41 → KJV 1Chr.12.40; WLC 12:1..4
+    correspond to KJV 12:1..3. Content also matches (WLC 12:6 qere הַחֲרוּפִי
+    = KRV 12:5 하룹 사람, WLC 12:7 הַקָּרְחִים = KRV 12:6 고라 사람들).
+  * Chapter 16: 개역한글(1961) has 42 rows numbered 1..12, 14..43; the pinned
+    sqlite has no 16:13 row. KLCCL (`klccl.org/bible/1ch/16.html`) prints
+    16:13 as "상동" (ditto — same as verse 12) and KRV 16:12 already carries
+    the combined wording (그 종 이스라엘의 후손 곧 택하신 야곱의 자손 … = WLC
+    16:13 זֶרַע יִשְׂרָאֵל עַבְדּוֹ בְּנֵי יַעֲקֹב בְּחִירָיו + WLC 16:12
+    זִכְרוּ נִפְלְאֹתָיו …). Following the Joshua 2:13 precedent (개역한글
+    1961 prints 2:13 as "12절과 상동"), slot 16:13 is kept with ko null,
+    ko_omitted true and he carrying WLC 16:13 (1:1 numbering, no he_ref), while
+    slot 16:12 carries WLC 16:12 and slots 16:14..43 carry WLC 16:14..43.
   * Whole book: WLC 1Chr.xml has 943 verses (29 chapters); the pinned
     개역한글(1961) sqlite has 941 rows (KRV ch5 26 / WLC 41, KRV ch6 81 / WLC
-    66, KRV ch12 40 / WLC 41, KRV ch16 42 / WLC 43). Chapters 1..10 hold 421
-    slots (54, 55, 24, 43, 26, 81, 40, 40, 44, 14) covering 421 WLC verses
-    (54, 55, 24, 43, 41, 66, 40, 40, 44, 14).
-  * No 개역한글(1961) omission anywhere in 1 Chronicles 1..10 (ko_omitted: none).
+    66, KRV ch12 40 / WLC 41, KRV ch16 42 / WLC 43; ch16 lacks the row 16:13).
+    Chapters 1..20 hold 682 slots (KRV numbering: 421 + 261; 16:13 counted
+    as a slot), 681 KRV rows (16:13 omitted) covering 683 WLC verses
+    (421 + 262; ch12 slot 12:4 carries WLC 12:4+12:5).
+  * No 개역한글(1961) omission except 16:13 (상동 · ko_omitted 1 verse).
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
     not verse text, so they are not included.
   * WLC 4.20 1 Chronicles: all 943 verses end with sof pasuq (no exception in
-    the whole book; 421/421 in chapters 1..10).
+    the whole book; 682/682 slots in chapters 1..20, slot 16:13 included).
   * Ketiv/qere (WLC verse key; the reading text qere goes into `he`, and the
     verse keeps ketiv, qere and he_note so the written form is not lost):
     chapters 1..10 have 19 ketiv/qere verses (20 pairs: 7:34 has two pairs) —
     1:11, 1:46, 1:51, 2:16, 2:55, 3:24, 4:7, 4:20, 4:41, 6:11 (= KRV slot
     6:26), 6:20 (= KRV slot 6:35), 7:1, 7:10, 7:31, 7:34 (two pairs), 8:25,
-    9:4 (ketiv phrase בנימן + qere two words בָּנִי מִן), 9:33, 9:35. Exact
-    pointed forms live in EXPECTED_QERE below.
-    Whole book: 40 ketiv/qere verses / 41 pairs (21 more verses in chapters
-    11..29, later batches). No ketiv-only (empty qere) verse and no qere-only
+    9:4 (ketiv phrase בנימן + qere two words בָּנִי מִן), 9:33, 9:35.
+    Chapters 11..20 have 13 ketiv/qere verses (13 pairs, WLC numbering) —
+    11:11, 11:17, 11:20, 11:44, 12:3, 12:6 (= KRV slot 12:5), 12:16 (= slot
+    12:15), 12:19 (= slot 12:18), 14:1, 14:10, 15:24, 18:10, 20:5.
+    Exact pointed forms live in EXPECTED_QERE below.
+    Whole book: 40 ketiv/qere verses / 41 pairs (8 more verses in chapters
+    21..29, later batch). No ketiv-only (empty qere) verse and no qere-only
     verse anywhere in 1 Chronicles.
   * Large/small letters: none anywhere in 1 Chronicles (no x-large / x-small
     <seg>). No reversed nun (U+05C6 ׆), no puncta extraordinaria (U+05C4), no
@@ -70,24 +93,30 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     exegesis notes, KJV cross-reference notes ...) are editorial notes, not
     verse text, so they are skipped. The <catchWord> child of a variant note
     is not verse text. Chapters 1..10 have 85 such notes: 81 KJV cross-
-    reference notes (WLC 5:27..41 and 6:1..66 — chapters 11..29 have 43 more),
-    2 exegesis notes (2:52 הָ/רֹאֶ֖ה · 5:9 לְב֣וֹא) and 2 editorial notes
-    (3:1 n="1" · 10:9 n="1").
+    reference notes (WLC 5:27..41 and 6:1..66), 2 exegesis notes (2:52 הָ/רֹאֶ֖ה
+    · 5:9 לְב֣וֹא) and 2 editorial notes (3:1 n="1" · 10:9 n="1").
+    Chapters 11..20 have 42 more: 37 KJV cross-reference notes (WLC 12:5..41),
+    2 exegesis notes (15:13 · 20:4) and 3 editorial notes (11:13 n="1" ·
+    11:20 n="c" · 17:22 n="c"). Whole book: 118 KJV cross-reference notes
+    (81 + 37, none in 21..29), 4 exegesis notes, 5 editorial notes (chapters
+    21..29 have 1 editorial note n="y").
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing), including the commas in 1:1, 1:2, 1:3, 1:4, 1:24,
-    1:25, 1:26, 3:16, 3:21, 9:24, the parentheses in 5:1 (opening) and 5:2
-    (closing), and source spellings such as 5:2 `났을찌라도`, 8:1/8:2 `세째`
-    `네째`, 9:9 `륙인`. Chapters 1..10 have no square bracket, no ellipsis, no
-    낫표 and no period `.`.
+    1:25, 1:26, 3:16, 3:21, 9:24, 16:20, 16:24, the parentheses in 5:1 (opening)
+    and 5:2 (closing), and source spellings such as 5:2 `났을찌라도`, 8:1/8:2
+    `세째` `네째`, 9:9 `륙인`, 12:35 `륙백`, 12:40 `무수히`, `할찌어다` (16장).
+    Chapters 1..20 have no square bracket, no ellipsis, no 낫표 and no period `.`.
   * WLC paseq / maqqef verse counts by 개역한글 slot chapter:
       chapters 1..10 — paseq   1, 2, 1, 2, 2, 0, 0, 1, 2, 1 (12)
                         maqqef 21, 38, 9, 26, 17, 56, 16, 16, 34, 14 (247)
+      chapters 11..20 — paseq   1, 4, 2, 0, 4, 1, 2, 1, 1, 3 (19)
+                         maqqef 35, 27, 14, 10, 18, 28, 27, 15, 18, 8 (200)
       (slot chapter 5 = WLC 5:1..26 only; slot chapter 6 = WLC 5:27..41 +
-      WLC 6:1..66)
+      WLC 6:1..66; slot chapter 12 = WLC 12:1..3, 12:4+12:5, 12:6..41)
 
-Usage (batch 1 — chapters 1..10, partial):
+Usage (batch 2 — chapters 1..20, partial):
   python3 scripts/build_1ch_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/1Chr.xml --upto 10
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/1Chr.xml --upto 20
 """
 from __future__ import annotations
 
@@ -113,15 +142,18 @@ BOOK_NAME_EN = "1 Chronicles"
 OSIS_BOOK_ID = "1Chr"
 TOTAL_CHAPTERS = 29
 BATCH_STEP = 10
-# 1 Chronicles is built in batches: batch 1 (this script's default) = chapters
-# 1..10 (is_partial true). Later batches extend cumulatively.
-BATCH_CHAPTERS = 10
+# 1 Chronicles is built in batches: batch 2 (this script's default) = chapters
+# 1..20 (is_partial true). Batch 1 was 1..10; batch 3 (29) completes the book.
+BATCH_CHAPTERS = 20
 ALLOWED_UPTO = (10, 20, 29)
 EXPECTED_WLC_VERSES = 943
 EXPECTED_KRV_VERSES = 941
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
-# 1 Chronicles: none — ch5/ch6 (and ch12/ch16) differ by verse numbering only.
-EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
+# 1 Chronicles: 16:13 only — 개역한글(1961) prints 16:13 as "상동" (ditto, as
+# verse 12) and the sqlite has no 16:13 row; kept as a slot with ko null
+# (following the Joshua 2:13 precedent). ch5/ch6 and ch12 differ by verse
+# numbering only (mapped in wlc_refs_for below).
+EXPECTED_KO_OMITTED: list[tuple[int, int]] = [(16, 13)]
 # Chapter verse counts for all 29 chapters (WLC 1Chr.xml, 943 verses total).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
     54, 55, 24, 43, 41, 66, 40, 40, 44, 14,
@@ -130,15 +162,24 @@ EXPECTED_CHAPTER_VERSE_COUNTS = [
 ]
 # Chapter verse counts for all 29 chapters in 개역한글(1961) numbering
 # (the pinned sqlite has 941 rows; ch5 26 vs WLC 41 and ch6 81 vs WLC 66
-# differ — mapped in wlc_refs_for below; ch12 40 vs WLC 41 and ch16 42 vs
-# WLC 43 are later batches).
+# differ — mapped in wlc_refs_for below; ch12 40 vs WLC 41 is mapped the
+# same way (KRV 12:4 = WLC 12:4+12:5, KRV 12:5..40 = WLC 12:6..41); ch16
+# has 42 rows numbered 1..12, 14..43 — 16:13 is "상동" and is kept as a
+# ko_omitted slot).
 EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
     54, 55, 24, 43, 26, 81, 40, 40, 44, 14,
     47, 40, 14, 17, 29, 42, 27, 17, 19, 8,
     30, 19, 32, 31, 31, 32, 34, 21, 30,
 ]
 # Slot counts by 개역한글 chapter·verse number (KRV rows + ko_omitted slots).
-EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = EXPECTED_KRV_CHAPTER_VERSE_COUNTS
+# ch16 has 43 slots (1..43; slot 16:13 is ko_omitted, KRV 42 rows); ch12 has
+# 40 slots (KRV numbering; slot 12:4 carries WLC 12:4+12:5 and slots 12:5..40
+# carry WLC 12:6..41); ch6 has 81 slots (KRV numbering; WLC 5:27..41 + 6:1..66).
+EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = [
+    54, 55, 24, 43, 26, 81, 40, 40, 44, 14,
+    47, 40, 14, 17, 29, 43, 27, 17, 19, 8,
+    30, 19, 32, 31, 31, 32, 34, 21, 30,
+]
 
 # WLC 4.20 verses (whole book) that do not end with sof pasuq in the source.
 # 1 Chronicles: none — all 943 verses end with sof pasuq.
@@ -146,29 +187,39 @@ EXPECTED_NO_SOF_PASUQ_FULL: list[tuple[int, int]] = []
 
 
 # WLC verses joined into a single 개역한글 slot with another WLC verse:
-# none in 1 Chronicles.
-MERGED_WLC_REFS: dict[tuple[int, int], tuple[tuple[int, int], ...]] = {}
+# slot 12:4 = WLC 12:4+12:5 (KRV 12:4 이스마야며 또 예레미야와 야하시엘과
+# 요하난과 그데라 사람 요사밧과 covers both WLC verses; WLC KJV xref
+# 12:5 → KJV 1Chr.12.4). No other joined slot in chapters 1..20.
+MERGED_WLC_REFS: dict[tuple[int, int], tuple[tuple[int, int], ...]] = {
+    (12, 4): ((12, 4), (12, 5)),
+}
 # WLC verses without their own 개역한글 slot (absorbed into another slot).
-MERGED_WLC_ONLY: set[tuple[int, int]] = set()
+MERGED_WLC_ONLY: set[tuple[int, int]] = {(12, 5)}
 
 
 def wlc_refs_for(ch: int, v: int) -> tuple[tuple[int, int], ...]:
     """Map a 개역한글 1961 chapter:verse slot to the WLC 4.20 verse(s) carrying it.
 
-    Chapters 1..5 and 7..10 are aligned 1:1 with WLC (no he_ref). Chapter 6
+    Chapters 1..5, 7..11, 13..15 and 17..20 are aligned 1:1 with WLC (no
+    he_ref; slot 16:13 is ko_omitted but still carries WLC 16:13). Chapter 6
     shifts: KRV 6:1..15 = WLC 5:27..41 and KRV 6:16..81 = WLC 6:1..66
-    (81 he_ref verses) — confirmed by the WLC KJV cross-reference notes
-    (WLC 5:27 → KJV 1Chr.6.1 … WLC 5:41 → KJV 1Chr.6.15, WLC 6:1 → KJV
-    1Chr.6.16 … WLC 6:66 → KJV 1Chr.6.81) and the matching content.
+    (81 he_ref verses). Chapter 12 shifts after verse 3: slot 12:4 =
+    WLC 12:4+12:5 (joined) and slots 12:5..40 = WLC 12:6..41 (36 he_ref
+    verses) — confirmed by the WLC KJV cross-reference notes (WLC 12:5 →
+    KJV 1Chr.12.4 … WLC 12:41 → KJV 1Chr.12.40) and the matching content.
     """
     if ch > TOTAL_CHAPTERS:
         fail(f"chapter {ch} is outside 1 Chronicles (chapters 1..{TOTAL_CHAPTERS})")
     if ch > BATCH_CHAPTERS:
         fail(f"chapters {BATCH_CHAPTERS + 1}..{TOTAL_CHAPTERS} are not mapped yet (later batch)")
+    if (ch, v) in MERGED_WLC_REFS:
+        return MERGED_WLC_REFS[(ch, v)]
     if ch == 6 and v <= 15:
         return ((5, v + 26),)      # 개역한글 6:1..15 = WLC 5:27..41
     if ch == 6:
         return ((6, v - 15),)      # 개역한글 6:16..81 = WLC 6:1..66
+    if ch == 12 and v >= 5:
+        return ((12, v + 1),)      # 개역한글 12:5..40 = WLC 12:6..41
     return ((ch, v),)
 
 
@@ -178,8 +229,10 @@ def wlc_ref_label(refs: tuple[tuple[int, int], ...]) -> str:
 
 
 # Verse-number differences: KRV 6:1..15 = WLC 5:27..41 and KRV 6:16..81 =
-# WLC 6:1..66 (81 he_ref verses in chapter 6); chapters 1..5 and 7..10 are
-# aligned 1:1 with WLC (no he_ref).
+# WLC 6:1..66 (81 he_ref verses in chapter 6); KRV 12:4 = WLC 12:4+12:5 and
+# KRV 12:5..40 = WLC 12:6..41 (37 he_ref verses in chapter 12 — 1 joined +
+# 36 shifted); all other chapters in 1..20 are aligned 1:1 with WLC (no
+# he_ref).
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
 for _ch in range(1, BATCH_CHAPTERS + 1):
     for _v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
@@ -187,13 +240,15 @@ for _ch in range(1, BATCH_CHAPTERS + 1):
         if _refs != ((_ch, _v),):
             EXPECTED_HE_REF[(_ch, _v)] = wlc_ref_label(_refs)
 
-# Ketiv/qere pairs (WLC verse key; slot chapter·verse = WLC chapter·verse in
-# chapters 1..5 and 7..10; in the shifted chapter 6 WLC 6:11 / 6:20 land in
-# slots 6:26 / 6:35 and KRV 6:1..15 = WLC 5:27..41 carry no ketiv/qere):
+# Ketiv/qere pairs (WLC verse key; build matches qere_seen by WLC verse and
+# verify uses slot keys — see verify_1ch_data.py):
 # (chapter, verse) -> [(ketiv, qere), ...]. Chapters 1..10: 19 verses / 20
 # pairs — 1:11, 1:46, 1:51, 2:16, 2:55, 3:24, 4:7, 4:20, 4:41, 6:11, 6:20,
 # 7:1, 7:10, 7:31, 7:34 (two pairs), 8:25, 9:4 (ketiv phrase + two-word qere),
-# 9:33, 9:35. Whole book: 40 verses / 41 pairs.
+# 9:33, 9:35. Chapters 11..20 (WLC numbering): 13 verses / 13 pairs — 11:11,
+# 11:17, 11:20, 11:44, 12:3, 12:6, 12:16, 12:19, 14:1, 14:10, 15:24, 18:10,
+# 20:5 (WLC 12:6/12:16/12:19 land in slots 12:5/12:15/12:18). Whole book:
+# 40 verses / 41 pairs.
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (1, 11): [('לודיים', 'לוּדִ֧ים')],
     (1, 46): [('עיות', 'עֲוִֽית')],
@@ -214,6 +269,19 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (9, 4): [('בנימן', 'בָּנִ֔י מִן')],
     (9, 33): [('פטירים', 'פְּטוּרִ֑ים')],
     (9, 35): [('יעואל', 'יְעִיאֵ֑ל')],
+    (11, 11): [('השלושים', 'הַשָּׁ֣לִישִׁ֔ים')],
+    (11, 17): [('ויתאו', 'וַיִּתְאָ֥יו')],
+    (11, 20): [('ולא', 'וְלוֹ')],
+    (11, 44): [('ויעואל', 'וִֽיעִיאֵ֔ל')],
+    (12, 3): [('ויזואל', 'וִיזִיאֵ֥ל')],
+    (12, 6): [('החריפי', 'הַחֲרוּפִֽי')],
+    (12, 16): [('גדיתיו', 'גְּדוֹתָ֑יו')],
+    (12, 19): [('השלושים', 'הַשָּׁלִישִׁים֒')],
+    (14, 1): [('חירם', 'חוּרָ֨ם')],
+    (14, 10): [('פלשתיים', 'פְּלִשְׁתִּ֔ים')],
+    (15, 24): [('מחצצרים', 'מַחְצְרִים֙')],
+    (18, 10): [('לשאול', 'לִשְׁאָל')],
+    (20, 5): [('יעור', 'יָעִ֗יר')],
 }
 # Verses with a ketiv word but an empty qere reading (ketiv stays in `he`):
 # none anywhere in 1 Chronicles.
