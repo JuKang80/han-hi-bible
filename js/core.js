@@ -9,6 +9,7 @@
   var LANGS = ['both', 'ko', 'he'];
   var LANG_LABELS = { both: '한글+히브리어', ko: '한글만', he: '히브리어만' };
   var OMITTED_KO_NOTE = '개역한글(1961)에 수록되지 않은 절입니다.';
+  var OMITTED_HE_NOTE = '히브리어 WLC(4.20)에 수록되지 않은 절입니다.';
 
   function byId(id) {
     return document.getElementById(id);
@@ -68,9 +69,15 @@
 
     var he = document.createElement('p');
     he.className = options.heClass;
-    he.setAttribute('lang', 'he');
-    he.setAttribute('dir', 'rtl');
-    he.textContent = options.niqqud ? verse.he : stripNiqqud(verse.he);
+    if (verse.he_omitted || typeof verse.he !== 'string') {
+      he.classList.add('omitted-note');
+      he.setAttribute('lang', 'ko');
+      he.textContent = verse.he_note || OMITTED_HE_NOTE;
+    } else {
+      he.setAttribute('lang', 'he');
+      he.setAttribute('dir', 'rtl');
+      he.textContent = options.niqqud ? verse.he : stripNiqqud(verse.he);
+    }
 
     return { ko: ko, he: he };
   }
@@ -94,6 +101,7 @@
   window.HHBCore = {
     LANGS: LANGS,
     OMITTED_KO_NOTE: OMITTED_KO_NOTE,
+    OMITTED_HE_NOTE: OMITTED_HE_NOTE,
     byId: byId,
     stripNiqqud: stripNiqqud,
     langLabel: langLabel,
