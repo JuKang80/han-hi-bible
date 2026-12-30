@@ -11,14 +11,31 @@ Sources (nineteenth Old Testament book; both verified by hash):
                translation — so no "번역본" badge (unlike the NT Delitzsch books).
 
 Sequential layout
-  * Psalms is a 150-chapter Old Testament book (poetry); the first batch is
-    chapters 1..20 (is_partial true, total_chapters 150).
-    `--upto 20` writes chapters 1..20 into data/books/psa.json and sets
-    book.chapters = 20, book.total_chapters = 150 and book.is_partial = (20 < 150).
-    ALLOWED_UPTO = (20,) for this batch.
-  * 20 chapters, 252 slots (one slot per printed 개역한글 1961 chapter·verse
-    number; every chapter is contiguous 1..N — no 「상동」 skips in 1..20),
-    252 KRV rows and 263 WLC verses mapped onto those 252 slots.
+  * Psalms is a 150-chapter Old Testament book (poetry) added in batches:
+    batch 1 = chapters 1..20 (is_partial true), batch 2 = 1..40 (is_partial
+    true, this default). `--upto N` writes chapters 1..N into
+    data/books/psa.json and sets book.chapters = N, book.total_chapters = 150
+    and book.is_partial = (N < 150). Batch boundaries are defined by
+    ALLOWED_UPTO = (20, 40); default --upto 40.
+    Earlier chapters already in data/books/psa.json are rebuilt from the same
+    pinned sources and must match exactly in JSON content; a mismatch aborts
+    the build instead of silently rewriting history. `--upto N` may not shrink
+    an existing file (N must be >= existing chapters).
+  * Batch 1 (chapters 1..20): 20 chapters, 252 slots (one slot per printed
+    개역한글 1961 chapter·verse number; every chapter is contiguous 1..N — no
+    「상동」 skips in 1..20), 252 KRV rows and 263 WLC verses mapped onto those
+    252 slots.
+  * Batch 2 (chapters 21..40, this build): the pinned 개역한글(1961) sqlite has
+    351 rows (chapter counts 13, 31, 6, 10, 22, 12, 14, 9, 11, 12, 24, 11, 22,
+    22, 28, 12, 40, 22, 13, 17) and WLC Ps.xml has 360 verses (14, 32, 6, 10,
+    22, 12, 14, 9, 11, 13, 25, 11, 22, 23, 28, 13, 40, 23, 14, 18). The 351
+    slots cover all 360 WLC verses exactly once: 9 chapters have a
+    superscription-only WLC verse 1 (21, 22, 30, 31, 34, 36, 38, 39, 40 — slot
+    1 = WLC N:1+2, slot v = WLC N:(v+1), 166 he_ref slots), 10 chapters keep
+    the superscription inside WLC verse 1 (23, 24, 25, 26, 27, 28, 29, 32, 35,
+    37 — 1:1), and chapter 33 has no superscription (1:1). No split WLC verse
+    in 21..40. Cumulative 1..40 = 603 slots / 603 KRV rows / 623 WLC verses
+    (337 he_ref slots: 171 in 1..20 + 166 in 21..40).
   * data/index.json is updated for the PSA entry only; the GEN .. JOB entries
     (first eighteen OT books) and the 27 NT entries (MAT .. REV) are kept
     exactly as they are. PSA is placed after JOB and before the New Testament
@@ -57,10 +74,12 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     omission (he_omitted none).
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
-    are removed. There are no paragraph marks (x-pe / x-samekh) in Psalms 1..20,
-    no x-suspended / x-large / x-small <seg>, no reversed nun (U+05C6) and no
-    puncta extraordinaria (U+05C4/U+05C5) in 1..20 (the whole book has reversed
-    nun in Psalm 107:20-25,39 and one punctum in 27:13 — later batches).
+    are removed. There are no paragraph marks (x-pe / x-samekh) in Psalms 1..40,
+    no x-suspended / x-large / x-small <seg>, and no reversed nun (U+05C6) in
+    1..40 (the whole book has reversed nun in Psalm 107:20-25,39 — later
+    batches). Puncta extraordinaria (U+05C4/U+05C5) occur in exactly one verse
+    of 1..40: WLC 27:13 = slot 27:13 ("לׅׄוּלֵׅׄ֗אׅׄ" — 3 upper U+05C4 + 3
+    lower U+05C5 dots), kept verbatim as in the source.
   * WLC 4.20 Psalms: every verse of chapters 1..20 has an x-sof-pasuq element
     (parsed reading text ends with sof pasuq) — 263/263, no exception. In the
     252 slots the only slot not ending with sof pasuq is 13:5 (first half of
@@ -78,6 +97,15 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     וצפינך→וּֽצְפוּנְךָ֮ · 18:50 (WLC 18:51) מגדל→מַגְדִּיל֮.
     The reading text `he` carries the qere; ketiv, qere and he_note stay on the
     verse. No ketiv-only (empty qere) verse and no qere-only verse in 1..20.
+  * Ketiv/qere in 21..40 (slot key = 개역한글 chapter:verse; WLC key in
+    parentheses): 6 verses / 6 pairs — 21:1 (WLC 21:2, merged title slot)
+    יגיל→יָּ֥גֶל · 24:6 דרשו→דֹּרְשָׁ֑יו · 26:2 צרופה→צָרְפָ֖ה ·
+    30:3 (WLC 30:4) מיורדי→מִיָּֽרְדִי · 38:20 (WLC 38:21) רדופי→רָֽדְפִי ·
+    39:1 (inside the superscription-only WLC 39:1, merged title slot)
+    לידיתון→לִֽידוּת֗וּן. Cumulative 1..40: 17 verses / 18 pairs.
+  * Selah (סֶלָה) in 21..40: 8 slots — 21:2 (WLC 21:3) · 24:6 · 24:10 ·
+    32:4 · 32:5 · 32:7 · 39:5 (WLC 39:6) · 39:11 (WLC 39:12) — exactly the 8
+    개역한글(1961) "(셀라)" verses. Cumulative 1..40: 17 verses.
   * <note> elements in WLC 1..20: 195 in all — 176 KJV verse markers
     (`KJV:Ps.N.M`), 12 variant notes (11 ketiv/qere verses, 10:10 two pairs),
     7 editorial notes (n="c" 4 = 1:1 · 4:7 · 5:4 · 11:2, n="1" 2 = 18:38 · 19:7,
@@ -96,9 +124,26 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     (WLC numbering has 171 maqqef verses: slot 1 of ch6·7·8·12 joins two WLC
     maqqef verses into one slot — WLC 6:1+6:2, 7:1+7:2, 8:1+8:2, 12:1+12:2.)
 
-Usage (batch 1 — chapters 1..20, is_partial true):
+  * Batch 2 개역한글(1961) punctuation: parentheses in 8 verses — all
+    "(셀라)" (21:2 · 24:6 · 24:10 · 32:4 · 32:5 · 32:7 · 39:5 · 39:11) — commas
+    in 4 verses (22:8 · 26:9 · 27:2 · 35:23), no square bracket, no period, no
+    ellipsis and no 낫표. Cumulative 1..40: parentheses 17 verses, commas 7.
+  * Batch 2 WLC notes: 199 in all — 176 KJV verse markers (KJV:Ps.N.M),
+    6 variant notes (the 6 ketiv/qere verses), 17 editorial notes (n="c" 9 =
+    21:6 · 22:3 · 22:16 · 24:2 · 25:4 · 29:11 · 33:3 · 40:9 · 40:16, n="1" 6
+    = 22:30 · 25:22 · 30:11 · 31:20 · 32:2 · 37:32, n="q" 1 = 21:2, n="4" 1
+    = 27:13 punctum note). Cumulative 1..40: 394 = 352 KJV + 18 variant +
+    24 editorial.
+  * Batch 2 WLC marks by slot chapter (parsed reading text):
+      paseq  2, 5, 2, 3, 2, 1, 7, 3, 2, 2, 6, 5, 1, 0, 5, 3, 7, 2, 6, 11 = 75 slots (80 marks)
+      maqqef 8, 18, 4, 3, 16, 8, 11, 8, 7, 6, 16, 7, 15, 16, 16, 11, 25, 17, 9, 11 = 232 slots (380 marks)
+    (WLC 21..40 has 235 maqqef verses: merged slot 1 of ch30·34·36 joins two
+    WLC maqqef verses into one slot — WLC 30:1+30:2, 34:1+34:2, 36:1+36:2.
+    Cumulative 1..40: paseq 142 slots / 155 marks · maqqef 399 slots / 643 marks).
+
+Usage (batch 2 — chapters 1..40, is_partial true):
   python3 scripts/build_psa_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ps.xml --upto 20
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ps.xml --upto 40
 """
 from __future__ import annotations
 
@@ -123,8 +168,8 @@ BOOK_NAME = "시편"
 BOOK_NAME_EN = "Psalms"
 OSIS_BOOK_ID = "Ps"
 TOTAL_CHAPTERS = 150
-BATCH_CHAPTERS = 20
-ALLOWED_UPTO = (20,)
+BATCH_CHAPTERS = 40
+ALLOWED_UPTO = (20, 40)
 EXPECTED_WLC_VERSES = 2527
 EXPECTED_KRV_VERSES = 2457
 # 개역한글(1961) verse numbers that are not slots: the Korean edition prints
@@ -190,17 +235,22 @@ def slot_verse_numbers(ch: int) -> list[int]:
 
 
 # Versification (slot → WLC parts):
-#   * 12 chapters (3,4,5,6,7,8,9,12,13,18,19,20): WLC verse 1 is the
-#     superscription alone (표제) and KJV/개역한글 verse 1 begins at WLC verse 2
-#     (morphhb `<note>KJV:Ps.N.1</note>` sits at the start of WLC verse 2).
-#     slot 1 = WLC N:1 (표제) + WLC N:2 (본문 1절); slot v (2..N) = WLC N:(v+1).
-#   * 5 chapters (11,14,15,16,17): superscription is inside WLC verse 1 ahead of
-#     the KJV verse-1 marker (`KJV:Ps.N.1` mid-verse) → 1:1 (slot v = WLC v).
-#   * 3 chapters (1,2,10): no superscription → 1:1.
+#   * 21 chapters (1..20: 3,4,5,6,7,8,9,12,13,18,19,20 · 21..40: 21,22,30,31,
+#     34,36,38,39,40): WLC verse 1 is the superscription alone (표제) and
+#     KJV/개역한글 verse 1 begins at WLC verse 2 (morphhb `<note>KJV:Ps.N.1</note>`
+#     sits at the start of WLC verse 2). slot 1 = WLC N:1 (표제) + WLC N:2
+#     (본문 1절); slot v (2..N) = WLC N:(v+1).
+#   * 15 chapters (1..20: 11,14,15,16,17 · 21..40: 23,24,25,26,27,28,29,32,35,37):
+#     superscription is inside WLC verse 1 ahead of the KJV verse-1 marker
+#     (`KJV:Ps.N.1` mid-verse) → 1:1 (slot v = WLC v).
+#   * 4 chapters (1,2,10,33): no superscription → 1:1.
 #   * Psalm 13: WLC 13:6 contains KJV 13:5 and KJV 13:6 in one verse
 #     (`KJV:Ps.13.5` at the start of v6, `KJV:Ps.13.6` mid-verse) — split at
 #     the KJV 13.6 marker: slot 13:5 = first half, slot 13:6 = second half.
-SUPERSCRIPTION_SEPARATE_CHAPTERS = (3, 4, 5, 6, 7, 8, 9, 12, 13, 18, 19, 20)
+SUPERSCRIPTION_SEPARATE_CHAPTERS = (
+    3, 4, 5, 6, 7, 8, 9, 12, 13, 18, 19, 20,
+    21, 22, 30, 31, 34, 36, 38, 39, 40,
+)
 # slot → (WLC chapter, WLC verse, which half) for the split of WLC 13:6.
 SPLIT_SLOTS: dict[tuple[int, int], tuple[int, int, str]] = {
     (13, 5): (13, 6, "first"),
@@ -247,8 +297,9 @@ for _ch in range(1, BATCH_CHAPTERS + 1):
             if _slot not in WLC_TO_SLOTS.setdefault(_ref, []):
                 WLC_TO_SLOTS[_ref].append(_slot)
 
-# Verse-number differences: all 171 slots of the 12 chapters whose WLC verse 1
-# is a superscription-only verse (12 offset chapters), incl. the split 13:5/13:6.
+# Verse-number differences: all slots of the 21 chapters whose WLC verse 1 is a
+# superscription-only verse (337 slots in 1..40: 171 in 1..20 + 166 in 21..40),
+# incl. the split 13:5/13:6.
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
 for _ch in range(1, BATCH_CHAPTERS + 1):
     for _v in slot_verse_numbers(_ch):
@@ -270,11 +321,18 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (17, 11): [("סבבוני", "סְבָב֑וּנוּ")],
     (17, 14): [("וצפינך", "וּֽצְפוּנְךָ֮")],
     (18, 50): [("מגדל", "מַגְדִּיל֮")],           # WLC 18:51
+    # --- batch 2 (21..40): 6 verses / 6 pairs ---
+    (21, 1): [("יגיל", "יָּ֥גֶל")],               # WLC 21:2 (merged title slot)
+    (24, 6): [("דרשו", "דֹּרְשָׁ֑יו")],            # WLC 24:6
+    (26, 2): [("צרופה", "צָרְפָ֖ה")],              # WLC 26:2
+    (30, 3): [("מיורדי", "מִיָּֽרְדִי")],          # WLC 30:4
+    (38, 20): [("רדופי", "רָֽדְפִי")],            # WLC 38:21
+    (39, 1): [("לידיתון", "לִֽידוּת֗וּן")],         # WLC 39:1 (merged title slot, inside 표제)
 }
 # Verses with a ketiv word but an empty qere reading (ketiv stays in `he`):
-# none in Psalms 1..20.
+# none in Psalms 1..40.
 EXPECTED_KETIV_ONLY: dict[tuple[int, int], str] = {}
-# Verses with a qere reading and no ketiv word (variant note only): none in 1..20.
+# Verses with a qere reading and no ketiv word (variant note only): none in 1..40.
 EXPECTED_QERE_ONLY: dict[tuple[int, int], str] = {}
 KETIV_ONLY_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) 표기 없음 — 본문 칸에는 쓰인 말(케티브)을 그대로 실었습니다."
 
@@ -540,10 +598,12 @@ def load_wlc(wlc_path: str, upto: int):
             if not pairs and not ketiv_only and v_el.find(".//o:note[@type='variant']", OSIS_NS) is not None:
                 qere_only_seen.append((ch_num, verse_num))
     # The parts map (split at KJV markers) is used for two things:
-    #  - the 5 chapters where the superscription sits ahead of KJV verse 1 in
-    #    WLC v1 (11,14,15,16,17): the reading text is 표제 + " " + 1절
+    #  - the 15 chapters where the superscription sits ahead of KJV verse 1 in
+    #    WLC v1 (1..20: 11,14,15,16,17 · 21..40: 23,24,25,26,27,28,29,32,35,37):
+    #    the reading text is 표제 + " " + 1절
     #  - WLC 13:6 : part 0 = KJV 13:5, part 1 = KJV 13:6
-    expected_split = {(ch, 1) for ch in (11, 14, 15, 16, 17)} | {(13, 6)}
+    expected_split = {(ch, 1) for ch in (11, 14, 15, 16, 17, 23, 24, 25, 26, 27,
+                                          28, 29, 32, 35, 37)} | {(13, 6)}
     seen_split = {k for k in split_parts if k[0] <= BATCH_CHAPTERS}
     if seen_split != expected_split:
         fail(f"unexpected KJV-marker split verses: {sorted(seen_split)} (expected {sorted(expected_split)})")
@@ -893,7 +953,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Psalms KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Ps.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 20 — batch 1 of Psalms; allowed: 20)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 40 — batch 2 of Psalms; allowed: 20, 40)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
@@ -912,7 +972,7 @@ def main() -> None:
         f"OK: {args.index} (PSA entry only; GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB and the 27 NT entries MAT .. REV untouched; PSA placed after JOB, before NT)"
     )
     print(
-        "WLC notes 1..20: total {notes_total} (KJV markers {kjv_notes} · variant {variant_notes} · editorial {editorial_notes})".format(**note_stats)
+        f"WLC notes 1..{args.upto}: total {{notes_total}} (KJV markers {{kjv_notes}} · variant {{variant_notes}} · editorial {{editorial_notes}})".format(**note_stats)
     )
     if args.upto < TOTAL_CHAPTERS:
         print(f"NEXT: add chapters {args.upto + 1}.. with a later batch build")
