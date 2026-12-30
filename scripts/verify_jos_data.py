@@ -346,7 +346,7 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 45 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + 27 NT)", len(entries) == 45, str(len(entries)))
+    check("index has 46 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + 27 NT)", len(entries) == 46, str(len(entries)))
     jos_entries = [b for b in entries if b.get("code") == "JOS" or b.get("slug") == "jos"]
     check("index has exactly one JOS entry", len(jos_entries) == 1, str(len(jos_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))

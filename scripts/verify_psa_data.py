@@ -1,0 +1,1115 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Integrity audit for the Psalms sequential data (data/books/psa.json).
+
+Loaded state: chapters 1..20 — batch 1 of Psalms (is_partial true,
+total_chapters 150, 252 slots, 252 KRV rows, 263 WLC verses mapped onto the
+252 slots). This file audits the loaded 1..N state (currently N = 20).
+
+Checks (exit non-zero on any failure):
+  1. index.json PSA entry (testament OT, editions ko=krv1961 / he=wlc,
+     he_is_translation=false, total_chapters 150, is_partial true at loaded 20)
+     + psa.json structure, chapters 1..N, slot verse numbers (printed
+     개역한글 numbers — contiguous 1..N in every chapter of 1..20);
+     GEN..JOB (first eighteen OT books unchanged, EST seventeenth, JOB
+     eighteenth) + PSA (nineteenth, after JOB) before the 27 NT entries
+     (MAT .. REV) present, in order and untouched (46 entries).
+  2. No "undefined"/"null"/"empty-string leaks"; `ko: null` only for explicitly
+     flagged `ko_omitted` verses — Psalms 1..20 has no omission (ko_omitted:
+     none; 252 sqlite rows = 252 slots).
+  3. Every verse has Hebrew letters (U+05D0-U+05EA) and niqqud/cantillation marks.
+     Every verse ends with sof pasuq (U+05C3) except slot 13:5 (first half of
+     WLC 13:6, split by design — no sof pasuq). WLC 4.20 Ps.xml has the sof
+     pasuq element in all 263 verses of chapters 1..20.
+  4. Korean text is verbatim identical to the KRV 1961 SQLite source
+     (when --krv is given) — no modernization/editing (동일성유지권).
+     The pinned sqlite has all 252 Psalms 1..20 rows; the 252 slots carry all
+     252 rows. (The printed 개역한글 titles/superscriptions are not rows in the
+     pinned sqlite and are never invented on the Korean side.)
+  5. Hebrew text is verbatim identical to the reading text parsed from the pinned
+     WLC Ps.xml (openscriptures/morphhb, when --wlc is given), with the
+     versification mapping below. Every WLC verse of chapters 1..20 is used:
+     250 slots are 1:1 whole WLC verses; slot 1 of the 12 superscription
+     chapters joins WLC N:1 (표제) + WLC N:2 (1절); the remaining 11 slots
+     (N:2..N of those chapters) are WLC N:(v+1); WLC 13:6 is split at the
+     KJV 13:6 marker over slots 13:5 (first half) and 13:6 (second half).
+     171 he_ref/he_note slots in all. Chapters 11·14·15·16·17 keep the
+     superscription inside WLC verse 1 (1:1, no he_ref); chapters 1·2·10 have
+     no superscription (1:1, no he_ref).
+  6. Zero prohibited edition strings in data (checked by code points); no
+     Delitzsch / 번역본 marking in the OT book (WLC is the original-language text).
+  7. Totals match the pinned source (Psalms 1..20: 252 slots / 252 KRV rows /
+     263 WLC verses in 252 verse entries, 20 of 150 chapters — partial,
+     is_partial true).
+  8. The parentheses in 9 verses — all "(셀라)" (3:2 · 3:4 · 3:8 · 4:2 · 4:4 ·
+     7:5 · 9:16 "(힉가욘, 셀라)" · 9:20 · 20:3) — and commas in 3 verses
+     (5:2 · 9:16 · 20:7, 3 commas) are kept verbatim; no square bracket, no
+     period, no ellipsis and no 낫표 in 1..20. Selah (סֶלָה): WLC has the word in
+     9 verses (WLC 3:3 · 3:5 · 3:9 · 4:3 · 4:5 · 7:6 · 9:17 · 9:21 · 20:4 =
+     slots 3:2 · 3:4 · 3:8 · 4:2 · 4:4 · 7:5 · 9:16 · 9:20 · 20:3), matching the
+     9 개역한글(1961) "(셀라)" verses exactly.
+  9. Ketiv/qere (slot key = 개역한글 chapter:verse; WLC key in parentheses):
+     11 verses / 12 pairs — 5:8 (WLC 5:9), 6:3 (WLC 6:4), 9:12 (WLC 9:13),
+     9:18 (WLC 9:19), 10:5, 10:10 two pairs, 10:12, 11:1, 17:11, 17:14,
+     18:50 (WLC 18:51). No ketiv-only (empty qere) verse and no qere-only
+     verse anywhere in 1..20. `he` carries the qere reading and ketiv/qere
+     verses keep ketiv, qere and he_note fields.
+ 10. Versification: 171 he_ref slots — all slots of chapters 3, 4, 5, 6, 7, 8,
+     9, 12, 13, 18, 19, 20 (8+8+12+10+17+9+20+8+6+50+14+9 = 171): slot 1 =
+     "N:1+N:2" (표제 + 1절), slots 2..N = "N:(v+1)"; Psalm 13: slots 13:1
+     "13:1+13:2", 13:2 "13:3", 13:3 "13:4", 13:4 "13:5", 13:5 "13:6" (first
+     half), 13:6 "13:6" (second half). Chapters 1, 2, 10, 11, 14, 15, 16, 17
+     are 1:1 with WLC — no he_ref.
+ 11. Special marks (WLC 4.20 Psalms 1..20):
+     - no reversed nun (U+05C6 ׆) anywhere in 1..20 (the whole book has it in
+       Ps 107:20-25,39 — later batch);
+     - no puncta extraordinaria (U+05C4/U+05C5) anywhere in 1..20 (the whole
+       book has one in Ps 27:13 — later batch);
+     - no large/small letters anywhere in 1..20 (no x-large / x-small);
+     - no suspended letters (x-suspended) anywhere in 1..20;
+     - paseq 67 slots (75 marks) — 3, 2, 2, 1, 6, 2, 3, 1, 3, 7, 2, 3, 3, 1, 3,
+       2, 3, 11, 5, 4 · maqqef 167 slots (263 marks) — 5, 8, 5, 6, 11, 7, 11,
+       5, 10, 10, 4, 4, 4, 6, 4, 11, 4, 35, 11, 6 (slot counts: the merged
+       slot 1 of ch6·7·8·12 joins two WLC maqqef verses into one slot);
+     - no-sof-pasuq exception: only slot 13:5 (first half of WLC 13:6); WLC
+       source 263/263 verses of 1..20 end with sof pasuq.
+ 12. WLC <note> elements 1..20: 195 total = 176 KJV verse markers
+     (KJV:Ps.N.M) + 12 variant notes (11 ketiv/qere verses, 10:10 two pairs) +
+     7 editorial notes (n="c" 4 = 1:1 · 4:7 · 5:4 · 11:2, n="1" 2 = 18:38 ·
+     19:7, n="v" 1 = 16:10) — none is verse text.
+
+Usage:
+  python3 scripts/verify_psa_data.py \\
+      --data data/books/psa.json --index data/index.json \\
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ps.xml
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import sys
+import unicodedata
+import xml.etree.ElementTree as ET
+
+HEBREW_LETTER_RE = re.compile(r"[\u05D0-\u05EA]")
+NIQQUD_RE = re.compile(r"[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]")
+
+FORBIDDEN_CODEPOINTS = [
+    [0xAC1C, 0xC5ED, 0xAC1C, 0xC815],
+    [0xBC14, 0xB978, 0xC131, 0xACBD],
+    [0x0042, 0x0048, 0x0053],
+    [0x0042, 0x0048, 0x0051],
+    [0x004E, 0x0041, 0x0032, 0x0038],
+    [0x0055, 0x0042, 0x0053, 0x0035],
+]
+FORBIDDEN_STRINGS = ["".join(chr(c) for c in cps) for cps in FORBIDDEN_CODEPOINTS]
+
+OSIS_NS = {"o": "http://www.bibletechnologies.net/2003/OSIS/namespace"}
+WLC_NS = "{http://www.bibletechnologies.net/2003/OSIS/namespace}"
+
+EXPECTED_WLC_COMMIT = "2408955b1f3a1ea8acfdf5f51155674917e491b0"
+EXPECTED_WLC_PSA_SHA256 = "fe55eef316a65fb0f46d833d526ca2fd722e86ff7339f1a39f0c5b7f9062ced2"
+
+EXPECTED_KO_OMITTED_ALL: list[tuple[int, int]] = []
+EXPECTED_WLC_VERSES = 2527
+EXPECTED_KRV_VERSES = 2457
+TOTAL_CHAPTERS = 150
+BATCH_CHAPTERS = 20
+BATCH_BOUNDARIES = (20,)
+# WLC Ps.xml chapter verse counts for all 150 chapters (2527 verses total).
+EXPECTED_CHAPTER_VERSE_COUNTS = [
+    6, 12, 9, 9, 13, 11, 18, 10, 21, 18,
+    7, 9, 6, 7, 5, 11, 15, 51, 15, 10,
+    14, 32, 6, 10, 22, 12, 14, 9, 11, 13,
+    25, 11, 22, 23, 28, 13, 40, 23, 14, 18,
+    14, 12, 5, 27, 18, 12, 10, 15, 21, 23,
+    21, 11, 7, 9, 24, 14, 12, 12, 18, 14,
+    9, 13, 12, 11, 14, 20, 8, 36, 37, 6,
+    24, 20, 28, 23, 11, 13, 21, 72, 13, 20,
+    17, 8, 19, 13, 14, 17, 7, 19, 53, 17,
+    16, 16, 5, 23, 11, 13, 12, 9, 9, 5,
+    8, 29, 22, 35, 45, 48, 43, 14, 31, 7,
+    10, 10, 9, 8, 18, 19, 2, 29, 176, 7,
+    8, 9, 4, 8, 5, 6, 5, 6, 8, 8,
+    3, 18, 3, 3, 21, 26, 9, 8, 24, 14,
+    10, 8, 12, 15, 21, 10, 20, 14, 9, 6,
+]
+# KRV 1961 chapter verse counts (pinned sqlite has 2457 rows; 1..20 = 252).
+EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
+    6, 12, 8, 8, 12, 10, 17, 9, 20, 18,
+    7, 8, 6, 7, 5, 11, 15, 50, 14, 9,
+    13, 31, 6, 10, 22, 12, 14, 9, 11, 12,
+    24, 11, 22, 22, 28, 12, 40, 22, 13, 17,
+    13, 11, 5, 26, 17, 11, 9, 14, 20, 23,
+    19, 9, 6, 7, 23, 13, 11, 11, 17, 12,
+    8, 12, 11, 10, 13, 20, 7, 35, 36, 5,
+    24, 19, 28, 23, 10, 12, 20, 72, 13, 19,
+    16, 8, 18, 12, 13, 17, 7, 18, 52, 17,
+    16, 13, 5, 23, 11, 13, 12, 9, 9, 5,
+    8, 28, 22, 35, 44, 48, 43, 13, 31, 7,
+    10, 10, 9, 8, 18, 19, 2, 29, 176, 7,
+    8, 9, 4, 8, 5, 6, 5, 6, 8, 8,
+    3, 18, 3, 3, 21, 26, 9, 8, 24, 13,
+    10, 7, 12, 15, 21, 10, 20, 14, 9, 6,
+]
+# Slot counts by 개역한글 chapter·verse number (KRV rows; no ko_omitted slots in
+# Psalms). For the loaded batch 1..20 the 252 slots equal the 252 KRV rows.
+EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = EXPECTED_KRV_CHAPTER_VERSE_COUNTS
+# 개역한글(1961) verse numbers that are not slots: none in 1..20 (the whole book
+# skips 92:2·3 and 105:6 — later batches).
+KRV_SKIPPED_VERSE_NUMBERS: dict[int, tuple[int, ...]] = {}
+
+
+def slot_verse_numbers(ch: int) -> list[int]:
+    skips = KRV_SKIPPED_VERSE_NUMBERS.get(ch, ())
+    n = EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[ch - 1]
+    return [v for v in range(1, n + len(skips) + 1) if v not in skips]
+
+
+# Versification (slot → WLC parts): see build_psa_data.py.
+SUPERSCRIPTION_SEPARATE_CHAPTERS = (3, 4, 5, 6, 7, 8, 9, 12, 13, 18, 19, 20)
+SPLIT_SLOTS: dict[tuple[int, int], tuple[int, int, str]] = {
+    (13, 5): (13, 6, "first"),
+    (13, 6): (13, 6, "second"),
+}
+
+
+def wlc_parts_for(ch: int, v: int) -> tuple:
+    if ch > BATCH_CHAPTERS:
+        raise SystemExit(f"chapter {ch} is outside the mapped batch (1..{BATCH_CHAPTERS})")
+    if (ch, v) in SPLIT_SLOTS:
+        return (SPLIT_SLOTS[(ch, v)],)
+    if ch in SUPERSCRIPTION_SEPARATE_CHAPTERS:
+        if v == 1:
+            return ((ch, 1), (ch, 2))
+        return ((ch, v + 1),)
+    return ((ch, v),)
+
+
+def wlc_ref_label(parts: tuple) -> str:
+    return "+".join(f"{p[0]}:{p[1]}" for p in parts)
+
+
+def is_plain_1to1(ch: int, v: int, parts: tuple) -> bool:
+    return parts == ((ch, v),)
+
+
+# Verse-number difference slots: 171 (all slots of the 12 superscription chapters).
+EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
+for _ch in range(1, BATCH_CHAPTERS + 1):
+    for _v in slot_verse_numbers(_ch):
+        _parts = wlc_parts_for(_ch, _v)
+        if not is_plain_1to1(_ch, _v, _parts):
+            EXPECTED_HE_REF[(_ch, _v)] = wlc_ref_label(_parts)
+
+# Ketiv/qere pairs in Psalms 1..20 (slot key): 11 verses / 12 pairs.
+EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
+    (5, 8): [("הושר", "הַיְשַׁ֖ר")],            # WLC 5:9
+    (6, 3): [("ואת", "וְאַתָּ֥ה")],              # WLC 6:4
+    (9, 12): [("עניים", "עֲנָוִֽים")],            # WLC 9:13
+    (9, 18): [("ענוים", "עֲ֝נִיִּ֗ים")],           # WLC 9:19
+    (10, 5): [("דרכו", "דְרָכָ֨יו")],
+    (10, 10): [("ודכה", "יִדְכֶּ֥ה"), ("חלכאים", "חֵ֣יל כָּאִֽים")],
+    (10, 12): [("עניים", "עֲנָוִֽים")],
+    (11, 1): [("נודו", "נ֝֗וּדִי")],
+    (17, 11): [("סבבוני", "סְבָב֑וּנוּ")],
+    (17, 14): [("וצפינך", "וּֽצְפוּנְךָ֮")],
+    (18, 50): [("מגדל", "מַגְדִּיל֮")],           # WLC 18:51
+}
+EXPECTED_KETIV_ONLY: dict[tuple[int, int], str] = {}
+EXPECTED_QERE_ONLY: dict[tuple[int, int], str] = {}
+KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
+PASEQ = "\u05C0"
+MAQQEF = "\u05BE"
+SOF_PASUQ = "\u05C3"
+REVERSED_NUN = "\u05C6"
+PUNCTUM = "\u05C4"
+
+# Slots that do NOT end with sof pasuq: 13:5 only (first half of WLC 13:6).
+EXPECTED_NO_SOF_PASUQ_SLOTS: list[tuple[int, int]] = [(13, 5)]
+
+# Parentheses printed in the 1961 text: 9 verses — all "(셀라)" (9:16 is
+# "(힉가욘, 셀라)").
+EXPECTED_PAREN_VERSES: list[tuple[int, int]] = [
+    (3, 2), (3, 4), (3, 8), (4, 2), (4, 4), (7, 5), (9, 16), (9, 20), (20, 3),
+]
+# Commas printed in the 1961 text: 3 verses (3 commas — one each).
+EXPECTED_COMMA_VERSES: list[tuple[int, int]] = [(5, 2), (9, 16), (20, 7)]
+EXPECTED_COMMA_TOTAL = 3
+# Selah in WLC (slot key): 9 verses — exactly the 9 개역한글 "(셀라)" verses.
+EXPECTED_SELAH_SLOTS: list[tuple[int, int]] = [
+    (3, 2), (3, 4), (3, 8), (4, 2), (4, 4), (7, 5), (9, 16), (9, 20), (20, 3),
+]
+EXPECTED_SELAH_WLC_VERSES: list[tuple[int, int]] = [
+    (3, 3), (3, 5), (3, 9), (4, 3), (4, 5), (7, 6), (9, 17), (9, 21), (20, 4),
+]
+# No period `.`, square bracket, ellipsis or 낫표 in Psalms 1..20.
+EXPECTED_PERIOD_VERSES: list[tuple[int, int]] = []
+EXPECTED_BRACKET_VERSES: list[tuple[int, int]] = []
+EXPECTED_ELLIPSIS_VERSES: list[tuple[int, int]] = []
+EXPECTED_QUOTE_VERSES: list[tuple[int, int]] = []
+
+# Per-chapter slot counts carrying paseq / maqqef (parsed WLC reading text,
+# slot chapters 1..20). paseq 67 slots / 75 marks · maqqef 167 slots / 263 marks.
+EXPECTED_PASEQ_BY_CHAPTER = [3, 2, 2, 1, 6, 2, 3, 1, 3, 7, 2, 3, 3, 1, 3, 2, 3, 11, 5, 4]
+EXPECTED_MAQQEF_BY_CHAPTER = [5, 8, 5, 6, 11, 7, 11, 5, 10, 10, 4, 4, 4, 6, 4, 11, 4, 35, 11, 6]
+EXPECTED_PASEQ_MARKS = 75
+EXPECTED_MAQQEF_MARKS = 263
+# WLC notes in chapters 1..20: 195 = 176 KJV markers + 12 variant + 7 editorial.
+EXPECTED_WLC_NOTES_TOTAL = 195
+EXPECTED_WLC_KJV_NOTES = 176
+EXPECTED_WLC_VARIANT_NOTES = 12
+EXPECTED_WLC_EDITORIAL_NOTES = 7
+EXPECTED_WLC_KJV_BY_CHAPTER = [0, 0, 8, 8, 12, 10, 17, 9, 20, 0, 1, 8, 6, 1, 1, 1, 1, 50, 14, 9]
+# WLC verses whose reading text splits into two KJV-marked parts:
+# 11:1·14:1·15:1·16:1·17:1 (표제 ahead of the KJV verse 1 marker) and 13:6
+# (KJV 13:5 + KJV 13:6 in one WLC verse).
+EXPECTED_SPLIT_WLC_VERSES = [(11, 1), (14, 1), (15, 1), (16, 1), (17, 1), (13, 6)]
+
+EXPECTED_OT_ENTRIES = [
+    {"code": "GEN", "slug": "gen", "name": "창세기", "name_en": "Genesis", "testament": "OT",
+     "chapters": 50, "total_chapters": 50, "is_partial": False, "verse_slots": 1533,
+     "ko_verses": 1533, "he_verses": 1533, "path": "data/books/gen.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "EXO", "slug": "exo", "name": "출애굽기", "name_en": "Exodus", "testament": "OT",
+     "chapters": 40, "total_chapters": 40, "is_partial": False, "verse_slots": 1213,
+     "ko_verses": 1213, "he_verses": 1213, "path": "data/books/exo.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "LEV", "slug": "lev", "name": "레위기", "name_en": "Leviticus", "testament": "OT",
+     "chapters": 27, "total_chapters": 27, "is_partial": False, "verse_slots": 859,
+     "ko_verses": 859, "he_verses": 859, "path": "data/books/lev.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "NUM", "slug": "num", "name": "민수기", "name_en": "Numbers", "testament": "OT",
+     "chapters": 36, "total_chapters": 36, "is_partial": False, "verse_slots": 1288,
+     "ko_verses": 1288, "he_verses": 1288, "path": "data/books/num.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "DEU", "slug": "deu", "name": "신명기", "name_en": "Deuteronomy", "testament": "OT",
+     "chapters": 34, "total_chapters": 34, "is_partial": False, "verse_slots": 959,
+     "ko_verses": 956, "he_verses": 959, "path": "data/books/deu.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "JOS", "slug": "jos", "name": "여호수아", "name_en": "Joshua", "testament": "OT",
+     "chapters": 24, "total_chapters": 24, "is_partial": False, "verse_slots": 658,
+     "ko_verses": 657, "he_verses": 658, "path": "data/books/jos.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "JDG", "slug": "jdg", "name": "사사기", "name_en": "Judges", "testament": "OT",
+     "chapters": 21, "total_chapters": 21, "is_partial": False, "verse_slots": 618,
+     "ko_verses": 618, "he_verses": 618, "path": "data/books/jdg.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "RUT", "slug": "rut", "name": "룻기", "name_en": "Ruth", "testament": "OT",
+     "chapters": 4, "total_chapters": 4, "is_partial": False, "verse_slots": 85,
+     "ko_verses": 85, "he_verses": 85, "path": "data/books/rut.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "1SA", "slug": "1sa", "name": "사무엘상", "name_en": "1 Samuel", "testament": "OT",
+     "chapters": 31, "total_chapters": 31, "is_partial": False, "verse_slots": 809,
+     "ko_verses": 809, "he_verses": 809, "path": "data/books/1sa.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "2SA", "slug": "2sa", "name": "사무엘하", "name_en": "2 Samuel", "testament": "OT",
+     "chapters": 24, "total_chapters": 24, "is_partial": False, "verse_slots": 695,
+     "ko_verses": 695, "he_verses": 695, "path": "data/books/2sa.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "1KI", "slug": "1ki", "name": "열왕기상", "name_en": "1 Kings", "testament": "OT",
+     "chapters": 22, "total_chapters": 22, "is_partial": False, "verse_slots": 816,
+     "ko_verses": 816, "he_verses": 816, "path": "data/books/1ki.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "2KI", "slug": "2ki", "name": "열왕기하", "name_en": "2 Kings", "testament": "OT",
+     "chapters": 25, "total_chapters": 25, "is_partial": False, "verse_slots": 719,
+     "ko_verses": 719, "he_verses": 719, "path": "data/books/2ki.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "1CH", "slug": "1ch", "name": "역대상", "name_en": "1 Chronicles", "testament": "OT",
+     "chapters": 29, "total_chapters": 29, "is_partial": False, "verse_slots": 942,
+     "ko_verses": 941, "he_verses": 942, "path": "data/books/1ch.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "2CH", "slug": "2ch", "name": "역대하", "name_en": "2 Chronicles", "testament": "OT",
+     "chapters": 36, "total_chapters": 36, "is_partial": False, "verse_slots": 822,
+     "ko_verses": 822, "he_verses": 822, "path": "data/books/2ch.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "EZR", "slug": "ezr", "name": "에스라", "name_en": "Ezra", "testament": "OT",
+     "chapters": 10, "total_chapters": 10, "is_partial": False, "verse_slots": 280,
+     "ko_verses": 280, "he_verses": 280, "path": "data/books/ezr.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "NEH", "slug": "neh", "name": "느헤미야", "name_en": "Nehemiah", "testament": "OT",
+     "chapters": 13, "total_chapters": 13, "is_partial": False, "verse_slots": 406,
+     "ko_verses": 406, "he_verses": 405, "path": "data/books/neh.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "EST", "slug": "est", "name": "에스더", "name_en": "Esther", "testament": "OT",
+     "chapters": 10, "total_chapters": 10, "is_partial": False, "verse_slots": 167,
+     "ko_verses": 167, "he_verses": 167, "path": "data/books/est.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+    {"code": "JOB", "slug": "job", "name": "욥기", "name_en": "Job", "testament": "OT",
+     "chapters": 42, "total_chapters": 42, "is_partial": False, "verse_slots": 1068,
+     "ko_verses": 1068, "he_verses": 1068, "path": "data/books/job.json",
+     "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False},
+]
+EXPECTED_PSA_ENTRY = {
+    "code": "PSA", "slug": "psa", "name": "시편", "name_en": "Psalms", "testament": "OT",
+    "chapters": 20, "total_chapters": 150, "is_partial": True, "verse_slots": 252,
+    "ko_verses": 252, "he_verses": 252, "path": "data/books/psa.json",
+    "editions": {"ko": "krv1961", "he": "wlc"}, "he_is_translation": False,
+}
+EXPECTED_NT_ENTRIES = [
+    ("MAT", "mat", "마태복음", "Gospel of Matthew", 28, 1071, 1068, 1071),
+    ("MRK", "mrk", "마가복음", "Gospel of Mark", 16, 678, 674, 678),
+    ("LUK", "luk", "누가복음", "Gospel of Luke", 24, 1151, 1149, 1151),
+    ("JHN", "jhn", "요한복음", "Gospel of John", 21, 879, 879, 879),
+    ("ACT", "act", "사도행전", "Acts of the Apostles", 28, 1007, 1003, 1007),
+    ("ROM", "rom", "로마서", "Epistle to the Romans", 16, 433, 431, 433),
+    ("1CO", "1co", "고린도전서", "First Epistle to the Corinthians", 16, 437, 437, 437),
+    ("2CO", "2co", "고린도후서", "Second Epistle to the Corinthians", 13, 256, 256, 256),
+    ("GAL", "gal", "갈라디아서", "Epistle to the Galatians", 6, 149, 149, 149),
+    ("EPH", "eph", "에베소서", "Epistle to the Ephesians", 6, 155, 155, 155),
+    ("PHP", "php", "빌립보서", "Epistle to the Philippians", 4, 104, 104, 104),
+    ("COL", "col", "골로새서", "Epistle to the Colossians", 4, 95, 95, 95),
+    ("1TH", "1th", "데살로니가전서", "First Epistle to the Thessalonians", 5, 89, 89, 89),
+    ("2TH", "2th", "데살로니가후서", "Second Epistle to the Thessalonians", 3, 47, 47, 47),
+    ("1TI", "1ti", "디모데전서", "First Epistle to Timothy", 6, 113, 113, 113),
+    ("2TI", "2ti", "디모데후서", "Second Epistle to Timothy", 4, 83, 83, 83),
+    ("TIT", "tit", "디도서", "Epistle to Titus", 3, 46, 46, 46),
+    ("PHM", "phm", "빌레몬서", "Epistle to Philemon", 1, 25, 25, 25),
+    ("HEB", "heb", "히브리서", "Epistle to the Hebrews", 13, 303, 303, 303),
+    ("JAS", "jas", "야고보서", "Epistle of James", 5, 108, 108, 108),
+    ("1PE", "1pe", "베드로전서", "First Epistle of Peter", 5, 105, 105, 105),
+    ("2PE", "2pe", "베드로후서", "Second Epistle of Peter", 3, 61, 61, 61),
+    ("1JN", "1jn", "요한일서", "First Epistle of John", 5, 105, 105, 105),
+    ("2JN", "2jn", "요한이서", "Second Epistle of John", 1, 13, 13, 13),
+    ("3JN", "3jn", "요한삼서", "Third Epistle of John", 1, 15, 15, 15),
+    ("JUD", "jud", "유다서", "Epistle of Jude", 1, 25, 25, 25),
+    ("REV", "rev", "요한계시록", "Book of Revelation", 22, 404, 404, 404),
+]
+
+checks = []
+
+
+def check(name: str, cond: bool, detail: str = "") -> bool:
+    checks.append((name, bool(cond), detail))
+    if not cond:
+        print(f"FAIL {name}" + (f" :: {detail}" if detail else ""))
+    return bool(cond)
+
+
+def he_letters(s: str) -> str:
+    """Hebrew letters only (no niqqud, no maqqef/paseq/sof pasuq, no spaces)."""
+    return (NIQQUD_RE.sub("", s).replace(MAQQEF, "").replace(PASEQ, "")
+            .replace(SOF_PASUQ, "").replace(" ", ""))
+
+
+def vmap_find(data: dict, ch_num: int, v_num: int) -> dict:
+    for c in data.get("chapters", []):
+        if c.get("chapter") == ch_num:
+            for x in c.get("verses", []):
+                if x.get("v") == v_num:
+                    return x
+    return {}
+
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def append_word(out: list[str], word: str, after_maqqef: bool) -> None:
+    if out and not after_maqqef and out[-1] != " " and not out[-1].endswith(" "):
+        out.append(" ")
+    out.append(word)
+
+
+def ends_with_sof_pasuq(text: str) -> bool:
+    if text.endswith(REVERSED_NUN):
+        text = text[:-1]
+    return text.endswith(SOF_PASUQ)
+
+
+def nfc(s: str) -> str:
+    return unicodedata.normalize("NFC", s)
+
+
+def parse_wlc_verse(v_el):
+    """Reading text (+ ketiv/qere pairs, ketiv-only, KJV-marked parts).
+
+    Same rules as build_psa_data.py: qere at the ketiv slot, "/" dropped,
+    notes not verse text; a KJV marker after text starts a new part.
+    """
+    out: list[str] = []
+    after_maqqef = False
+    pending_ketivs: list[str] = []
+    pairs: list[tuple[str, str]] = []
+    ketiv_only: list[str] = []
+    parts: list[str] = []
+
+    def flush_part() -> None:
+        s = "".join(out)
+        if s:
+            parts.append(s)
+        out.clear()
+
+    for el in list(v_el):
+        tag = el.tag.split("}")[-1]
+        if tag == "w":
+            wtxt = (el.text or "") + "".join(
+                (chd.text or "") + (chd.tail or "") for chd in list(el)
+            )
+            wtxt = wtxt.strip().replace("/", "")
+            if el.attrib.get("type") == "x-ketiv":
+                pending_ketivs.append(wtxt)
+                continue
+            append_word(out, wtxt, after_maqqef)
+            after_maqqef = False
+        elif tag == "seg":
+            if el.attrib.get("subType") == "x-ketiv":
+                continue
+            typ = el.attrib.get("type")
+            if typ == "x-maqqef":
+                out.append(MAQQEF)
+                after_maqqef = True
+            elif typ == "x-sof-pasuq":
+                out.append(SOF_PASUQ)
+                after_maqqef = False
+            elif typ == "x-paseq":
+                if out and not out[-1].endswith(" "):
+                    out.append(" ")
+                out.append(PASEQ)
+                after_maqqef = False
+            elif typ == "x-reversednun":
+                out.append(REVERSED_NUN)
+                after_maqqef = False
+            elif typ in ("x-pe", "x-samekh"):
+                pass
+        elif tag == "note":
+            if el.attrib.get("type") == "variant":
+                rdg = el.find(f"{WLC_NS}rdg")
+                if rdg is not None:
+                    qt = "".join(rdg.itertext()).strip().replace("/", "")
+                    if not qt:
+                        if pending_ketivs:
+                            kw = " ".join(pending_ketivs)
+                            append_word(out, kw, after_maqqef)
+                            after_maqqef = False
+                            ketiv_only.append(kw)
+                            pending_ketivs = []
+                        continue
+                    if pending_ketivs:
+                        pairs.append((" ".join(pending_ketivs), qt))
+                        pending_ketivs = []
+                    append_word(out, qt, after_maqqef)
+                    after_maqqef = False
+            else:
+                if "".join(el.itertext()).strip().startswith("KJV:"):
+                    if "".join(out):
+                        flush_part()
+                        after_maqqef = False
+    flush_part()
+    if pending_ketivs:
+        raise SystemExit(f"ketiv without qere ({pending_ketivs}) in {v_el.attrib.get('osisID', '?')}")
+    return " ".join(parts), pairs, ketiv_only, parts
+
+
+def wlc_text_for_slot(ch: int, v: int, wlc_whole: dict, split_parts: dict) -> str:
+    parts = wlc_parts_for(ch, v)
+    out: list[str] = []
+    for p in parts:
+        if len(p) == 3:
+            pieces = split_parts.get((p[0], p[1]))
+            if not pieces or len(pieces) != 2:
+                raise SystemExit(f"WLC {p[0]}:{p[1]} is not split into two KJV-marked parts")
+            out.append(pieces[0] if p[2] == "first" else pieces[1])
+        else:
+            out.append(wlc_whole.get(p, ""))
+    return " ".join(out)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default="data/books/psa.json")
+    ap.add_argument("--index", default="data/index.json")
+    ap.add_argument("--krv", default=None, help="optional path to krv1961.sqlite")
+    ap.add_argument("--wlc", default=None, help="optional path to openscriptures/morphhb wlc/Ps.xml")
+    args = ap.parse_args()
+
+    with open(args.index, encoding="utf-8") as f:
+        index = json.load(f)
+    with open(args.data, encoding="utf-8") as f:
+        data = json.load(f)
+
+    loaded_n = len(data.get("chapters", []))
+    expected_no_sof = [(c, v) for (c, v) in EXPECTED_NO_SOF_PASUQ_SLOTS if c <= loaded_n]
+    expected_omitted = [(c, v) for (c, v) in EXPECTED_KO_OMITTED_ALL if c <= loaded_n]
+
+    # 1. structure
+    check("index schema_version == 1", index.get("schema_version") == 1)
+    entries = index.get("books", [])
+    check("index has 46 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + 27 NT)",
+          len(entries) == 46, str(len(entries)))
+    ch_entries = [b for b in entries if b.get("code") == "PSA" or b.get("slug") == "psa"]
+    check("index has exactly one PSA entry", len(ch_entries) == 1, str(len(ch_entries)))
+    ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
+    nt_entries = entries[ot_count:]
+    check("index has 19 OT entries before the NT entries (GEN .. JOB + PSA)", ot_count == 19, str(ot_count))
+    for i, exp in enumerate(EXPECTED_OT_ENTRIES):
+        pos = "first" if i == 0 else f"{i + 1}th"
+        check(f"{exp['code']} stays the {pos} entry (unchanged) ".strip(),
+              len(entries) > i and entries[i] == exp,
+              str(entries[i]) if len(entries) > i else None)
+    check("PSA is the nineteenth entry (after JOB, before NT)",
+          len(entries) > 18 and entries[18] == EXPECTED_PSA_ENTRY,
+          str(entries[18]) if len(entries) > 18 else None)
+    check("the 27 NT entries follow the Old Testament entries in the same order",
+          len(nt_entries) == len(EXPECTED_NT_ENTRIES) and all(
+              nt_entries[i].get("code") == exp[0] and nt_entries[i].get("slug") == exp[1]
+              for i, exp in enumerate(EXPECTED_NT_ENTRIES)
+          ), str([b.get("code") for b in nt_entries]))
+    for i, (code, slug, name, name_en, chapters, slots, ko, he) in enumerate(EXPECTED_NT_ENTRIES):
+        if i >= len(nt_entries):
+            break
+        e = nt_entries[i]
+        check(f"index {code} entry untouched (chapters {chapters}, verse_slots {slots})",
+              e.get("code") == code and e.get("slug") == slug and e.get("name") == name
+              and e.get("name_en") == name_en and e.get("testament") == "NT"
+              and e.get("chapters") == chapters and e.get("verse_slots") == slots
+              and e.get("ko_verses") == ko and e.get("he_verses") == he
+              and e.get("path") == f"data/books/{slug}.json"
+              and e.get("editions") == {"ko": "krv1961", "he": "delitzsch"}
+              and e.get("he_is_translation") is True,
+              str(e))
+    if ch_entries:
+        entry = ch_entries[0]
+        check("index PSA path", entry.get("path") == "data/books/psa.json")
+        check("index PSA slug", entry.get("slug") == "psa")
+        check("index PSA name", entry.get("name") == "시편")
+        check("index PSA name_en", entry.get("name_en") == "Psalms")
+        check("index PSA testament OT", entry.get("testament") == "OT")
+        check("index PSA chapters == loaded chapters", entry.get("chapters") == loaded_n,
+              f"{entry.get('chapters')} vs {loaded_n}")
+        check("index PSA total_chapters == 150", entry.get("total_chapters") == TOTAL_CHAPTERS,
+              str(entry.get("total_chapters")))
+        check("index PSA is_partial matches loaded chapters (true at 20)",
+              entry.get("is_partial") is (loaded_n < TOTAL_CHAPTERS),
+              f"{entry.get('is_partial')} (loaded {loaded_n})")
+        check("index PSA editions ko=krv1961 he=wlc", entry.get("editions") == {"ko": "krv1961", "he": "wlc"})
+        check("index PSA he_is_translation = false", entry.get("he_is_translation") is False)
+        check("index PSA verse_slots matches data", entry.get("verse_slots") == data["counts"]["verse_slots"])
+        check("index PSA ko_verses matches data", entry.get("ko_verses") == data["counts"]["ko_verses"])
+        check("index PSA he_verses matches data", entry.get("he_verses") == data["counts"]["he_verses"])
+
+    check("book code PSA", data["book"]["code"] == "PSA")
+    check("book slug psa", data["book"]["slug"] == "psa")
+    check("book name 시편", data["book"]["name"] == "시편")
+    check("book name_en Psalms", data["book"].get("name_en") == "Psalms")
+    check("book testament OT", data["book"].get("testament") == "OT")
+    check("book chapters == loaded chapters", data["book"]["chapters"] == loaded_n,
+          f"{data['book']['chapters']} vs {loaded_n}")
+    check("book total_chapters == 150", data["book"].get("total_chapters") == TOTAL_CHAPTERS,
+          str(data["book"].get("total_chapters")))
+    check("book is_partial matches loaded chapters", data["book"].get("is_partial") is (loaded_n < TOTAL_CHAPTERS),
+          f"{data['book'].get('is_partial')} (loaded {loaded_n})")
+    check(f"data chapters length is a defined batch boundary {BATCH_BOUNDARIES} (20 partial)",
+          loaded_n in BATCH_BOUNDARIES, str(loaded_n))
+    check("loaded at a defined batch boundary: is_partial matches loaded chapters (true at 20)",
+          loaded_n in BATCH_BOUNDARIES and data["book"]["is_partial"] is (loaded_n < TOTAL_CHAPTERS),
+          f"{loaded_n} / is_partial={data['book'].get('is_partial')}")
+
+    ed = data.get("editions", {})
+    check("editions.he WLC (id wlc, is_translation false, badge 원문)",
+          ed.get("he", {}).get("id") == "wlc" and ed.get("he", {}).get("is_translation") is False
+          and ed.get("he", {}).get("badge") == "원문")
+    check("editions.he source_commit == pinned morphhb commit",
+          ed.get("he", {}).get("source_commit") == EXPECTED_WLC_COMMIT)
+    check("editions.he source_sha256 == pinned Ps.xml SHA-256",
+          ed.get("he", {}).get("source_sha256") == EXPECTED_WLC_PSA_SHA256)
+    check("editions.ko id krv1961", ed.get("ko", {}).get("id") == "krv1961")
+
+    # 2. walk raw JSON for leaks
+    def walk(node, path="", out=None):
+        if out is None:
+            out = []
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, f"{path}.{k}", out)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{path}[{i}]", out)
+        elif node is None:
+            out.append((path, "NULL"))
+        elif isinstance(node, str):
+            if node.strip() == "" or node in ("undefined", "null", "None", "NaN"):
+                out.append((path, "BAD_STRING:" + node[:20]))
+        return out
+
+    leaks = walk(data)
+    bad_leaks = []
+    for path, kind in leaks:
+        if kind == "NULL" and path.endswith(".ko"):
+            continue
+        bad_leaks.append((path, kind))
+    check("no null/undefined/empty string leaks", len(bad_leaks) == 0, str(bad_leaks[:5]))
+
+    # 3-5. per-chapter audit
+    print()
+    print(f"{'장':>3} | {'KRV':>4} | {'WLC':>5} | {'상태':<8} | 비고")
+    print("----+------+-------+----------+-------------------------------------")
+    total_ko = 0
+    total_he = 0
+    total_slots = 0
+    omitted_found = []
+    missing_hebrew = 0
+    niqqud_missing = 0
+    sof_pasuq_missing = 0
+    ko_mismatch = 0
+    he_mismatch = 0
+    paseq_verses = 0
+    maqqef_verses = 0
+    he_ref_found: list[tuple[int, int]] = []
+    wlc_used: list[tuple[int, int]] = []
+    no_sof_expected_found: list[tuple[int, int]] = []
+    reversed_found: list[tuple[int, int]] = []
+    puncta_found: list[tuple[int, int]] = []
+
+    krv_src = None
+    if args.krv:
+        con = sqlite3.connect(f"file:{args.krv}?mode=ro", uri=True)
+        krv_src = {}
+        for c, v, t in con.execute("SELECT chapter, verse, text FROM verses WHERE book_code='PSA'"):
+            krv_src[(int(c), int(v))] = t
+        con.close()
+
+    wlc_src = None
+    split_parts: dict[tuple[int, int], list[str]] = {}
+    wlc_notes_total = wlc_kjv = wlc_variant = wlc_editorial = 0
+    wlc_kjv_by_chapter = [0] * BATCH_CHAPTERS
+    split_wlc_verses: list[tuple[int, int]] = []
+    selah_wlc_verses: list[tuple[int, int]] = []
+    large_letters: list[tuple[int, int, str]] = []
+    suspended_wlc: list[tuple[int, int]] = []
+    qere_wlc_verses = 0
+    qere_wlc_pairs = 0
+    if args.wlc:
+        digest = sha256_file(args.wlc)
+        check("WLC Ps.xml SHA-256 matches pinned source", digest == EXPECTED_WLC_PSA_SHA256, digest)
+        root = ET.parse(args.wlc).getroot()
+        mark = root.find('.//o:div[@osisID="Ps"]', OSIS_NS)
+        wlc_src = {}
+        for ch_el in mark.findall("o:chapter", OSIS_NS):
+            cn = int(ch_el.attrib["osisID"].split(".")[1])
+            for v_el in ch_el.findall("o:verse", OSIS_NS):
+                vn = int(v_el.attrib["osisID"].split(".")[2])
+                text, pairs, ketiv_only, parts = parse_wlc_verse(v_el)
+                wlc_src[(cn, vn)] = text
+                if cn <= loaded_n:
+                    if len(parts) > 1:
+                        split_wlc_verses.append((cn, vn))
+                        split_parts[(cn, vn)] = parts
+                    if pairs:
+                        qere_wlc_verses += 1
+                        qere_wlc_pairs += len(pairs)
+                    words = [he_letters(w) for w in text.replace(MAQQEF, " ").replace(PASEQ, " ").split()]
+                    if "סלה" in words:
+                        selah_wlc_verses.append((cn, vn))
+                    for el in v_el.iter():
+                        if el.tag.endswith("seg") and el.attrib.get("type") in ("x-large", "x-small"):
+                            large_letters.append((cn, vn, el.text or ""))
+                        if el.tag.endswith("seg") and el.attrib.get("type") == "x-suspended":
+                            suspended_wlc.append((cn, vn))
+                    for n in list(v_el):
+                        if n.tag.split("}")[-1] == "note":
+                            wlc_notes_total += 1
+                            if n.attrib.get("type") == "variant":
+                                wlc_variant += 1
+                            elif "".join(n.itertext()).strip().startswith("KJV:"):
+                                wlc_kjv += 1
+                                wlc_kjv_by_chapter[cn - 1] += 1
+                            else:
+                                wlc_editorial += 1
+
+    for i, ch in enumerate(data["chapters"], 1):
+        ch_ok = ch.get("chapter") == i
+        verses = ch.get("verses", [])
+        vs = [x.get("v") for x in verses]
+        expected_vs = slot_verse_numbers(i)
+        contiguous = vs == expected_vs
+        ko_count = sum(1 for x in verses if x.get("ko") is not None)
+        he_count = sum(1 for x in verses if isinstance(x.get("he"), str) and x["he"])
+        om = [x["v"] for x in verses if x.get("ko_omitted") is True]
+        notes = []
+        if om:
+            notes.append("개역한글 미수록: " + ", ".join(f"{i}:{v}" for v in om) + " (히브리어만 표시)")
+            for v in om:
+                omitted_found.append((i, v))
+        if not ch_ok:
+            notes.append("chapter index mismatch")
+        if not contiguous:
+            notes.append("verse numbers do not match the printed 개역한글 slot numbers")
+        if ch.get("verse_count") != len(verses) or ch.get("ko_count") != ko_count or ch.get("he_count") != he_count:
+            notes.append("count fields mismatch")
+        if ch.get("omitted_ko_verses", []) != om:
+            notes.append("omitted_ko_verses mismatch")
+        if i <= BATCH_CHAPTERS and len(verses) != EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[i - 1]:
+            notes.append(f"expected {EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[i - 1]} verse slots (개역한글 슬롯)")
+        if i <= BATCH_CHAPTERS and ko_count != EXPECTED_KRV_CHAPTER_VERSE_COUNTS[i - 1]:
+            notes.append(f"expected {EXPECTED_KRV_CHAPTER_VERSE_COUNTS[i - 1]} KRV verses")
+
+        for x in verses:
+            ref = (i, x.get("v"))
+            he = x.get("he")
+            if not isinstance(he, str) or not HEBREW_LETTER_RE.search(he):
+                missing_hebrew += 1
+                notes.append(f"no Hebrew letters at {ref}")
+            if isinstance(he, str):
+                if not NIQQUD_RE.search(he):
+                    niqqud_missing += 1
+                if not ends_with_sof_pasuq(he):
+                    if ref in expected_no_sof:
+                        no_sof_expected_found.append(ref)
+                    else:
+                        sof_pasuq_missing += 1
+                        notes.append(f"no sof pasuq at {ref}")
+                elif ref in expected_no_sof:
+                    notes.append(f"unexpected sof pasuq at {ref} (exception list)")
+                if REVERSED_NUN in he:
+                    reversed_found.append(ref)
+                    notes.append(f"unexpected reversed nun at {ref}")
+                if PUNCTUM in he or "\u05C5" in he:
+                    puncta_found.append(ref)
+                    notes.append(f"unexpected punctum at {ref}")
+                if PASEQ in he:
+                    paseq_verses += 1
+                if MAQQEF in he:
+                    maqqef_verses += 1
+                stripped = NIQQUD_RE.sub("", he)
+                if stripped and not HEBREW_LETTER_RE.search(stripped):
+                    notes.append(f"strip check failed at {ref}")
+            ko = x.get("ko")
+            if ko is None:
+                if x.get("ko_omitted") is not True:
+                    notes.append(f"null ko without ko_omitted at {ref}")
+                if x.get("ko_note") != KO_OMITTED_NOTE:
+                    notes.append(f"ko_note mismatch at {ref}")
+                if ref not in EXPECTED_KO_OMITTED_ALL:
+                    notes.append(f"unexpected ko omission at {ref}")
+            else:
+                if x.get("ko_omitted") is not False:
+                    notes.append(f"ko present but ko_omitted not false at {ref}")
+                if krv_src is not None and krv_src.get(ref) != ko:
+                    ko_mismatch += 1
+                    notes.append(f"KRV mismatch at {ref}")
+                if krv_src is None and ref in EXPECTED_KO_OMITTED_ALL:
+                    notes.append(f"expected ko omission at {ref}")
+            # versification: KRV slot (i, v) maps to WLC part(s)
+            parts = wlc_parts_for(i, x.get("v"))
+            whole_refs = [(p[0], p[1]) for p in parts]
+            wlc_used.extend(whole_refs)
+            expected_ref_str = None if is_plain_1to1(i, x.get("v"), parts) else wlc_ref_label(parts)
+            he_ref = x.get("he_ref")
+            if expected_ref_str is not None:
+                if he_ref != expected_ref_str:
+                    notes.append(f"he_ref mismatch at {ref} (expected {expected_ref_str}, got {he_ref})")
+                he_ref_found.append(ref)
+            elif "he_ref" in x:
+                notes.append(f"unexpected he_ref at {ref}")
+            if wlc_src is not None:
+                expected_he = wlc_text_for_slot(i, x.get("v"), wlc_src, split_parts)
+                if expected_he != he:
+                    he_mismatch += 1
+                    notes.append(f"WLC mismatch at {ref} (WLC {wlc_ref_label(parts)})")
+            # ketiv/qere fields (a verse may carry several pairs)
+            expected_q = EXPECTED_QERE.get(ref)
+            if expected_q is not None:
+                ket = " ".join(k for k, _q in expected_q)
+                qer = " ".join(q for _k, q in expected_q)
+                if not (x.get("ketiv") == ket and x.get("qere") == qer):
+                    notes.append(f"ketiv/qere fields mismatch at {ref}")
+                for k_i, q_i in expected_q:
+                    if q_i not in he or k_i in he.replace(q_i, ""):
+                        notes.append(f"he does not carry qere reading at {ref}")
+                if not isinstance(x.get("he_note"), str) or "케티브" not in x.get("he_note", ""):
+                    notes.append(f"he_note missing at {ref}")
+            elif "ketiv" in x or "qere" in x:
+                notes.append(f"unexpected ketiv/qere fields at {ref}")
+            # verse-number difference note (KRV ref vs WLC ref)
+            if expected_ref_str is not None:
+                note = x.get("he_note")
+                if not (isinstance(note, str) and "절 번호 차이" in note
+                        and f"개역한글 {ref[0]}:{ref[1]}" in note
+                        and f"WLC {expected_ref_str}" in note):
+                    notes.append(f"he_note verse-ref mismatch at {ref}")
+                if ref in SPLIT_SLOTS:
+                    word = "앞부분" if SPLIT_SLOTS[ref][2] == "first" else "뒷부분"
+                    if "두 절로 나누어" not in (note or "") or word not in (note or ""):
+                        notes.append(f"split he_note missing at {ref}")
+            elif "he_note" in x and expected_q is None:
+                notes.append(f"unexpected he_note at {ref}")
+
+        status = "OK" if not notes else "CHECK"
+        print(f"{i:>3} | {ko_count:>4} | {he_count:>5} | {status:<8} | {'; '.join(notes) if notes else '-'}")
+        total_ko += ko_count
+        total_he += he_count
+        total_slots += len(verses)
+
+    print("----+------+-------+----------+-------------------------------------")
+    print(f"합계 | {total_ko:>4} | {total_he:>5} |          | {total_slots} verse slots, 개역한글 미수록 {len(omitted_found)}절")
+    print()
+
+    expected_slots = sum(EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[:loaded_n])
+    expected_wlc_total = sum(EXPECTED_CHAPTER_VERSE_COUNTS[:loaded_n])
+    expected_krv_total = sum(EXPECTED_KRV_CHAPTER_VERSE_COUNTS[:loaded_n])
+    check("total verse slots matches pinned 개역한글 slot counts (252 at 1..20)",
+          total_slots == expected_slots, f"{total_slots} vs {expected_slots}")
+    check("total KRV rows matches pinned KRV chapter counts (252 at 1..20)",
+          total_ko == expected_krv_total, f"{total_ko} vs {expected_krv_total}")
+    expected_refs = sorted(ref for ref in EXPECTED_HE_REF if ref[0] <= loaded_n)
+    check("verse-number difference verses (he_ref + he_note) match expected (171 slots: all of ch3-9,12,13,18,19,20)",
+          sorted(he_ref_found) == expected_refs,
+          f"{len(he_ref_found)} vs {len(expected_refs)}")
+    check("chapters 1, 2, 10, 11, 14, 15, 16, 17 have no verse-number difference (1:1 with WLC, no he_ref)",
+          [r for r in he_ref_found if r[0] in (1, 2, 10, 11, 14, 15, 16, 17)] == [],
+          str([r for r in he_ref_found if r[0] in (1, 2, 10, 11, 14, 15, 16, 17)][:5]))
+    check("WLC verse count matches slots (one he text per slot; 13:6 split over slots 13:5+13:6)",
+          total_he == total_slots, f"{total_he} vs {total_slots}")
+    check("KRV verse count matches slots minus omissions", total_ko == total_slots - len(expected_omitted),
+          f"{total_ko} vs {total_slots - len(expected_omitted)}")
+    check("omitted verses match expected subset for loaded chapters (Psalms 1..20: none)",
+          omitted_found == expected_omitted, f"{omitted_found} vs {expected_omitted}")
+    check("data.counts match totals", data["counts"] == {
+        "chapters": loaded_n, "verse_slots": total_slots, "ko_verses": total_ko, "he_verses": total_he,
+        "ko_omitted": [{"chapter": c, "verse": v} for c, v in omitted_found],
+    }, str(data["counts"]))
+    check("every verse has Hebrew letters", missing_hebrew == 0, str(missing_hebrew))
+    check("every verse has niqqud/cantillation marks", niqqud_missing == 0, str(niqqud_missing))
+    check("every verse ends with sof pasuq except slot 13:5 (first half of WLC 13:6)",
+          sof_pasuq_missing == 0, str(sof_pasuq_missing))
+    check("no-sof-pasuq exception present: 13:5 only (first half of WLC 13:6)",
+          no_sof_expected_found == expected_no_sof,
+          f"{no_sof_expected_found} vs {expected_no_sof}")
+    check(f"no reversed nun (U+05C6) anywhere in Psalms 1..{loaded_n}", reversed_found == [],
+          str(reversed_found))
+    check("no puncta extraordinaria (U+05C4/U+05C5) in Psalms 1..20", puncta_found == [],
+          f"{puncta_found}")
+    exp_maqqef = sum(EXPECTED_MAQQEF_BY_CHAPTER[:loaded_n])
+    exp_paseq = sum(EXPECTED_PASEQ_BY_CHAPTER[:loaded_n])
+    check(f"chapters 1..{loaded_n}: maqqef in {exp_maqqef} slots", maqqef_verses == exp_maqqef, str(maqqef_verses))
+    check(f"chapters 1..{loaded_n}: paseq in {exp_paseq} slots", paseq_verses == exp_paseq, str(paseq_verses))
+    paseq_marks = sum(x.get("he", "").count(PASEQ) for ch in data["chapters"] for x in ch["verses"])
+    maqqef_marks = sum(x.get("he", "").count(MAQQEF) for ch in data["chapters"] for x in ch["verses"])
+    check(f"chapters 1..{loaded_n}: paseq marks total 75", paseq_marks == EXPECTED_PASEQ_MARKS, str(paseq_marks))
+    check(f"chapters 1..{loaded_n}: maqqef marks total 263", maqqef_marks == EXPECTED_MAQQEF_MARKS, str(maqqef_marks))
+    check(f"chapters 1..{loaded_n}: no large/small letters",
+          large_letters == [] if wlc_src is not None
+          else not any("x-large" in x.get("he", "") for ch in data["chapters"] for x in ch["verses"]),
+          str(large_letters))
+    if wlc_src is not None:
+        check("WLC x-suspended <seg> (suspended letter inside a word): none in 1..20",
+              suspended_wlc == [], str(suspended_wlc))
+    if krv_src is not None:
+        check("KRV text verbatim vs sqlite", ko_mismatch == 0, str(ko_mismatch))
+        check("sqlite PSA rows == 2457", len(krv_src) == EXPECTED_KRV_VERSES, str(len(krv_src)))
+    if wlc_src is not None:
+        check("WLC text verbatim vs Ps.xml (reading text, qere at the ketiv slot, KJV markers split)",
+              he_mismatch == 0, str(he_mismatch))
+        check("Ps.xml WLC verses == 2527 (whole book)", len(wlc_src) == EXPECTED_WLC_VERSES, str(len(wlc_src)))
+        exp_used = [
+            (p[0], p[1])
+            for c in range(1, loaded_n + 1)
+            for v in slot_verse_numbers(c)
+            for p in wlc_parts_for(c, v)
+        ]
+        check(f"every WLC verse 1..{loaded_n} is used (250 slots 1:1 + 12 merged title slots + WLC 13:6 split over 2 slots)",
+              set(wlc_used) == set(exp_used)
+              and len(wlc_used) == len(exp_used) == expected_wlc_total + 1
+              and len(set(wlc_used)) == expected_wlc_total
+              and sorted(r for r in set(wlc_used) if wlc_used.count(r) > 1) == [(13, 6)],
+              f"used {len(wlc_used)} (distinct {len(set(wlc_used))}) expected {len(exp_used)} (distinct {expected_wlc_total})")
+        check(f"mapped WLC refs cover WLC Ps 1..{loaded_n} source exactly once (13:6 twice)",
+              set(wlc_used) == {k for k in wlc_src if k[0] <= loaded_n},
+              f"used {len(set(wlc_used))} vs source {len([k for k in wlc_src if k[0] <= loaded_n])}")
+        if krv_src is not None:
+            krv_batch = {k for k in krv_src if k[0] <= loaded_n}
+            wlc_batch = {k for k in wlc_src if k[0] <= loaded_n}
+            check(f"source Ps 1..{loaded_n}: KRV {expected_krv_total} rows and WLC {expected_wlc_total} verses",
+                  len(krv_batch) == expected_krv_total and len(wlc_batch) == expected_wlc_total,
+                  f"KRV {len(krv_batch)} WLC {len(wlc_batch)} vs {expected_krv_total} / {expected_wlc_total}")
+            check("source WLC chapter counts 1..20 match pinned counts",
+                  all(len([1 for (c, _v) in wlc_batch if c == i]) == EXPECTED_CHAPTER_VERSE_COUNTS[i - 1]
+                      for i in range(1, loaded_n + 1)))
+            check("source KRV chapter counts 1..20 match pinned counts",
+                  all(len([1 for (c, _v) in krv_batch if c == i]) == EXPECTED_KRV_CHAPTER_VERSE_COUNTS[i - 1]
+                      for i in range(1, loaded_n + 1)))
+            check("source WLC verses 1..20 all end with sof pasuq (263/263)",
+                  all(ends_with_sof_pasuq(t) for k, t in wlc_src.items() if k[0] <= loaded_n))
+            check("WLC notes 1..20: 195 total = 176 KJV markers + 12 variant + 7 editorial",
+                  (wlc_notes_total, wlc_kjv, wlc_variant, wlc_editorial)
+                  == (EXPECTED_WLC_NOTES_TOTAL, EXPECTED_WLC_KJV_NOTES, EXPECTED_WLC_VARIANT_NOTES, EXPECTED_WLC_EDITORIAL_NOTES),
+                  f"{wlc_notes_total} = {wlc_kjv} + {wlc_variant} + {wlc_editorial}")
+            check("WLC KJV marker counts by chapter 1..20",
+                  wlc_kjv_by_chapter == EXPECTED_WLC_KJV_BY_CHAPTER, str(wlc_kjv_by_chapter))
+            check("WLC verses split into two KJV-marked parts: 11:1, 14:1, 15:1, 16:1, 17:1 and 13:6 only",
+                  sorted(split_wlc_verses) == sorted(EXPECTED_SPLIT_WLC_VERSES),
+                  str(sorted(split_wlc_verses)))
+            check("WLC ketiv/qere in 1..20: 11 verses / 12 pairs",
+                  (qere_wlc_verses, qere_wlc_pairs) == (len(EXPECTED_QERE), sum(len(v) for v in EXPECTED_QERE.values())),
+                  f"{qere_wlc_verses} / {qere_wlc_pairs}")
+            check("WLC selah (סֶלָה) in 1..20: 9 verses (3:3, 3:5, 3:9, 4:3, 4:5, 7:6, 9:17, 9:21, 20:4)",
+                  sorted(selah_wlc_verses) == sorted(EXPECTED_SELAH_WLC_VERSES),
+                  str(sorted(selah_wlc_verses)))
+
+    # verse-number mapping spot checks
+    ch3_refs = [x.get("he_ref") for x in data["chapters"][2]["verses"]]
+    check("ch3 he_ref = 3:1+3:2, 3:3, 3:4, 3:5, 3:6, 3:7, 3:8, 3:9 (superscription merged with verse 1)",
+          ch3_refs == ["3:1+3:2", "3:3", "3:4", "3:5", "3:6", "3:7", "3:8", "3:9"], str(ch3_refs))
+    x3_1 = vmap_find(data, 3, 1)
+    check("3:1 he_note = merged sentence (WLC 3:1와 3:2 절 본문을 이어 실었습니다)",
+          "개역한글 3:1" in x3_1.get("he_note", "") and "WLC 3:1+3:2" in x3_1.get("he_note", "")
+          and "WLC 3:1와 3:2 절 본문을 이어 실었습니다" in x3_1.get("he_note", ""),
+          x3_1.get("he_note", ""))
+    check("3:1 HE starts with the WLC 3:1 superscription מִזְמ֥וֹר לְדָוִ֑ד and joins WLC 3:2 (יְ֭הוָה …)",
+          x3_1.get("he", "").startswith("מִזְמ֥וֹר לְדָוִ֑ד") and "יְ֭הוָה" in x3_1.get("he", "")
+          and x3_1.get("he", "").count(SOF_PASUQ) == 2,
+          x3_1.get("he", "")[:60])
+    x3_8 = vmap_find(data, 3, 8)
+    check("3:8 he_ref 3:9 and HE ends with sof pasuq (selah verse: סֶּֽלָה׃)",
+          x3_8.get("he_ref") == "3:9" and x3_8.get("he", "").endswith("סֶּֽלָה׃")
+          and "(셀라)" in x3_8.get("ko", ""), x3_8.get("he", "")[-20:])
+
+    ch13 = data["chapters"][12]
+    ch13_refs = [x.get("he_ref") for x in ch13["verses"]]
+    check("ch13 he_ref = 13:1+13:2, 13:3, 13:4, 13:5, 13:6, 13:6 (WLC 13:6 split over KRV 13:5/13:6)",
+          ch13_refs == ["13:1+13:2", "13:3", "13:4", "13:5", "13:6", "13:6"], str(ch13_refs))
+    x13_5 = vmap_find(data, 13, 5)
+    x13_6 = vmap_find(data, 13, 6)
+    check("13:5 HE = first half of WLC 13:6 (וַאֲנִ֤י ׀ בְּחַסְדְּךָ֣ … בִּֽישׁוּעָ֫תֶ֥ךָ), no sof pasuq",
+          x13_5.get("he", "").startswith("וַאֲנִ֤י ׀ בְּחַסְדְּךָ֣") and x13_5.get("he", "").endswith("בִּֽישׁוּעָ֫תֶ֥ךָ")
+          and SOF_PASUQ not in x13_5.get("he", ""), x13_5.get("he", "")[-20:])
+    check("13:6 HE = second half of WLC 13:6 (אָשִׁ֥ירָה לַיהוָ֑ה … עָלָֽי׃), ends with sof pasuq",
+          x13_6.get("he", "").startswith("אָשִׁ֥ירָה לַיהוָ֑ה") and x13_6.get("he", "").endswith("עָלָֽי׃"),
+          x13_6.get("he", "")[:30])
+    check("13:5·13:6 he_note carry the split sentence (앞부분/뒷부분)",
+          "두 절로 나누어" in x13_5.get("he_note", "") and "앞부분" in x13_5.get("he_note", "")
+          and "두 절로 나누어" in x13_6.get("he_note", "") and "뒷부분" in x13_6.get("he_note", ""),
+          x13_5.get("he_note", "") + " | " + x13_6.get("he_note", ""))
+    check("13:5 ko = 나는 오직 주의 인자하심을 의뢰하였사오니 … · 13:6 ko = 내가 여호와를 찬송하리니 …",
+          x13_5.get("ko", "").startswith("나는 오직 주의 인자하심을 의뢰하였사오니")
+          and x13_6.get("ko", "").startswith("내가 여호와를 찬송하리니"), x13_5.get("ko", "")[:30])
+
+    for ch_n, word in [(11, "לַמְנַצֵּ֗חַ"), (14, "לַמְנַצֵּ֗חַ"), (15, "מִזְמ֗וֹר"), (16, "מִכְתָּ֥ם"), (17, "תְּפִלָּ֗ה")]:
+        x = vmap_find(data, ch_n, 1)
+        check(f"ch{ch_n} is 1:1 with WLC (no he_ref) and verse 1 HE keeps the superscription ({word}) + verse 1 text",
+              "he_ref" not in x and x.get("he", "").startswith(word) and x.get("he", "").endswith(SOF_PASUQ),
+              x.get("he", "")[:40])
+
+    x18_1 = vmap_find(data, 18, 1)
+    x18_50 = vmap_find(data, 18, 50)
+    check("ch18: 50 slots, all he_ref; 18:1 = 18:1+18:2, 18:50 = 18:51 (WLC has 51 verses)",
+          [x.get("he_ref") for x in data["chapters"][17]["verses"]][:2] == ["18:1+18:2", "18:3"]
+          and x18_50.get("he_ref") == "18:51"
+          and all("he_ref" in x for x in data["chapters"][17]["verses"]),
+          str(x18_50.get("he_ref")))
+    check("18:50 ketiv/qere מגדל→מַגְדִּיל֮ and he_ref 18:51 both noted",
+          x18_50.get("ketiv") == "מגדל" and x18_50.get("qere") == "מַגְדִּיל֮"
+          and "18:51" in x18_50.get("he_ref", "") and "케티브" in x18_50.get("he_note", "")
+          and "절 번호 차이" in x18_50.get("he_note", ""),
+          x18_50.get("he_note", ""))
+
+    # ketiv/qere summary
+    vmap = {(c["chapter"], x["v"]): x for c in data["chapters"] for x in c["verses"]}
+    qere_in_data = sorted(ref for ref, x in vmap.items() if "qere" in x)
+    expected_qere_refs = sorted(ref for ref in EXPECTED_QERE if ref[0] <= loaded_n)
+    check("ketiv/qere verses in loaded chapters match expected (Psalms 1..20: 11 verses / 12 pairs; 10:10 two pairs)",
+          qere_in_data == expected_qere_refs,
+          f"{len(qere_in_data)} vs {len(expected_qere_refs)}")
+    check("ketiv/qere pairs total 12 (10:10 two pairs)",
+          sum(len(EXPECTED_QERE[r]) for r in expected_qere_refs) == 12
+          and len(EXPECTED_QERE[(10, 10)]) == 2
+          and vmap[(10, 10)].get("qere") == "יִדְכֶּ֥ה חֵ֣יל כָּאִֽים",
+          str(vmap[(10, 10)].get("qere")))
+    for ref in EXPECTED_QERE:
+        if ref[0] <= loaded_n:
+            x = vmap.get(ref, {})
+            ket = " ".join(k for k, _q in EXPECTED_QERE[ref])
+            qer = " ".join(q for _k, q in EXPECTED_QERE[ref])
+            check(f"{ref[0]}:{ref[1]} is a ketiv/qere verse (ketiv {ket} · qere {qer} · he_note)",
+                  x.get("ketiv") == ket and x.get("qere") == qer and "케티브" in x.get("he_note", "")
+                  and all(q in x.get("he", "") for q in qer.split()),
+                  str(x.get("ketiv")))
+    ketiv_only_in_data = sorted(ref for ref, x in vmap.items() if "ketiv" in x and "qere" not in x)
+    check("ketiv-only (empty qere) verses in loaded chapters: none",
+          ketiv_only_in_data == [], f"{ketiv_only_in_data}")
+    qere_only_in_data = sorted(ref for ref, x in vmap.items() if ref in EXPECTED_QERE_ONLY and ref[0] <= loaded_n)
+    check("qere-only verses in loaded chapters: none", qere_only_in_data == [], str(qere_only_in_data))
+
+    # punctuation / selah
+    paren_verses = sorted(ref for ref, x in vmap.items() if x.get("ko") is not None and ("(" in x["ko"] or ")" in x["ko"]))
+    check("parentheses: 9 verses, all '(셀라)' (3:2, 3:4, 3:8, 4:2, 4:4, 7:5, 9:16 '(힉가욘, 셀라)', 9:20, 20:3)",
+          paren_verses == sorted(EXPECTED_PAREN_VERSES)
+          and sum(x["ko"].count("(") for x in vmap.values() if x.get("ko")) == 9
+          and sum(x["ko"].count(")") for x in vmap.values() if x.get("ko")) == 9
+          and all("셀라" in vmap[r]["ko"] for r in paren_verses),
+          str(paren_verses))
+    comma_verses = sorted(ref for ref, x in vmap.items() if x.get("ko") is not None and "," in x["ko"])
+    comma_total = sum(x["ko"].count(",") for x in vmap.values() if x.get("ko"))
+    check("commas: 3 verses (5:2, 9:16, 20:7), 3 commas total — kept verbatim",
+          comma_verses == sorted(EXPECTED_COMMA_VERSES) and comma_total == EXPECTED_COMMA_TOTAL,
+          f"{comma_verses} / {comma_total}")
+    for label, chars in [("period", ["."]), ("square bracket", ["[", "]"]),
+                         ("ellipsis", ["…", "......", "..."]), ("낫표", ["「", "」", "『", "』"])]:
+        found = sorted(ref for ref, x in vmap.items() if x.get("ko") and any(c in x["ko"] for c in chars))
+        check(f"no {label} in Psalms 1..20 Korean text", found == [], str(found[:5]))
+    selah_ko = sorted(ref for ref, x in vmap.items() if x.get("ko") and "셀라" in x["ko"])
+    check("셀라 appears in 9 Korean verses (3:2, 3:4, 3:8, 4:2, 4:4, 7:5, 9:16, 9:20, 20:3)",
+          selah_ko == sorted(EXPECTED_SELAH_SLOTS), str(selah_ko))
+    selah_he = []
+    for ref, x in vmap.items():
+        words = [he_letters(w) for w in x["he"].replace(MAQQEF, " ").replace(PASEQ, " ").split()]
+        if "סלה" in words:
+            selah_he.append(ref)
+    check("Hebrew סֶלָה appears in 9 slots — the same 9 verses as the Korean '(셀라)'",
+          sorted(selah_he) == sorted(EXPECTED_SELAH_SLOTS), str(sorted(selah_he)))
+
+    # per-chapter paseq / maqqef counts
+    paseq_by_ch = [sum(1 for x in c["verses"] if PASEQ in x["he"]) for c in data["chapters"]]
+    maqqef_by_ch = [sum(1 for x in c["verses"] if MAQQEF in x["he"]) for c in data["chapters"]]
+    check("paseq verses by chapter 1..20 match pinned counts",
+          paseq_by_ch == EXPECTED_PASEQ_BY_CHAPTER, str(paseq_by_ch))
+    check("maqqef slots by chapter 1..20 match pinned counts",
+          maqqef_by_ch == EXPECTED_MAQQEF_BY_CHAPTER, str(maqqef_by_ch))
+
+    # chapter-level summary checks
+    check("chapters 1..20 slot counts = KRV counts (6, 12, 8, 8, 12, 10, 17, 9, 20, 18, 7, 8, 6, 7, 5, 11, 15, 50, 14, 9) = 252",
+          [c["verse_count"] for c in data["chapters"]] == EXPECTED_KRV_CHAPTER_VERSE_COUNTS[:20]
+          and [c["ko_count"] for c in data["chapters"]] == EXPECTED_KRV_CHAPTER_VERSE_COUNTS[:20]
+          and [c["he_count"] for c in data["chapters"]] == EXPECTED_KRV_CHAPTER_VERSE_COUNTS[:20]
+          and sum(c["verse_count"] for c in data["chapters"]) == 252
+          and all(c["omitted_ko_verses"] == [] for c in data["chapters"]),
+          str([c["verse_count"] for c in data["chapters"]]))
+    check("chapters 3..9,12,13,18,19,20 (12 chapters) carry he_ref on every slot: 171 = 8+8+12+10+17+9+20+8+6+50+14+9",
+          sum(c["verse_count"] for c in data["chapters"] if c["chapter"] in SUPERSCRIPTION_SEPARATE_CHAPTERS) == 171
+          and all("he_ref" in x for c in data["chapters"] if c["chapter"] in SUPERSCRIPTION_SEPARATE_CHAPTERS for x in c["verses"])
+          and sum(1 for c in data["chapters"] for x in c["verses"] if "he_ref" in x) == 171
+          and sum(1 for c in data["chapters"] for x in c["verses"] if "he_note" in x) == 177,
+          str(sum(1 for c in data["chapters"] for x in c["verses"] if "he_ref" in x)))
+    check("he_note count 177 = 171 he_ref slots + 6 ketiv/qere-only slots without he_ref (10:5, 10:10, 10:12, 11:1, 17:11, 17:14)",
+          sum(1 for c in data["chapters"] for x in c["verses"] if "he_note" in x) == 177
+          and sorted(ref for ref, x in vmap.items() if "he_note" in x and "he_ref" not in x)
+          == [(10, 5), (10, 10), (10, 12), (11, 1), (17, 11), (17, 14)],
+          str(sorted(ref for ref, x in vmap.items() if "he_note" in x and "he_ref" not in x)))
+    check("batch 1 (chapters 1..20): 252 slots, 252 KRV, 263 WLC verses mapped, is_partial true, total_chapters 150",
+          total_slots == 252 and total_ko == 252 and total_he == 252
+          and sum(len(wlc_parts_for(c["chapter"], x["v"])) for c in data["chapters"] for x in c["verses"]) == 264
+          and loaded_n == 20 and data["book"]["is_partial"] is True and data["book"]["total_chapters"] == 150
+          and data["counts"]["ko_omitted"] == [] and data["counts"]["verse_slots"] == 252,
+          f"{loaded_n} chapters, {total_slots} slots, ko={total_ko}, he={total_he}, is_partial={data['book']['is_partial']}")
+
+    failed = [c for c in checks if not c[1]]
+    passed = len(checks) - len(failed)
+    print(f"\nRESULT: {'PASS' if not failed else 'FAIL'} — {passed}/{len(checks)} checks passed")
+    print(f"CHAPTERS: {loaded_n}/{TOTAL_CHAPTERS}" + (f" — next: {loaded_n + 1}" if loaded_n < TOTAL_CHAPTERS else " — complete"))
+    if failed:
+        for name, _, detail in failed:
+            print(f"  FAILED: {name} {detail}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
