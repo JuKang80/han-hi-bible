@@ -273,6 +273,9 @@
     if (ch.omitted_ko_verses && ch.omitted_ko_verses.length) {
       meta += ' · 개역한글 ' + ch.ko_count + '절 / 히브리어 ' + ch.he_count + '절 (개역한글 미수록 ' + ch.omitted_ko_verses.join(', ') + '절)';
     }
+    if (ch.omitted_he_verses && ch.omitted_he_verses.length) {
+      meta += ' · 개역한글 ' + ch.ko_count + '절 / 히브리어 ' + ch.he_count + '절 (히브리어 WLC 미수록 ' + ch.omitted_he_verses.join(', ') + '절)';
+    }
     var refDiff = 0;
     if (ch.verses) {
       for (var i = 0; i < ch.verses.length; i++) {
@@ -287,7 +290,7 @@
     var marked = isBookmarked(chNum, vr.v);
     var lines = C.verseLines(vr, { koClass: 'ko', heClass: 'he', niqqud: state.niqqud });
     var art = C.el('article', {
-      className: 'verse' + (vr.ko_omitted ? ' is-omitted' : '') + (marked ? ' is-bookmarked' : ''),
+      className: 'verse' + (vr.ko_omitted ? ' is-omitted' : '') + (vr.he_omitted ? ' is-he-omitted' : '') + (marked ? ' is-bookmarked' : ''),
       id: 'v-' + chNum + '-' + vr.v,
       'data-ch': String(chNum),
       'data-v': String(vr.v),
@@ -814,7 +817,8 @@
       if (!ch || ch.chapter !== i + 1 || !Array.isArray(ch.verses) || !ch.verses.length) throw new Error((i + 1) + '장 데이터가 올바르지 않습니다');
       for (var j = 0; j < ch.verses.length; j++) {
         var v = ch.verses[j];
-        if (!v || typeof v.v !== 'number' || typeof v.he !== 'string' || !v.he) throw new Error((i + 1) + ':' + (j + 1) + ' 히브리어 본문이 없습니다');
+        if (!v || typeof v.v !== 'number' || (v.he !== null && (typeof v.he !== 'string' || !v.he))) throw new Error((i + 1) + ':' + (j + 1) + ' 히브리어 본문이 없습니다');
+        if (v.he === null && v.he_omitted !== true) throw new Error((i + 1) + ':' + (j + 1) + ' 히브리어 빠진 절 표시가 없습니다');
         if (v.ko !== null && typeof v.ko !== 'string') throw new Error((i + 1) + ':' + (j + 1) + ' 한글 본문 형식이 올바르지 않습니다');
         if (v.ko === null && v.ko_omitted !== true) throw new Error((i + 1) + ':' + (j + 1) + ' 빠진 절 표시가 없습니다');
       }
