@@ -341,7 +341,7 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 44 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + 27 NT)", len(entries) == 44, str(len(entries)))
+    check("index has 45 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + 27 NT)", len(entries) == 45, str(len(entries)))
     jdg_entries = [b for b in entries if b.get("code") == "JDG" or b.get("slug") == "jdg"]
     check("index has exactly one JDG entry", len(jdg_entries) == 1, str(len(jdg_entries)))
     rut_entries = [b for b in entries if b.get("code") == "RUT" or b.get("slug") == "rut"]
