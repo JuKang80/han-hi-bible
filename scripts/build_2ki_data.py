@@ -14,7 +14,9 @@ Sequential layout
   * 2 Kings is a 25-chapter Old Testament book and is added in three batches.
     `--upto N` writes chapters 1..N into data/books/2ki.json and sets
     book.chapters = N, book.total_chapters = 25 and book.is_partial = (N < 25).
-    Batch 1 (this script's default) is chapters 1..10 (is_partial true).
+    Batch 1 was chapters 1..10 (is_partial true), batch 2 (this script's
+    default) is cumulative chapters 1..20 (is_partial true) and batch 3 is
+    cumulative chapters 1..25 (complete, is_partial false).
     Batch boundaries are defined by ALLOWED_UPTO = (10, 20, 25).
   * Earlier chapters already in data/books/2ki.json are rebuilt from the same
     pinned sources and must match exactly in JSON content; a mismatch aborts
@@ -30,21 +32,31 @@ Sequential layout
 Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
   * Chapters 1..10: 개역한글(1961) and WLC 4.20 share the same chapter:verse
     numbering (18, 25, 27, 44, 27, 33, 20, 29, 37, 36 — aligned 1:1, no he_ref).
-  * The whole-book chapter counts differ only at chapters 11..12 (KRV ch11 21
-    vs WLC 20; KRV ch12 21 vs WLC 22) — the WLC KJV cross-reference notes
-    (WLC 12:1 → KJV 11:21 … WLC 12:22 → KJV 12:21) confirm the shift; those
-    chapters belong to batch 2 (not mapped yet).
+  * Chapters 11..12: versification shift — KRV ch11 has 21 verses (WLC 20),
+    KRV ch12 has 21 verses (WLC 22). KRV 11:1..20 = WLC 11:1..20,
+    KRV 11:21 = WLC 12:1 (1 verse), and KRV 12:1..21 = WLC 12:2..22 (21
+    verses) — 22 he_ref verses. Confirmed by the WLC KJV cross-reference
+    notes (WLC 12:1 → KJV 2Kgs.11.21, WLC 12:2 → KJV 2Kgs.12.1 … WLC 12:22 →
+    KJV 2Kgs.12.21) and the matching content (WLC 12:1 בֶּן־שֶׁבַע שָׁנִים
+    יְהוֹאָשׁ בְּמָלְכוֹ = KRV 11:21 요아스가 위에 나아갈 때에 나이 칠세였더라;
+    WLC 12:2 = KRV 12:1 예후의 칠년에 요아스가 위에 올라 …).
+  * Chapters 13..20: 개역한글(1961) and WLC 4.20 share the same chapter:verse
+    numbering (25, 29, 38, 20, 41, 37, 37, 21 — aligned 1:1, no he_ref); WLC
+    chapters 13..20 carry no KJV cross-reference notes.
   * Whole book: WLC 2Kgs.xml has 719 verses (25 chapters); the pinned
     개역한글(1961) sqlite has 719 rows (KRV ch11 21 / WLC 20, KRV ch12 21 /
     WLC 22). Chapters 1..10 hold 296 slots (18, 25, 27, 44, 27, 33, 20, 29,
-    37, 36) covering 296 WLC verses (same counts).
+    37, 36) covering 296 WLC verses (same counts). Chapters 11..20 add 290
+    slots (21, 21, 25, 29, 38, 20, 41, 37, 37, 21) covering 290 WLC verses
+    (20, 22, 25, 29, 38, 20, 41, 37, 37, 21). Cumulative chapters 1..20 hold
+    586 slots and 586 WLC verses.
   * No 개역한글(1961) omission anywhere in 2 Kings 1..25 (ko_omitted: none).
   * WLC verse texts are kept verbatim (niqqud + cantillation + maqqef U+05BE,
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed; the paragraph markers x-pe / x-samekh (פ / ס) are layout marks,
     not verse text, so they are not included.
   * WLC 4.20 2 Kings: all 719 verses end with sof pasuq (no exception in the
-    whole book; 296/296 in chapters 1..10).
+    whole book; 296/296 in chapters 1..10, 586/586 in chapters 1..20).
   * Ketiv/qere (WLC verse key; the reading text qere goes into `he`, and the
     verse keeps ketiv, qere and he_note so the written form is not lost):
     chapters 1..10 have 25 ketiv/qere verses (27 pairs: 4:7 and 4:23 have two
@@ -59,28 +71,50 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     8:17 (שנה + שָׁנִים), 9:15 (לגיד + לְהַגִּיד), 9:25 (שלשה + שָׁלִשׁוֹ),
     9:33 (שמטהו + שִׁמְטוּהָ), 9:37 (והית + וְהָיְתָה), 10:27 (למחראות +
     לְמוֹצָאוֹת). Exact pointed forms live in EXPECTED_QERE below.
+    chapters 11..20 have 29 ketiv/qere verses (32 pairs: 12:12, 17:31 and
+    18:27 have two pairs each) — 11:1 (וראתה + רָאֲתָה), 11:2 (הממותתים +
+    הַמּוּמָתִים), 11:4 (המאיות + הַמֵּאוֹת), 11:9 (המאיות + הַמֵּאוֹת),
+    11:10 (המאיות + הַמֵּאוֹת), 11:15 (המיאות + הַמֵּאוֹת), 11:18 (מזבחתו +
+    מִזְבְּחֹתָיו), 11:20 (מלך + הַמֶּלֶךְ), 12:10 (בימין + מִיָּמִין),
+    12:12 two pairs (יד + יְדֵי · הפקדים + הַמֻּפְקָדִים), 13:6 (החטי +
+    הֶחֱטִיא), 14:2 (יהועדין + יְהוֹעַדָּן), 14:6 (ימות + יוּמָת), 14:7
+    (המלח + מֶלַח), 14:12 (לאהלו + לְאֹהָלָיו), 14:13 (ויבאו + וַיָּבֹא),
+    15:25 (מלך + הַמֶּלֶךְ), 16:6 (וארמים + וַאֲדוֹמִים), 16:15 (ויצוהו +
+    וַיְצַוֶּה), 16:17 (ואת + אֶת), 16:18 (מיסך + מוּסָךְ), 17:13 (נביאו +
+    נְבִיאֵי), 17:16 (שנים + שְׁנֵי), 17:21 (וידא + וַיַּדַּח), 17:31 two
+    pairs (אלה + אֱלֹהֵי · ספרים + סְפַרְוָיִם), 18:27 two pairs (חריהם +
+    צוֹאָתָם · שיניהם + מֵימֵי רַגְלֵיהֶם), 19:23 (ברכב + בְּרֹב), 20:4
+    (העיר + חָצֵר), 20:18 (יקח + יִקָּחוּ). Total 1..20: 54 verses / 59 pairs.
     Ketiv-only verse with an empty qere reading: 5:18 (ketiv נא — WLC has an
     empty <rdg type="x-qere"/>; the ketiv stays in `he` as written and the
     verse carries ketiv + he_note but no qere field).
-    No qere-only verse in chapters 1..10 (19:31 and 19:37 are in batch 2).
+    Qere-only verses (a variant note with a qere reading and no ketiv word —
+    the qere word is added to the reading text, and the verse carries no
+    ketiv/qere/he_note field): 19:31 (צְבָאוֹת after יְהוָה) and 19:37
+    (בָּנָיו after וְשַׂרְאֶצֶר). No other qere-only verse in chapters 1..20.
   * Large/small letters: none anywhere in 2 Kings (no x-large / x-small <seg>).
   * No reversed nun (U+05C6 ׆), no puncta extraordinaria (U+05C4), no
     suspended letter, and no x-ketiv maqqef <seg> anywhere in 2 Kings.
-  * <note> elements without type="variant" (editorial notes n="1"/"a"/"c",
-    type="exegesis", KJV cross-reference notes without type ...) are editorial
-    notes, not verse text, so they are skipped. The <catchWord> child of a
-    variant note is not verse text.
+  * <note> elements without type="variant" (editorial notes n="1"/"a"/"c"/"k"/
+    "n"/"q", KJV cross-reference notes ...) are editorial notes, not verse
+    text, so they are skipped. The <catchWord> child of a variant note is not
+    verse text.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing), including the commas in 4:34, 6:5 and 6:15.
-    There are no parentheses, square brackets, ellipsis or 낫표 printed
-    anywhere in 2 Kings 1..10 (1961).
-  * WLC paseq / maqqef verse counts by 개역한글 slot chapter (1..10):
-      paseq  3, 4, 2, 3, 5, 1, 3, 2, 1, 3 (27)
-      maqqef 16, 23, 26, 38, 23, 31, 19, 29, 34, 32 (271)
+    There are no commas, parentheses, square brackets, ellipsis or 낫표
+    printed anywhere in 2 Kings 11..20 (1961); 1..10 has only those three
+    comma verses and none of the other marks.
+  * WLC paseq / maqqef verse counts by 개역한글 slot chapter:
+      chapters 1..10  — paseq   3, 4, 2, 3, 5, 1, 3, 2, 1, 3 (27)
+                        maqqef 16, 23, 26, 38, 23, 31, 19, 29, 34, 32 (271)
+      chapters 11..20 — paseq   4, 1, 4, 0, 0, 0, 2, 4, 7, 3 (25)
+                        maqqef 20, 20, 23, 27, 38, 20, 37, 37, 32, 19 (273
+                        — slot count; slot 11:21 = WLC 12:1 carries a maqqef)
+      chapters 1..20  — paseq 52 · maqqef 544
 
-Usage (batch 1 — chapters 1..10, partial):
+Usage (batch 2 — cumulative chapters 1..20, partial):
   python3 scripts/build_2ki_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/2Kgs.xml --upto 10
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/2Kgs.xml --upto 20
 """
 from __future__ import annotations
 
@@ -106,16 +140,16 @@ BOOK_NAME_EN = "2 Kings"
 OSIS_BOOK_ID = "2Kgs"
 TOTAL_CHAPTERS = 25
 BATCH_STEP = 10
-# 2 Kings is built in three batches: batch 1 (default) = chapters 1..10
-# (is_partial true), batch 2 = cumulative chapters 1..20 (is_partial true),
+# 2 Kings is built in three batches: batch 1 = chapters 1..10 (is_partial
+# true), batch 2 (default) = cumulative chapters 1..20 (is_partial true),
 # batch 3 = cumulative chapters 1..25 (is_partial false, complete).
-BATCH_CHAPTERS = 10
+BATCH_CHAPTERS = 20
 ALLOWED_UPTO = (10, 20, 25)
 EXPECTED_WLC_VERSES = 719
 EXPECTED_KRV_VERSES = 719
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
 # 2 Kings: none — both sources print 719 verses (chapters 11..12 differ by one
-# verse number each, mapped in a later batch).
+# verse number each, mapped below).
 EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
 # Chapter verse counts for all 25 chapters (WLC 2Kgs.xml, 719 verses total).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
@@ -125,7 +159,7 @@ EXPECTED_CHAPTER_VERSE_COUNTS = [
 ]
 # Chapter verse counts for all 25 chapters in 개역한글(1961) numbering
 # (the pinned sqlite has 719 rows; ch11 21 vs WLC 20 and ch12 21 vs WLC 22
-# differ — mapped in batch 2).
+# differ — mapped in wlc_refs_for below).
 EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
     18, 25, 27, 44, 27, 33, 20, 29, 37, 36,
     21, 21, 25, 29, 38, 20, 41, 37, 37, 21,
@@ -153,16 +187,20 @@ MERGED_WLC_ONLY: set[tuple[int, int]] = set()
 def wlc_refs_for(ch: int, v: int) -> tuple[tuple[int, int], ...]:
     """Map a 개역한글 1961 chapter:verse slot to the WLC 4.20 verse(s) carrying it.
 
-    Chapters 1..10 are aligned 1:1 with WLC (18, 25, 27, 44, 27, 33, 20, 29,
-    37, 36 — no he_ref). The chapter 11..12 shift (KRV ch11 21 = WLC 11:1..20
-    + WLC 12:1; KRV ch12 21 = WLC 12:2..22 — confirmed by the WLC KJV
-    cross-reference notes WLC 12:1 → KJV 11:21 … WLC 12:22 → KJV 12:21) is
-    mapped in batch 2.
+    Chapters 1..10 and 13..20 are aligned 1:1 with WLC (no he_ref). Chapters
+    11..12 shift: KRV 11:1..20 = WLC 11:1..20, KRV 11:21 = WLC 12:1 and
+    KRV 12:1..21 = WLC 12:2..22 (22 he_ref verses) — confirmed by the WLC KJV
+    cross-reference notes (WLC 12:1 → KJV 2Kgs.11.21, WLC 12:2 →
+    KJV 2Kgs.12.1 … WLC 12:22 → KJV 2Kgs.12.21) and the matching content.
     """
     if ch > TOTAL_CHAPTERS:
         fail(f"chapter {ch} is outside 2 Kings (chapters 1..{TOTAL_CHAPTERS})")
     if ch > BATCH_CHAPTERS:
         fail(f"chapters {BATCH_CHAPTERS + 1}..{TOTAL_CHAPTERS} are not mapped yet (later batch)")
+    if ch == 11 and v == 21:
+        return ((12, 1),)          # 개역한글 11:21 = WLC 12:1
+    if ch == 12:
+        return ((12, v + 1),)      # 개역한글 12:1..21 = WLC 12:2..22
     return ((ch, v),)
 
 
@@ -171,7 +209,9 @@ def wlc_ref_label(refs: tuple[tuple[int, int], ...]) -> str:
     return "+".join(f"{c}:{v}" for c, v in refs)
 
 
-# Verse-number differences: none in chapters 1..10 (aligned 1:1 with WLC).
+# Verse-number differences: KRV 11:21 = WLC 12:1 and KRV 12:1..21 = WLC
+# 12:2..22 (22 he_ref verses in chapters 11..12); chapters 1..10 and 13..20
+# are aligned 1:1 with WLC (no he_ref).
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
 for _ch in range(1, BATCH_CHAPTERS + 1):
     for _v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
@@ -180,11 +220,17 @@ for _ch in range(1, BATCH_CHAPTERS + 1):
             EXPECTED_HE_REF[(_ch, _v)] = wlc_ref_label(_refs)
 
 # Ketiv/qere pairs (WLC verse key; slot chapter·verse = WLC chapter·verse in
-# chapters 1..10): (chapter, verse) -> [(ketiv, qere), ...].
+# chapters 1..10 and 13..20; in the shifted chapters WLC 12:10 / 12:12 land
+# in slots 12:9 / 12:11 and slot 11:21 = WLC 12:1 carries no ketiv/qere):
+# (chapter, verse) -> [(ketiv, qere), ...].
 # Chapters 1..10: 25 verses / 27 pairs — 2:16, 3:24, 4:2, 4:3, 4:5, 4:7 (two
 # pairs), 4:16, 4:23 (two pairs), 4:34, 5:9, 5:12, 5:25, 6:10, 6:25 (ketiv
 # phrase of two words), 7:12, 7:13, 7:15, 8:1, 8:10, 8:17, 9:15, 9:25, 9:33,
 # 9:37, 10:27.
+# Chapters 11..20: 29 verses / 32 pairs — 11:1, 11:2, 11:4, 11:9, 11:10,
+# 11:15, 11:18, 11:20, 12:10, 12:12 (two pairs), 13:6, 14:2, 14:6, 14:7,
+# 14:12, 14:13, 15:25, 16:6, 16:15, 16:17, 16:18, 17:13, 17:16, 17:21,
+# 17:31 (two pairs), 18:27 (two pairs), 19:23, 20:4, 20:18.
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (2, 16): [('הגיאות', 'הַגֵּאָי֑וֹת')],
     (3, 24): [('ויבו', 'וַיַּכּוּ')],
@@ -211,15 +257,50 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (9, 33): [('שמטהו', 'שִׁמְט֖וּהָ')],
     (9, 37): [('והית', 'וְֽהָיְתָ֞ה')],
     (10, 27): [('למחראות', 'לְמֽוֹצָא֖וֹת')],
+    # chapters 11..20 (WLC verse key): 29 verses / 32 pairs
+    (11, 1): [('וראתה', 'רָאֲתָ֖ה')],
+    (11, 2): [('הממותתים', 'הַמּ֣וּמָתִ֔ים')],
+    (11, 4): [('המאיות', 'הַמֵּא֗וֹת')],
+    (11, 9): [('המאיות', 'הַמֵּא֗וֹת')],
+    (11, 10): [('המאיות', 'הַמֵּא֗וֹת')],
+    (11, 15): [('המיאות', 'הַמֵּא֣וֹת')],
+    (11, 18): [('מזבחתו', 'מִזְבְּחֹתָ֤יו')],
+    (11, 20): [('מלך', 'הַמֶּֽלֶךְ')],
+    (12, 10): [('בימין', 'מִיָּמִ֗ין')],
+    (12, 12): [('יד', 'יְדֵי֙'), ('הפקדים', 'הַמֻּפְקָדִ֖ים')],
+    (13, 6): [('החטי', 'הֶחֱטִ֥יא')],
+    (14, 2): [('יהועדין', 'יְהֽוֹעַדָּ֖ן')],
+    (14, 6): [('ימות', 'יוּמָֽת')],
+    (14, 7): [('המלח', 'מֶ֨לַח֙')],
+    (14, 12): [('לאהלו', 'לְאֹהָלָֽיו')],
+    (14, 13): [('ויבאו', 'וַיָּבֹא֙')],
+    (15, 25): [('מלך', 'הַמֶּ֨לֶךְ֙')],
+    (16, 6): [('וארמים', 'וַֽאֲדוֹמִים֙')],
+    (16, 15): [('ויצוהו', 'וַיְצַוֶּ֣ה')],
+    (16, 17): [('ואת', 'אֶת')],
+    (16, 18): [('מיסך', 'מוּסַ֨ךְ')],
+    (17, 13): [('נביאו', 'נְבִיאֵ֨י')],
+    (17, 16): [('שנים', 'שְׁנֵ֣י')],
+    (17, 21): [('וידא', 'וַיַּדַּ֨ח')],
+    (17, 31): [('אלה', 'אֱלֹהֵ֥י'), ('ספרים', 'סְפַרְוָֽיִם')],
+    (18, 27): [('חריהם', 'צוֹאָתָ֗ם'), ('שיניהם', 'מימֵ֥י רַגְלֵיהֶ֖ם')],
+    (19, 23): [('ברכב', 'בְּרֹ֥ב')],
+    (20, 4): [('העיר', 'חָצֵ֖ר')],
+    (20, 18): [('יקח', 'יִקָּ֑חוּ')],
 }
 # Verses with a ketiv word but an empty qere reading (ketiv stays in `he`):
 # 5:18 has ketiv נא with <rdg type="x-qere" /> — no qere field on the verse.
 EXPECTED_KETIV_ONLY: dict[tuple[int, int], str] = {
     (5, 18): "נא",
 }
-# Verses with a qere reading and no ketiv word (variant note only): none in
-# chapters 1..10 (19:31, 19:37 are in batch 2).
-EXPECTED_QERE_ONLY: dict[tuple[int, int], str] = {}
+# Verses with a qere reading and no ketiv word (variant note only): 19:31
+# (צְבָאוֹת after יְהוָה) and 19:37 (בָּנָיו after וְשַׂרְאֶצֶר) — the qere
+# word is added to the reading text and the verse carries no ketiv/qere field.
+# No qere-only verse in chapters 1..10 (or anywhere else in 2 Kings).
+EXPECTED_QERE_ONLY: dict[tuple[int, int], str] = {
+    (19, 31): "צְבָא֖וֹת",
+    (19, 37): "בָּנָיו֙",
+}
 KETIV_ONLY_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) 표기 없음 — 본문 칸에는 쓰인 말(케티브)을 그대로 실었습니다."
 
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
@@ -324,7 +405,7 @@ def parse_wlc_verse(v_el) -> tuple[str, list[tuple[str, str]], list[str]]:
       the ketiv's position in the reading text; the ketiv stays in `ketiv`
     * consecutive x-ketiv words belong to the single following qere reading
       and are kept joined with a space in `ketiv`; a qere note with no ketiv
-      word (batch 2: 19:31, 19:37) is reading text only
+      word (19:31, 19:37) is reading text only
     * an empty qere reading (2 Kings 5:18: ketiv נא) leaves the ketiv word in
       the reading text as written and is returned as a ketiv-only word
     * <catchWord> inside a variant note is not verse text — skipped
@@ -760,7 +841,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend 2 Kings KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/2Kgs.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 10 batch 1 — partial; batch boundaries 10, 20, 25)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 20 batch 2 — partial; batch boundaries 10, 20, 25)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
