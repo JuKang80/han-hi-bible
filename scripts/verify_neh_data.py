@@ -406,7 +406,7 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 43 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + 27 NT)", len(entries) == 43, str(len(entries)))
+    check("index has 44 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + 27 NT)", len(entries) == 44, str(len(entries)))
     ch2_entries = [b for b in entries if b.get("code") == "2CH" or b.get("slug") == "2ch"]
     check("index has exactly one 2CH entry", len(ch2_entries) == 1, str(len(ch2_entries)))
     ezr_entries = [b for b in entries if b.get("code") == "EZR" or b.get("slug") == "ezr"]
