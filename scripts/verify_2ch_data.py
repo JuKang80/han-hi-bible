@@ -500,12 +500,12 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 43 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + 27 NT)", len(entries) == 43, str(len(entries)))
+    check("index has 44 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + 27 NT)", len(entries) == 44, str(len(entries)))
     ch_entries = [b for b in entries if b.get("code") == "2CH" or b.get("slug") == "2ch"]
     check("index has exactly one 2CH entry", len(ch_entries) == 1, str(len(ch_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 16 OT entries before the NT entries (GEN .. NEH)", ot_count == 16, str(ot_count))
+    check("index has 17 OT entries before the NT entries (GEN .. EST)", ot_count == 17, str(ot_count))
     if entries:
         check("GEN stays the first entry", entries[0] == EXPECTED_GEN_ENTRY, str(entries[0]))
         check("EXO stays the second entry (after GEN, before NT)", len(entries) > 1 and entries[1] == EXPECTED_EXO_ENTRY,
