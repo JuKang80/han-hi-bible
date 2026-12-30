@@ -14,10 +14,11 @@ Sequential layout
   * Psalms is a 150-chapter Old Testament book (poetry) added in batches:
     batch 1 = chapters 1..20 (is_partial true), batch 2 = 1..40 (is_partial
     true), batch 3 = 1..60 (is_partial true), batch 4 = 1..80 (is_partial
-    true), batch 5 = 1..100 (is_partial true, this default). `--upto N` writes
-    chapters 1..N into data/books/psa.json and sets book.chapters = N,
-    book.total_chapters = 150 and book.is_partial = (N < 150). Batch boundaries
-    are defined by ALLOWED_UPTO = (20, 40, 60, 80, 100); default --upto 100.
+    true), batch 5 = 1..100 (is_partial true), batch 6 = 1..120 (is_partial
+    true, this default). `--upto N` writes chapters 1..N into
+    data/books/psa.json and sets book.chapters = N, book.total_chapters = 150
+    and book.is_partial = (N < 150). Batch boundaries are defined by
+    ALLOWED_UPTO = (20, 40, 60, 80, 100, 120); default --upto 120.
     Earlier chapters already in data/books/psa.json are rebuilt from the same
     pinned sources and must match exactly in JSON content; a mismatch aborts
     the build instead of silently rewriting history. `--upto N` may not shrink
@@ -85,6 +86,31 @@ Sequential layout
     92:4..15 = WLC 92:5..16 (slot v = WLC v+1, LATE_SHIFT_AFTER_SLOT_ONE),
     13 he_ref slots. Cumulative 1..100 = 1,571 slots / 1,571 KRV rows / 1,636
     WLC verses (927 he_ref slots: 171 + 166 + 249 + 199 + 142).
+  * Batch 6 (chapters 101..120, this build): the pinned 개역한글(1961) sqlite
+    has 567 rows (chapter counts 8, 28, 22, 35, 44, 48, 43, 13, 31, 7, 10, 10,
+    9, 8, 18, 19, 2, 29, 176, 7) and WLC Ps.xml has 570 verses (8, 29, 22, 35,
+    45, 48, 43, 14, 31, 7, 10, 10, 9, 8, 18, 19, 2, 29, 176, 7). The 567 slots
+    cover all 570 WLC verses exactly once: 2 chapters have a superscription-only
+    WLC verse 1 (102, 108 — slot 1 = WLC N:1+2, slot v = WLC N:(v+1), 41 he_ref
+    slots: 102 = 28, 108 = 13), 5 chapters keep the superscription inside WLC
+    verse 1 (101, 103, 109, 110, 120 — `KJV:Ps.N.1` mid-verse, 1:1), and 13
+    chapters have no superscription or KJV marker (104, 105, 106, 107, 111,
+    112, 113, 114, 115, 116, 117, 118, 119 — 1:1). New pattern — Psalm 105: the
+    개역한글 prints 105:6 as 「상동」 (no sqlite row; slots 1..5, 7..45 = 44) and
+    KRV 105:5 carries KJV 105:5+6 (the Korean prints the KJV 105:6 clause ahead
+    of the KJV 105:5 clause) = WLC 105:5+105:6 → slot 105:5 = WLC 105:5+105:6
+    (`he_ref` "105:5+105:6", 2 sof pasuq, MERGED_VERSE_SLOTS,
+    KRV_SKIPPED_VERSE_NUMBERS = {105: (6,)}); every other slot of ch105 is 1:1
+    with WLC (slot v = WLC v). New marks — reversed nun (U+05C6 ׆,
+    x-reversednun <seg>) in WLC 107:20-25 and 107:39 = slots 107:20-25, 107:39
+    (7 slots, kept verbatim after the sof pasuq: "׃׆"). No ketiv-only or
+    qere-only verse; 8 ketiv/qere verses / 8 pairs (101:5, 102:23 = WLC 102:24,
+    105:18, 105:28, 106:45, 119:79, 119:147, 119:161). No selah and no
+    parentheses in 101..120 (0 Korean "(셀라)", 0 WLC סֶלָה); 10 comma verses
+    (13 commas: 102:21, 103:7, 105:13, 108:2, 111:1, 112:1, 113:1, 116:8,
+    116:19, 118:15 — 108:2, 116:8, 116:19 two each); no period, square bracket,
+    ellipsis or 낫표. Cumulative 1..120 = 2,138 slots / 2,138 KRV rows / 2,206
+    WLC verses (969 he_ref slots: 927 + 42).
   * data/index.json is updated for the PSA entry only; the GEN .. JOB entries
     (first eighteen OT books) and the 27 NT entries (MAT .. REV) are kept
     exactly as they are. PSA is placed after JOB and before the New Testament
@@ -125,8 +151,10 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     paseq U+05C0, sof pasuq U+05C3). The OSHB morphological word dividers ("/")
     are removed. There are no paragraph marks (x-pe / x-samekh) in Psalms 1..40,
     no x-suspended / x-large / x-small <seg>, and no reversed nun (U+05C6) in
-    1..40 (the whole book has reversed nun in Psalm 107:20-25,39 — later
-    batches). Puncta extraordinaria (U+05C4/U+05C5) occur in exactly one verse
+    1..100 (the whole book has reversed nun in Psalm 107:20-25,39 — batch 6:
+    WLC 107:20-25 and 107:39 = slots 107:20-25, 107:39, kept verbatim via
+    x-reversednun <seg> as U+05C6 after the sof pasuq "׃׆"). Puncta
+    extraordinaria (U+05C4/U+05C5) occur in exactly one verse
     of 1..40: WLC 27:13 = slot 27:13 ("לׅׄוּלֵׅׄ֗אׅׄ" — 3 upper U+05C4 + 3
     lower U+05C5 dots), kept verbatim as in the source.
   * WLC 4.20 Psalms: every verse of chapters 1..20 has an x-sof-pasuq element
@@ -190,9 +218,9 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     WLC maqqef verses into one slot — WLC 30:1+30:2, 34:1+34:2, 36:1+36:2.
     Cumulative 1..40: paseq 142 slots / 155 marks · maqqef 399 slots / 643 marks).
 
-Usage (batch 5 — chapters 1..100, is_partial true):
+Usage (batch 6 — chapters 1..120, is_partial true):
   python3 scripts/build_psa_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ps.xml --upto 100
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ps.xml --upto 120
 """
 from __future__ import annotations
 
@@ -217,15 +245,17 @@ BOOK_NAME = "시편"
 BOOK_NAME_EN = "Psalms"
 OSIS_BOOK_ID = "Ps"
 TOTAL_CHAPTERS = 150
-BATCH_CHAPTERS = 100
-ALLOWED_UPTO = (20, 40, 60, 80, 100)
+BATCH_CHAPTERS = 120
+ALLOWED_UPTO = (20, 40, 60, 80, 100, 120)
 EXPECTED_WLC_VERSES = 2527
 EXPECTED_KRV_VERSES = 2457
 # 개역한글(1961) verse numbers that are not slots: the Korean edition prints
-# them «상동» and the pinned sqlite has no row. Psalms 1..80: none. New in
-# batch 5: chapter 92 prints 92:2·92:3 as «상동» (13 rows: 1, 4..15); chapter
-# 105 (105:6) comes in a later batch.
-KRV_SKIPPED_VERSE_NUMBERS: dict[int, tuple[int, ...]] = {92: (2, 3)}
+# them «상동» and the pinned sqlite has no row. Psalms 1..80: none. Batch 5:
+# chapter 92 prints 92:2·92:3 as «상동» (13 rows: 1, 4..15). Batch 6: chapter
+# 105 prints 105:6 as «상동» (44 rows: 1..5, 7..45); KRV 105:5 carries KJV
+# 105:5+6 = WLC 105:5+105:6 (MERGED_VERSE_SLOTS), so the slots stay 1:1 with
+# WLC for every other verse of the chapter.
+KRV_SKIPPED_VERSE_NUMBERS: dict[int, tuple[int, ...]] = {92: (2, 3), 105: (6,)}
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
 # Psalms 1..20: none.
 EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
@@ -303,6 +333,7 @@ SUPERSCRIPTION_SEPARATE_CHAPTERS = (
     41, 42, 44, 45, 46, 47, 48, 49, 53, 55, 56, 57, 58, 59,
     61, 62, 63, 64, 65, 67, 68, 69, 70, 75, 76, 77, 80,
     81, 83, 84, 85, 88, 89,
+    102, 108,
 )
 # Chapters whose WLC superscription spans TWO WLC verses (WLC N:1 and WLC N:2
 # are the title; `KJV:Ps.N.1` starts WLC verse 3): slot 1 = WLC N:1+N:2+N:3
@@ -327,6 +358,12 @@ MERGED_VERSE_SLOTS: dict[tuple[int, int], tuple] = {
     # 4 sof pasuq) and slots 92:4..15 = WLC 92:5..16 (see
     # LATE_SHIFT_AFTER_SLOT_ONE).
     (92, 1): ((92, 1), (92, 2), (92, 3), (92, 4)),
+    # Batch 6 — Psalm 105: the 개역한글 prints 105:6 as «상동» (no sqlite row;
+    # slots 1..5, 7..45 = 44) and KRV 105:5 carries KJV 105:5+6 = WLC
+    # 105:5+105:6 ("그 종 아브라함의 후손 곧 택하신 야곱의 자손 너희는 …").
+    # WLC 105:6 is the one verse without its own slot; all other slots of ch105
+    # are 1:1 with WLC (slot v = WLC v).
+    (105, 5): ((105, 5), (105, 6)),
 }
 # Chapters whose slots after slot 1 sit N WLC verses later (slot v = WLC
 # v+N): Psalm 92 skips printed numbers 2·3 («상동»), so slot 4 = WLC 92:5 …
@@ -445,6 +482,15 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (77, 11): [("אזכיר", "אֶזְכּ֥וֹר")],            # WLC 77:12
     (77, 19): [("ושביליך", "וּֽ֭שְׁבִֽילְךָ")],         # WLC 77:20
     (79, 10): [("בגיים", "בַּגּוֹיִ֣ם")],            # WLC 79:10
+    # --- batch 6 (101..120): 8 verses / 8 pairs ---
+    (101, 5): [("מלושני", "מְלָשְׁנִ֬י")],           # WLC 101:5 (title inside WLC 101:1 → 1:1)
+    (102, 23): [("כחו", "כֹּחִ֗י")],                # WLC 102:24 (slot 102:23 = WLC 102:24, shifted ch102)
+    (105, 18): [("רגליו", "רַגְל֑וֹ")],              # WLC 105:18 (ch105: slot v = WLC v)
+    (105, 28): [("דברוו", "דְּבָרֽוֹ")],             # WLC 105:28
+    (106, 45): [("חסדו", "חֲסָדָֽיו")],              # WLC 106:45
+    (119, 79): [("וידעו", "וְ֝יֹדְעֵ֗י")],           # WLC 119:79
+    (119, 147): [("לדבריך", "לִדְבָרְךָ֥")],          # WLC 119:147
+    (119, 161): [("ומדבריך", "וּ֝מִדְּבָרְךָ֗")],       # WLC 119:161
 }
 # Verses with a ketiv word but an empty qere reading (ketiv stays in `he`):
 # none in Psalms 1..80.
@@ -722,7 +768,8 @@ def load_wlc(wlc_path: str, upto: int):
     expected_split = {(ch, 1) for ch in (11, 14, 15, 16, 17, 23, 24, 25, 26, 27,
                                           28, 29, 32, 35, 37,
                                           66, 72, 73, 74, 78, 79,
-                                          82, 86, 87, 90, 98, 100)} | {(13, 6), (50, 1)}
+                                          82, 86, 87, 90, 98, 100,
+                                          101, 103, 109, 110, 120)} | {(13, 6), (50, 1)}
     seen_split = {k for k in split_parts if k[0] <= BATCH_CHAPTERS}
     if seen_split != expected_split:
         fail(f"unexpected KJV-marker split verses: {sorted(seen_split)} (expected {sorted(expected_split)})")
@@ -1072,7 +1119,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Psalms KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Ps.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 100 — batch 5 of Psalms; allowed: 20, 40, 60, 80, 100)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 120 — batch 6 of Psalms; allowed: 20, 40, 60, 80, 100, 120)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
