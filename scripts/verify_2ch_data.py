@@ -2,15 +2,14 @@
 # -*- coding: utf-8 -*-
 """Integrity audit for the 2 Chronicles sequential data (data/books/2ch.json).
 
-Partial state: chapters 1..30 (batch 3 of 4 — is_partial true, total_chapters
-36, 660 slots, 660 WLC verses, 660 KRV rows). Batch 1 was 1..10 (220 slots),
-batch 2 was 1..20 (430 slots). The whole book is 36 chapters (822 slots / 822
-KRV rows / 822 WLC verses); the final batch is 1..36. This file audits the
-loaded 1..N state (currently N = 30).
+Complete state: chapters 1..36 — the whole book (batch 4 of 4 — is_partial
+false, total_chapters 36, 822 slots, 822 WLC verses, 822 KRV rows). Batch 1
+was 1..10 (220 slots), batch 2 was 1..20 (430 slots), batch 3 was 1..30 (660
+slots). This file audits the loaded 1..N state (currently N = 36).
 
 Checks (exit non-zero on any failure):
   1. index.json 2CH entry (testament OT, editions ko=krv1961 / he=wlc,
-     he_is_translation=false, total_chapters 36, is_partial true at loaded 30)
+     he_is_translation=false, total_chapters 36, is_partial false at loaded 36)
      + 2ch.json structure, chapters 1..N, contiguous verse numbers;
      GEN..2KI (first twelve OT books unchanged, 2KI twelfth) + 1CH (thirteenth,
      complete 29 chapters) and 2CH (fourteenth, after 1CH) before the 27 NT
@@ -20,25 +19,25 @@ Checks (exit non-zero on any failure):
      (ko_omitted: none; all 36 chapters contiguous, 822 sqlite rows).
   3. Every verse has Hebrew letters (U+05D0-U+05EA) and niqqud/cantillation marks.
      Every verse ends with sof pasuq (U+05C3) — WLC 4.20 2 Chronicles has no
-     exception (822/822 WLC verses in the whole book; 660/660 slots in 1..30).
+     exception (822/822 WLC verses in the whole book).
   4. Korean text is verbatim identical to the KRV 1961 SQLite source
      (when --krv is given) — no modernization/editing (동일성유지권).
-     The pinned sqlite has all 822 2 Chronicles rows; in the 660 slots of
-     chapters 1..30 all 660 KRV rows are present.
+     The pinned sqlite has all 822 2 Chronicles rows; in the 822 slots of
+     chapters 1..36 all 822 KRV rows are present.
   5. Hebrew text is verbatim identical to the reading text parsed from the pinned
      WLC 2Chr.xml (openscriptures/morphhb, when --wlc is given) under the
-     versification-aware slot → WLC mapping below. Every WLC verse 1..30 is
-     used once across the 660 slots (chapters 1 and 3..13 aligned 1:1; chapter
+     versification-aware slot → WLC mapping below. Every WLC verse 1..36 is
+     used once across the 822 slots (chapters 1 and 3..13 aligned 1:1; chapter
      2 mapped: KRV 2:1 = WLC 1:18, KRV 2:2..18 = WLC 2:1..17; chapter 14
      mapped: KRV 14:1 = WLC 13:23, KRV 14:2..15 = WLC 14:1..14; chapters
-     15..30 aligned 1:1).
+     15..36 aligned 1:1).
   6. Zero prohibited edition strings in data (checked by code points); no
      Delitzsch / 번역본 marking in the OT book (WLC is the original-language text).
-  7. Totals match the pinned source (2 Chronicles 1..30: 660 slots / 660 KRV
-     rows / 660 WLC verses, 30 of 36 chapters — partial; batch 1: 220; batch
-     2: 210; batch 3: 230; whole book 822/822/822).
+  7. Totals match the pinned source (2 Chronicles 1..36: 822 slots / 822 KRV
+     rows / 822 WLC verses, 36 of 36 chapters — complete; batch 1: 220; batch
+     2: 210; batch 3: 230; batch 4: 162; whole book 822/822/822).
   8. The comma verses 2:7, 2:14, 9:7, 24:14 and the parenthesis verses 9:10
-     (opening) and 9:11 (closing) are kept verbatim; 2 Chronicles 1..30 has no
+     (opening) and 9:11 (closing) are kept verbatim; 2 Chronicles 1..36 has no
      period `.`, no square bracket, no ellipsis and no 낫표 (1961). Chapters
      11..20 add no punctuation; 21..30 add only the comma at 24:14 (chapters
      31..36 add nothing).
@@ -47,9 +46,10 @@ Checks (exit non-zero on any failure):
      9:10, 9:29. Chapters 11..20 add 6 verses / 6 pairs (slot = WLC verse; none
      in the shifted chapter 14): 11:18, 13:14, 13:19, 17:8, 18:8, 18:33.
      Chapters 21..30 add 11 verses / 11 pairs (all 1:1): 24:25, 24:27, 25:17,
-     26:3, 26:7, 26:11, 26:21, 29:8, 29:13, 29:14, 29:28 — cumulative 1..30: 26
-     verses / 26 pairs. Whole book: 38 verses / 38 pairs.
-     No ketiv-only (empty qere) verse and no qere-only verse anywhere in
+     26:3, 26:7, 26:11, 26:21, 29:8, 29:13, 29:14, 29:28. Chapters 31..36 add
+     12 verses / 12 pairs (all 1:1): 31:12, 31:13, 32:21, 33:16, 34:5, 34:6,
+     34:9, 34:22, 34:25, 35:3, 35:9, 36:17 — cumulative 1..36: 38 verses / 38
+     pairs. No ketiv-only (empty qere) verse and no qere-only verse anywhere in
      2 Chronicles. `he` carries the qere reading and ketiv/qere verses keep
      ketiv, qere and he_note fields.
  10. Versification: chapter 1 (1:1..17) and chapters 3..10 are aligned 1:1 with
@@ -60,14 +60,14 @@ Checks (exit non-zero on any failure):
      2Chr.2.18) and the matching content (WLC 1:18 וַיֹּאמֶר שְׁלֹמֹה לִבְנוֹת
      בַּיִת = KRV 2:1 솔로몬이 여호와의 이름을 위하여 전을 건축하고 …; WLC 2:1
      וַיִּסְפֹּר שְׁלֹמֹה שִׁבְעִים אֶלֶף אִישׁ סַבָּל = KRV 2:2 솔로몬이
-     이에 담군 칠만 …). Chapters 11..13:1..22 and 15..30 are aligned 1:1 with
+     이에 담군 칠만 …). Chapters 11..13:1..22 and 15..36 are aligned 1:1 with
      WLC — no he_ref. Chapter 14 shifts — 개역한글 14:1 = WLC 13:23 (1 verse)
      and 개역한글 14:2..15 = WLC 14:1..14 (14 verses) — 15 he_ref verses in
      chapter 14, confirmed by the WLC KJV cross-reference notes (WLC 13:23 →
      KJV 2Chr.14.1, WLC 14:1 → KJV 2Chr.14.2 … WLC 14:14 → KJV 2Chr.14.15)
-     and the matching content. Cumulative 1..30: 33 he_ref verses (18 in ch2
-     + 15 in ch14; 21..30 add none).
- 11. Special marks (WLC 4.20 2 Chronicles 1..30):
+     and the matching content. Cumulative 1..36: 33 he_ref verses (18 in ch2
+     + 15 in ch14; 21..36 add none).
+ 11. Special marks (WLC 4.20 2 Chronicles 1..36):
      - no reversed nun (U+05C6 ׆) anywhere in 2 Chronicles;
      - no puncta extraordinaria (U+05C4/U+05C5) anywhere in 2 Chronicles;
      - no large/small letters and no suspended letter anywhere in 2 Chronicles;
@@ -78,7 +78,9 @@ Checks (exit non-zero on any failure):
        paseq 0, 3, 3, 1, 2, 1, 1, 2, 1, 4 · maqqef 22, 16, 18, 13, 17, 14,
        15, 28, 10, 31; 21..30: paseq 22 verses · maqqef 215 verses, by slot
        chapter: paseq 5, 0, 3, 5, 1, 3, 0, 1, 0, 4 · maqqef 20, 12, 20, 25,
-       26, 22, 8, 24, 33, 25; cumulative 1..30: paseq 64 · maqqef 589);
+       26, 22, 8, 24, 33, 25; 31..36: paseq 16 verses · maqqef 139 verses, by
+       slot chapter: paseq 2, 2, 2, 6, 3, 1 · maqqef 17, 32, 20, 31, 20, 19;
+       cumulative 1..36: paseq 80 · maqqef 728);
      - no-sof-pasuq exception: none in the whole book (822/822).
 
 Usage:
@@ -121,7 +123,7 @@ EXPECTED_KO_OMITTED_ALL: list[tuple[int, int]] = []
 EXPECTED_WLC_VERSES = 822
 EXPECTED_KRV_VERSES = 822
 TOTAL_CHAPTERS = 36
-BATCH_CHAPTERS = 30
+BATCH_CHAPTERS = 36
 BATCH_BOUNDARIES = (10, 20, 30, 36)
 # WLC 2Chr.xml chapter verse counts for all 36 chapters (822 verses total).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
@@ -143,7 +145,7 @@ EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
 # Chapter 1 has 17 slots (WLC 1:1..17), chapter 2 has 18 slots (slot 2:1 =
 # WLC 1:18, slots 2:2..18 = WLC 2:1..17); ch3..13 are 1:1 (chapter 13 has
 # 22 slots = WLC 13:1..22); chapter 14 has 15 slots (slot 14:1 = WLC 13:23,
-# slots 14:2..15 = WLC 14:1..14); ch15..30 are 1:1.
+# slots 14:2..15 = WLC 14:1..14); ch15..36 are 1:1.
 EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = [
     17, 18, 17, 22, 14, 42, 22, 18, 31, 19,
     23, 16, 22, 15, 19, 14, 19, 34, 11, 37,
@@ -162,9 +164,9 @@ SOF_PASUQ = "\u05C3"
 REVERSED_NUN = "\u05C6"
 PUNCTUM = "\u05C4"
 
-# 2 Chronicles 1..30 has no joined slot (no slot carries two WLC verses);
+# 2 Chronicles 1..36 has no joined slot (no slot carries two WLC verses);
 # the versification shifts are the chapter 1→2 and 13→14 boundaries
-# (chapters 21..30 are aligned 1:1 with WLC).
+# (chapters 21..36 are aligned 1:1 with WLC).
 MERGED_WLC_REFS: dict[tuple[int, int], tuple[tuple[int, int], ...]] = {}
 MERGED_WLC_ONLY: set[tuple[int, int]] = set()
 
@@ -177,7 +179,7 @@ def wlc_refs_for(ch: int, v: int) -> tuple[tuple[int, int], ...]:
     chapter 2). Chapters 3..10 are aligned 1:1 with WLC (no he_ref).
     Chapters 11..20: chapters 11, 12 and 13:1..22 are aligned 1:1 with WLC,
     then KRV 14:1 = WLC 13:23 and KRV 14:2..15 = WLC 14:1..14 (15 he_ref verses
-    in chapter 14). Chapters 15..30 are aligned 1:1 with WLC (no he_ref).
+    in chapter 14). Chapters 15..36 are aligned 1:1 with WLC (no he_ref).
     """
     if ch > TOTAL_CHAPTERS:
         raise SystemExit(f"chapter {ch} is outside 2 Chronicles (chapters 1..{TOTAL_CHAPTERS})")
@@ -198,10 +200,10 @@ def wlc_ref_label(refs: tuple[tuple[int, int], ...]) -> str:
     return "+".join(f"{c}:{v}" for c, v in refs)
 
 
-# Verse-number differences (chapters 1..30): KRV 2:1 = WLC 1:18 and KRV
+# Verse-number differences (chapters 1..36): KRV 2:1 = WLC 1:18 and KRV
 # 2:2..18 = WLC 2:1..17 (18 he_ref verses in chapter 2); KRV 14:1 = WLC 13:23
 # and KRV 14:2..15 = WLC 14:1..14 (15 he_ref verses in chapter 14); all other
-# chapters of 1..30 are aligned 1:1 with WLC (no he_ref; 21..30 add none).
+# chapters of 1..36 are aligned 1:1 with WLC (no he_ref; 21..36 add none).
 # Cumulative: 33.
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
 for _ch in range(1, BATCH_CHAPTERS + 1):
@@ -210,13 +212,14 @@ for _ch in range(1, BATCH_CHAPTERS + 1):
         if _refs != ((_ch, _v),):
             EXPECTED_HE_REF[(_ch, _v)] = wlc_ref_label(_refs)
 
-# Ketiv/qere in 2 Chronicles 1..30 (slot = 개역한글 chapter:verse; all in
+# Ketiv/qere in 2 Chronicles 1..36 (slot = 개역한글 chapter:verse; all in
 # chapters where slot = WLC verse — none in the shifted chapters 2 and 14):
 # (chapter, verse) -> [(ketiv, qere), ...]. 1..10: 9 verses / 9 pairs;
 # 11..20: 6 verses / 6 pairs (11:18, 13:14, 13:19, 17:8, 18:8, 18:33);
 # 21..30: 11 verses / 11 pairs (24:25, 24:27, 25:17, 26:3, 26:7, 26:11,
-# 26:21, 29:8, 29:13, 29:14, 29:28); cumulative 1..30: 26 verses / 26 pairs
-# (whole book: 38 verses / 38 pairs; 31..36 add 12).
+# 26:21, 29:8, 29:13, 29:14, 29:28); 31..36: 12 verses / 12 pairs (31:12,
+# 31:13, 32:21, 33:16, 34:5, 34:6, 34:9, 34:22, 34:25, 35:3, 35:9, 36:17);
+# cumulative 1..36: 38 verses / 38 pairs (whole book).
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (3, 17): [('הימיני', 'הַיְמָנִי֙')],
     (4, 11): [('חירם', 'חוּרָ֗ם')],
@@ -244,6 +247,18 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (29, 13): [('ויעואל', 'וִיעִיאֵ֑ל')],
     (29, 14): [('יחואל', 'יְחִיאֵ֣ל')],
     (29, 28): [('מחצצרים', 'מַחְצְרִ֑ים')],
+    (31, 12): [('כונניהו', 'כָּֽנַנְיָ֣הוּ')],
+    (31, 13): [('כונניהו', 'כָּֽנַנְיָ֨הוּ֙')],
+    (32, 21): [('ומיציאו', 'וּמִֽיצִיאֵ֣י')],
+    (33, 16): [('ויכן', 'וַיִּ֨בֶן֙')],
+    (34, 5): [('מזבחותים', 'מִזְבְּחוֹתָ֑ם')],
+    (34, 6): [('בהר בתיהם', 'בְּחַרְבֹתֵיהֶ֖ם')],
+    (34, 9): [('וישבי', 'וַיָּשֻׁ֖בוּ')],
+    (34, 22): [('תוקהת', 'תָּקְהַ֗ת')],
+    (34, 25): [('ויקטירו', 'וַֽיְקַטְּרוּ֙')],
+    (35, 3): [('המבונים', 'הַמְּבִינִ֨ים')],
+    (35, 9): [('וכונניהו', 'וְ֠כָֽנַנְיָהוּ')],
+    (36, 17): [('כשדיים', 'כַּשְׂדִּ֗ים')],
 }
 # Verses with a ketiv word but an empty qere reading (ketiv stays in `he`):
 # none anywhere in 2 Chronicles.
@@ -260,9 +275,9 @@ EXPECTED_ELLIPSIS_VERSES: list[tuple[int, int]] = []
 # Period `.` printed in the 1961 text: none in the whole book (1..36).
 EXPECTED_PERIOD_VERSES: list[tuple[int, int]] = []
 
-# Per-chapter verse counts carrying paseq / maqqef (WLC 2Chr.xml, slot chapters 1..30).
-EXPECTED_PASEQ_BY_CHAPTER = [2, 2, 1, 3, 1, 6, 3, 2, 3, 1, 0, 3, 3, 1, 2, 1, 1, 2, 1, 4, 5, 0, 3, 5, 1, 3, 0, 1, 0, 4]
-EXPECTED_MAQQEF_BY_CHAPTER = [16, 14, 12, 16, 13, 38, 20, 16, 30, 15, 22, 16, 18, 13, 17, 14, 15, 28, 10, 31, 20, 12, 20, 25, 26, 22, 8, 24, 33, 25]
+# Per-chapter verse counts carrying paseq / maqqef (WLC 2Chr.xml, slot chapters 1..36).
+EXPECTED_PASEQ_BY_CHAPTER = [2, 2, 1, 3, 1, 6, 3, 2, 3, 1, 0, 3, 3, 1, 2, 1, 1, 2, 1, 4, 5, 0, 3, 5, 1, 3, 0, 1, 0, 4, 2, 2, 2, 6, 3, 1]
+EXPECTED_MAQQEF_BY_CHAPTER = [16, 14, 12, 16, 13, 38, 20, 16, 30, 15, 22, 16, 18, 13, 17, 14, 15, 28, 10, 31, 20, 12, 20, 25, 26, 22, 8, 24, 33, 25, 17, 32, 20, 31, 20, 19]
 
 EXPECTED_GEN_ENTRY = {
     "code": "GEN", "slug": "gen", "name": "창세기", "name_en": "Genesis", "testament": "OT",
@@ -924,6 +939,12 @@ def main() -> None:
         (28, 1), (28, 27),
         (29, 1), (29, 8), (29, 13), (29, 14), (29, 28),
         (30, 1), (30, 27),
+        (31, 1), (31, 12), (31, 13), (31, 21),
+        (32, 1), (32, 21), (32, 33),
+        (33, 1), (33, 16), (33, 25),
+        (34, 1), (34, 5), (34, 6), (34, 9), (34, 22), (34, 25), (34, 33),
+        (35, 1), (35, 3), (35, 9), (35, 27),
+        (36, 1), (36, 17), (36, 23),
     ]
     for ref in spot:
         if ref[0] > loaded_n:
@@ -1083,7 +1104,7 @@ def main() -> None:
               and all(vmap.get((2, v), {}).get("he_ref") == f"2:{v - 1}" for v in range(2, 19))
               and "he_ref" not in vmap.get((1, 17), {}) and "he_ref" not in vmap.get((3, 1), {}),
               str(sorted(r for r in he_ref_found if r[0] == 2)[:5]))
-        check("batch 1 chapters 1..10 intact: 220 slots, 220 KRV, 220 WLC, no omission, total_chapters 36, is_partial true",
+        check("batch 1 chapters 1..10 intact: 220 slots, 220 KRV, 220 WLC, no omission, total_chapters 36",
               sum(c["verse_count"] for c in data["chapters"][:10]) == 220
               and sum(c["ko_count"] for c in data["chapters"][:10]) == 220
               and sum(c["he_count"] for c in data["chapters"][:10]) == 220
@@ -1102,13 +1123,13 @@ def main() -> None:
               and sum(c["ko_count"] for c in data["chapters"][10:20]) == 210
               and all(c["omitted_ko_verses"] == [] for c in data["chapters"][10:20]),
               f"{[c['verse_count'] for c in data['chapters'][10:20]]} / total {total_slots}, ko {total_ko}")
-        check("chapters 1..20 cumulative: 430 slots, 430 KRV, 430 WLC, 33 he_ref (ch2 18 + ch14 15), is_partial true, total_chapters 36",
+        check("chapters 1..20 cumulative: 430 slots, 430 KRV, 430 WLC, 33 he_ref (ch2 18 + ch14 15), total_chapters 36",
               sum(c["verse_count"] for c in data["chapters"][:20]) == 430
               and sum(c["ko_count"] for c in data["chapters"][:20]) == 430
               and sum(c["he_count"] for c in data["chapters"][:20]) == 430
               and sum(1 for c in data["chapters"][:20] for x in c["verses"] if "he_ref" in x) == 33
               and sum(1 for c in data["chapters"] if c["chapter"] == 14 for x in c["verses"] if "he_ref" in x) == 15
-              and data["book"]["is_partial"] is True and data["book"]["total_chapters"] == 36,
+              and data["book"]["is_partial"] is (loaded_n < TOTAL_CHAPTERS) and data["book"]["total_chapters"] == 36,
               f"{sum(c['verse_count'] for c in data['chapters'][:20])} slots / ko {sum(c['ko_count'] for c in data['chapters'][:20])} / he {sum(c['he_count'] for c in data['chapters'][:20])} / he_ref {sum(1 for c in data['chapters'][:20] for x in c['verses'] if 'he_ref' in x)}")
         check("chapter 14: 15 he_ref verses — 14:1 = WLC 13:23 and 14:2..15 = WLC 14:1..14; chapter 13 and 15..20 aligned 1:1 with WLC",
               sorted(r for r in he_ref_found if r[0] == 14) == [(14, v) for v in range(1, 16)]
@@ -1198,11 +1219,13 @@ def main() -> None:
               and sum(c["ko_count"] for c in data["chapters"][20:30]) == 230
               and all(c["omitted_ko_verses"] == [] for c in data["chapters"][20:30]),
               f"{[c['verse_count'] for c in data['chapters'][20:30]]} / total {total_slots}, ko {total_ko}")
-        check("chapters 1..30 cumulative: 660 slots, 660 KRV, 660 WLC, 33 he_ref (ch2 18 + ch14 15; 21..30 add none), is_partial true, total_chapters 36",
-              total_slots == 660 and total_ko == 660 and total_he == 660
-              and len(he_ref_found) == 33
-              and data["book"]["is_partial"] is True and data["book"]["total_chapters"] == 36,
-              f"{total_slots} slots / ko {total_ko} / he {total_he} / he_ref {len(he_ref_found)}")
+        check("chapters 1..30 cumulative: 660 slots, 660 KRV, 660 WLC, 33 he_ref (ch2 18 + ch14 15; 21..30 add none), total_chapters 36",
+              total_slots >= 660 and sum(c["verse_count"] for c in data["chapters"][:30]) == 660
+              and sum(c["ko_count"] for c in data["chapters"][:30]) == 660
+              and sum(c["he_count"] for c in data["chapters"][:30]) == 660
+              and sum(1 for c in data["chapters"][:30] for x in c["verses"] if "he_ref" in x) == 33
+              and data["book"]["is_partial"] is (loaded_n < TOTAL_CHAPTERS) and data["book"]["total_chapters"] == 36,
+              f"{sum(c['verse_count'] for c in data['chapters'][:30])} slots / ko {sum(c['ko_count'] for c in data['chapters'][:30])} / he {sum(c['he_count'] for c in data['chapters'][:30])} / he_ref {sum(1 for c in data['chapters'][:30] for x in c['verses'] if 'he_ref' in x)}")
         check("chapters 21..30 aligned 1:1 with WLC (no he_ref; versification shifts stay in ch2 and ch14)",
               not any("he_ref" in x for c in data["chapters"][20:30] for x in c["verses"]),
               str([(c["chapter"], x["v"]) for c in data["chapters"][20:30] for x in c["verses"] if "he_ref" in x][:5]))
@@ -1262,6 +1285,87 @@ def main() -> None:
               and sum(1 for c in data["chapters"][:30] for x in c["verses"] if PASEQ in x["he"]) == 64
               and sum(1 for c in data["chapters"][:30] for x in c["verses"] if MAQQEF in x["he"]) == 589,
               f"sof {sum(1 for c in data['chapters'][:30] for x in c['verses'] if ends_with_sof_pasuq(x['he']))} · paseq {sum(1 for c in data['chapters'][:30] for x in c['verses'] if PASEQ in x['he'])} · maqqef {sum(1 for c in data['chapters'][:30] for x in c['verses'] if MAQQEF in x['he'])}")
+
+    if loaded_n >= 36:
+        check("chapters 31..36 have 21, 33, 25, 33, 27, 23 verse slots (162; KRV 162; WLC 162)",
+              [c["verse_count"] for c in data["chapters"][30:36]] == [21, 33, 25, 33, 27, 23]
+              and [c["ko_count"] for c in data["chapters"][30:36]] == [21, 33, 25, 33, 27, 23]
+              and [c["he_count"] for c in data["chapters"][30:36]] == [21, 33, 25, 33, 27, 23]
+              and sum(c["verse_count"] for c in data["chapters"][30:36]) == 162
+              and sum(c["ko_count"] for c in data["chapters"][30:36]) == 162
+              and sum(c["he_count"] for c in data["chapters"][30:36]) == 162
+              and all(c["omitted_ko_verses"] == [] for c in data["chapters"][30:36]),
+              f"{[c['verse_count'] for c in data['chapters'][30:36]]} / total {total_slots}, ko {total_ko}")
+        check("whole book 2 Chronicles: 822 slots, 822 KRV, 822 WLC, 33 he_ref (ch2 18 + ch14 15), 36/36 chapters, is_partial false, total_chapters 36",
+              total_slots == 822 and total_ko == 822 and total_he == 822
+              and len(he_ref_found) == 33
+              and data["book"]["is_partial"] is False and data["book"]["chapters"] == 36
+              and data["book"]["total_chapters"] == 36
+              and len(ch_entries) == 1 and ch_entries[0].get("chapters") == 36
+              and ch_entries[0].get("is_partial") is False and ch_entries[0].get("verse_slots") == 822
+              and ch_entries[0].get("ko_verses") == 822 and ch_entries[0].get("he_verses") == 822,
+              f"{total_slots} slots / ko {total_ko} / he {total_he} / he_ref {len(he_ref_found)} / {data['book']}")
+        check("chapters 31..36 aligned 1:1 with WLC (no he_ref; versification shifts stay in ch2 and ch14)",
+              not any("he_ref" in x for c in data["chapters"][30:36] for x in c["verses"]),
+              str([(c["chapter"], x["v"]) for c in data["chapters"][30:36] for x in c["verses"] if "he_ref" in x][:5]))
+        check("36:23 Korean/Hebrew text (last verse of the whole book — 바사 왕 고레스는 말하노니 … 너희 하나님 여호와께서 함께하시기를 원하노라 하였더라)",
+              vmap.get((36, 23), {}).get("ko") == "바사 왕 고레스는 말하노니 하늘의 신 여호와께서 세상 만국으로 내게 주셨고 나를 명하여 유다 예루살렘에 전을 건축하라 하셨나니 너희 중에 무릇 그 백성 된 자는 다 올라갈찌어다 너희 하나님 여호와께서 함께하시기를 원하노라 하였더라"
+              and nfc(vmap.get((36, 23), {}).get("he", "")) == nfc("כֹּה־אָמַ֞ר כּ֣וֹרֶשׁ ׀ מֶ֣לֶךְ פָּרַ֗ס כָּל־מַמְלְכ֤וֹת הָאָ֨רֶץ֙ נָ֣תַן לִ֗י יְהוָה֙ אֱלֹהֵ֣י הַשָּׁמַ֔יִם וְהֽוּא־פָקַ֤ד עָלַי֙ לִבְנֽוֹת־ל֣וֹ בַ֔יִת בִּירוּשָׁלִַ֖ם אֲשֶׁ֣ר בִּֽיהוּדָ֑ה מִֽי־בָכֶ֣ם מִכָּל־עַמּ֗וֹ יְהוָ֧ה אֱלֹהָ֛יו עִמּ֖וֹ וְיָֽעַל׃")
+              and "he_ref" not in vmap.get((36, 23), {}),
+              str(vmap.get((36, 23), {}))[:200])
+        check("31:1 · 31:21 · 32:1 · 33:1 · 34:33 · 35:1 · 35:27 · 36:1 Korean text",
+              vmap.get((31, 1), {}).get("ko") == "이 모든 일이 마치매 거기 있는 이스라엘 무리가 나가서 유다 여러 성읍에 이르러 주상을 깨뜨리며 아세라 목상을 찍으며 유다와 베냐민과 에브라임과 므낫세 온 땅에서 산당과 단을 제하여 멸하고 이스라엘 모든 자손이 각각 그 본성 기업으로 돌아갔더라"
+              and vmap.get((31, 21), {}).get("ko") == "무릇 그 행하는 모든 일 곧 하나님의 전에 수종드는 일에나 율법에나 계명에나 그 하나님을 구하고 일심으로 행하여 형통하였더라"
+              and vmap.get((32, 1), {}).get("ko") == "이 모든 충성된 일 후에 앗수르 왕 산헤립이 유다에 들어와서 견고한 성읍들을 향하여 진을 치고 쳐서 취하고자 한지라"
+              and vmap.get((33, 1), {}).get("ko") == "므낫세가 위에 나아갈 때에 나이 십 이세라 예루살렘에서 오십 오년을 치리하며"
+              and vmap.get((34, 33), {}).get("ko") == "이와 같이 요시야가 이스라엘 자손에게 속한 모든 땅에서 가증한 것을 다 제하여 버리고 이스라엘의 모든 사람으로 그 하나님 여호와를 섬기게 하였으므로 요시야가 사는 날에 백성이 그 열조의 하나님 여호와께 복종하고 떠나지 아니하였더라"
+              and vmap.get((35, 1), {}).get("ko") == "요시야가 예루살렘 여호와 앞에서 유월절을 지켜 정월 십 사일에 유월절 어린 양을 잡으니라"
+              and vmap.get((35, 27), {}).get("ko") == "그 시종 행적이 이스라엘과 유다 열왕기에 기록되니라"
+              and vmap.get((36, 1), {}).get("ko") == "국민이 요시야의 아들 여호아하스를 세워 그 부친을 대신하여 예루살렘에서 왕을 삼으니",
+              str(vmap.get((31, 1), {}).get("ko"))[:80])
+        for ref, ket, qer in [
+            ((31, 12), 'כונניהו', 'כָּֽנַנְיָ֣הוּ'),
+            ((31, 13), 'כונניהו', 'כָּֽנַנְיָ֨הוּ֙'),
+            ((32, 21), 'ומיציאו', 'וּמִֽיצִיאֵ֣י'),
+            ((33, 16), 'ויכן', 'וַיִּ֨בֶן֙'),
+            ((34, 5), 'מזבחותים', 'מִזְבְּחוֹתָ֑ם'),
+            ((34, 6), 'בהר בתיהם', 'בְּחַרְבֹתֵיהֶ֖ם'),
+            ((34, 9), 'וישבי', 'וַיָּשֻׁ֖בוּ'),
+            ((34, 22), 'תוקהת', 'תָּקְהַ֗ת'),
+            ((34, 25), 'ויקטירו', 'וַֽיְקַטְּרוּ֙'),
+            ((35, 3), 'המבונים', 'הַמְּבִינִ֨ים'),
+            ((35, 9), 'וכונניהו', 'וְ֠כָֽנַנְיָהוּ'),
+            ((36, 17), 'כשדיים', 'כַּשְׂדִּ֗ים'),
+        ]:
+            x = vmap.get(ref, {})
+            check(f"{ref[0]}:{ref[1]} ketiv/qere: ketiv {ket}, qere {qer} kept (he carries the qere reading)",
+                  x.get("ketiv") == ket and x.get("qere") == qer
+                  and qer in x.get("he", "")
+                  and "케티브" in x.get("he_note", "") and "he_ref" not in x,
+                  str(x)[:220])
+        check("chapters 31..36: 12 ketiv/qere verses (12 pairs); cumulative 1..36: 38 verses / 38 pairs; no ketiv-only / qere-only verse",
+              sorted(r for r, x in vmap.items() if 31 <= r[0] <= 36 and ("ketiv" in x or "qere" in x))
+              == sorted(r for r in EXPECTED_QERE if 31 <= r[0] <= 36)
+              and len([r for r in EXPECTED_QERE if 31 <= r[0] <= 36]) == 12
+              and sum(len(EXPECTED_QERE[r]) for r in EXPECTED_QERE if 31 <= r[0] <= 36) == 12
+              and len([r for r in EXPECTED_QERE if r[0] <= 36]) == 38
+              and not any("ketiv" in x and "qere" not in x for x in vmap.values()),
+              str(sorted(r for r, x in vmap.items() if 31 <= r[0] <= 36 and ("ketiv" in x or "qere" in x))))
+        check("chapters 31..36: 162/162 verses end with sof pasuq · paseq 16 verses · maqqef 139 verses",
+              sum(1 for c in data["chapters"][30:36] for x in c["verses"] if ends_with_sof_pasuq(x["he"])) == 162
+              and sum(1 for c in data["chapters"][30:36] for x in c["verses"] if PASEQ in x["he"]) == 16
+              and sum(1 for c in data["chapters"][30:36] for x in c["verses"] if MAQQEF in x["he"]) == 139,
+              f"sof {sum(1 for c in data['chapters'][30:36] for x in c['verses'] if ends_with_sof_pasuq(x['he']))} · paseq {sum(1 for c in data['chapters'][30:36] for x in c['verses'] if PASEQ in x['he'])} · maqqef {sum(1 for c in data['chapters'][30:36] for x in c['verses'] if MAQQEF in x['he'])}")
+        check("chapters 31..36: reversed nun 0 · puncta 0 · large letters 0 · no comma/paren/bracket/ellipsis/quote/period in KO",
+              sum(1 for c in data["chapters"][30:36] for x in c["verses"] if "\u05C6" in x["he"]) == 0
+              and sum(1 for c in data["chapters"][30:36] for x in c["verses"] if "\u05C4" in x["he"] or "\u05C5" in x["he"]) == 0
+              and sum(1 for c in data["chapters"][30:36] for x in c["verses"] if "x-large" in x["he"]) == 0
+              and all(not any(ch in x["ko"] for ch in [",", "(", ")", "[", "]", "「", "」", ".", "…"]) for c in data["chapters"][30:36] for x in c["verses"] if x["ko"] is not None))
+        check("whole book: 822/822 verses end with sof pasuq · paseq 80 verses · maqqef 728 verses",
+              sum(1 for c in data["chapters"][:36] for x in c["verses"] if ends_with_sof_pasuq(x["he"])) == 822
+              and sum(1 for c in data["chapters"][:36] for x in c["verses"] if PASEQ in x["he"]) == 80
+              and sum(1 for c in data["chapters"][:36] for x in c["verses"] if MAQQEF in x["he"]) == 728,
+              f"sof {sum(1 for c in data['chapters'][:36] for x in c['verses'] if ends_with_sof_pasuq(x['he']))} · paseq {sum(1 for c in data['chapters'][:36] for x in c['verses'] if PASEQ in x['he'])} · maqqef {sum(1 for c in data['chapters'][:36] for x in c['verses'] if MAQQEF in x['he'])}")
 
     qere_in_data = sorted(ref for ref, x in vmap.items() if "qere" in x)
     expected_qere_refs = sorted(ref for ref in EXPECTED_QERE if ref[0] <= loaded_n)
