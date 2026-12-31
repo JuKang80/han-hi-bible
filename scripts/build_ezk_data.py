@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build data/books/ezk.json (에스겔 / Ezekiel) — batch 1, chapters 1..20 of 48 (partial).
+"""Build data/books/ezk.json (에스겔 / Ezekiel) — batches 1..2, chapters 1..40 of 48 (partial).
 
 Sources (twenty-sixth Old Testament book; both verified by hash):
   * Korean   : 성경전서 개역한글판 (1961) — SQLite dataset `krv1961.sqlite`
@@ -12,65 +12,74 @@ Sources (twenty-sixth Old Testament book; both verified by hash):
 
 Layout
   * Ezekiel is a 48-chapter Old Testament book (16+ chapters → split into batches).
-    Batch 1 = chapters 1..20 (480 verse slots — 개역한글 480 / WLC 480 slots over
-    WLC 1..20 475 verses + WLC 21:1..5 5 verses), is_partial true, total_chapters 48.
-    `--upto 20` is the only batch boundary for now (ALLOWED_UPTO = (20,)); later
-    batches (21..40, 41..48) are not mapped yet.
-  * Versification: chapters 1..19 are 1:1 with WLC 4.20 Ezek.xml (KRV = WLC chapter
-    counts 28, 10, 27, 17, 17, 14, 27, 18, 11, 22, 25, 28, 23, 23, 8, 63, 24, 32, 14).
-    The only difference in 1..20 sits at the chapter 20→21 boundary:
-      - WLC 20 has 44 verses (KRV 20 has 49). 개역한글 20:1..44 = WLC 20:1..44 (1:1).
-      - WLC 21:1..5 carry the KJV markers KJV:Ezek.20.45..KJV:Ezek.20.49 — they are
-        개역한글 20:45..20:49 (he_ref "21:1".."21:5").
-      - WLC 21:6..37 = 개역한글 21:1..32 (later batch).
-    Batch 1 = 480 slots / 480 KRV rows (sqlite has all 480 rows of chapters 1..20, no
-    「상동」 skip — 개역한글 24:5·25:3 「상동」 are in later chapters) / 480 WLC
-    verses (1..20 = 475 + 21:1..5 = 5). 5 he_ref slots in 1..20: 20:45..20:49.
-    No ko_omitted slot, no he_omitted.
+    Batch 1 = chapters 1..20 (480 verse slots), batch 2 = chapters 1..40 (1,060
+    verse slots: 480 + 580), is_partial true, total_chapters 48.
+    `--upto 20` and `--upto 40` are the batch boundaries (ALLOWED_UPTO = (20, 40));
+    the last batch (41..48) is not mapped yet.
+  * Versification (slot key = 개역한글 chapter:verse; he_ref when the slot is not 1:1):
+      - chapters 1..19: 1:1 with WLC 4.20 Ezek.xml.
+      - chapter 20→21 boundary: WLC 20 has 44 verses, WLC 21 has 37.
+        개역한글 20:1..44 = WLC 20:1..44 (1:1);
+        개역한글 20:45..49 = WLC 21:1..5 (WLC 21:1..5 carry the KJV markers
+        KJV:Ezek.20.45..KJV:Ezek.20.49; he_ref "21:1".."21:5");
+        개역한글 21:1..32 = WLC 21:6..37 (WLC 21:6..37 carry KJV:Ezek.21.1..
+        KJV:Ezek.21.32; he_ref "21:6".."21:37").
+      - chapters 22..23: 1:1 with WLC.
+      - chapter 24: 개역한글 prints 24:5 as 「상동」 (pinned sqlite has 26 rows:
+        1..4, 6..27; KLCCL prints 24:5 as "[4절과 같음]"). 개역한글 24:4 carries
+        KJV 24:4+24:5 = WLC 24:4+24:5 → slot 24:4 = WLC 24:4+24:5 (he_ref
+        "24:4+24:5", two sof pasuq), slot 24:5 is not a slot; 24:1..3 and
+        24:6..27 are 1:1.
+      - chapter 25: 개역한글 prints 25:3 as 「상동」 (pinned sqlite has 16 rows:
+        1, 2, 4..17; KLCCL prints KJV 25:2 and 25:3 as two verses whose joined
+        text is 개역한글 25:2). 개역한글 25:2 carries KJV 25:2+25:3 = WLC
+        25:2+25:3 → slot 25:2 = WLC 25:2+25:3 (he_ref "25:2+25:3", two sof
+        pasuq), slot 25:3 is not a slot; 25:1 and 25:4..17 are 1:1.
+      - chapters 26..40: 1:1 with WLC.
+    Batch 2 (1..40) = 1,060 slots / 1,060 KRV rows / 1,062 WLC verses used
+    (WLC 1..40 = 1,062 verses, every one used once: two merged slots 24:4 and
+    25:2 take 2 verses each). 39 he_ref slots in 1..40: 20:45..49 (5) · 21:1..32
+    (32) · 24:4 · 25:2. No ko_omitted slot, no he_omitted.
   * Ketiv/qere (slot key = 개역한글 chapter:verse; the WLC verse is the same in
-    1..20 — WLC 21:1..5 carry no ketiv/qere): 31 verses / 38 pairs — 1:8 · 3:15 ·
-    4:6 · 4:15 · 6:3 · 7:2 · 7:21 · 8:6 · 9:4 · 9:5 (two pairs: על→אַל ·
-    עיניכם→עֵינְכֶ֖ם) · 9:11 · 12:14 · 14:4 · 14:14 · 14:20 · 16:13 (two pairs:
-    ששי→שֵׁ֤שׁ · אכלתי→אָכָ֑לְתְּ) · 16:18 · 16:20 · 16:22 · 16:25 · 16:31 (two
-    pairs: עשיתי→עָשִׂ֖ית · הייתי→הָיִ֥ית) · 16:43 (two pairs: זכרתי→זָכַרְתְּ֙ ·
-    עשיתי→עָשִׂית֙) · 16:47 · 16:51 (two pairs: אחותך→אֲחוֹתַ֔יִךְ ·
-    עשיתי→עָשִֽׂית) · 16:53 (three pairs: שבית→שְׁב֤וּת · שבית→שְׁב֥וּת ·
-    ושבית→וּשְׁב֥וּת) · 16:59 · 17:21 · 18:20 · 18:21 · 18:24 · 18:28 — listed in
-    EXPECTED_QERE. The reading text `he` carries the qere; ketiv, qere and he_note
-    stay on the verse. No ketiv-only (empty qere) verse and no qere-only verse in
-    1..20 (WLC 48:16 — ketiv-only — is in a later batch).
-  * WLC marks (parsed reading text): every slot ends with sof pasuq (480/480; every
-    WLC verse 1..20 + 21:1..5 ends with sof pasuq). Whole-book exception: WLC 33:20
-    has no sof pasuq in the source (later batch).
-    paseq 38 slots / 41 marks (by chapter 2, 0, 3, 1, 2, 1, 1, 4, 3, 1, 0, 1, 3, 3,
-    0, 3, 3, 1, 0, 6; 3:27 · 9:2 · 13:18 carry two each; slot 20:47 = WLC 21:3
-    carries a paseq); maqqef 398 slots / 916 marks (by chapter 16, 9, 25, 15, 14,
-    10, 22, 17, 9, 17, 21, 25, 20, 20, 7, 48, 22, 27, 8, 46).
-    Special marks: none in 1..20 — no reversed nun (U+05C6), no puncta
-    extraordinaria (U+05C4/U+05C5 — the book's two are WLC 41:20 and 46:22, later
-    batch), no large letter, no small letter, no suspended letter anywhere in
-    Ezek.xml (seg types are only x-maqqef · x-sof-pasuq · x-paseq · x-pe · x-samekh).
-    x-pe 37 and x-samekh 38 over the used WLC verses (chapters 1..20: x-pe 36,
-    x-samekh 38; WLC 21:1..5 adds one x-pe) are paragraph markers (not verse text)
-    — skipped.
-  * WLC `<note>` over the used WLC verses (chapters 1..20 + 21:1..5): 56 = 38
-    variant + 13 editorial (n="1" 5 · "v" 3 · "a" 2 · "q" 1 · "k" 1 · "c" 1) +
-    5 KJV cross-reference notes (WLC 21:1..5 KJV:Ezek.20.45..20.49, verse-initial
-    — no mid-verse KJV marker split). No KJV note in WLC 1..20.
+    batch 2 except WLC 21:28 = slot 21:23): 44 verses / 69 pairs in 21..40
+    (cumulative 1..40: 75 verses / 107 pairs) — listed in EXPECTED_QERE. The
+    reading text `he` carries the qere; ketiv, qere and he_note stay on the
+    verse. No ketiv-only (empty qere) verse and no qere-only verse in 1..40
+    (WLC 48:16 ketiv-only is in batch 3).
+  * WLC marks (parsed reading text): every slot ends with sof pasuq except
+    WLC 33:20 = slot 33:20 (the whole book's only verse without sof pasuq in
+    the source — 1,059/1,060 slots in 1..40). paseq 85 slots / 95 marks in
+    1..40 (1..20: 38 slots / 41 marks; 21..40: 47 slots / 54 marks, by chapter
+    3, 1, 0, 3, 0, 2, 0, 2, 2, 1, 0, 1, 2, 2, 1, 3, 2, 6, 3, 13 — 33:11 ·
+    33:25 · 34:8 · 35:12 · 38:8 · 39:17 · 40:16 carry two each); maqqef 870
+    slots / 1,932 marks in 1..40 (1..20: 398/916; 21..40: 472/1,016, by chapter
+    28, 24, 33, 24, 14, 11, 22, 22, 20, 24, 16, 31, 26, 25, 14, 31, 26, 20, 25, 36).
+    Special marks: none in 1..40 — no reversed nun (U+05C6), no puncta
+    extraordinaria (U+05C4/U+05C5 — the book's two are WLC 41:20 and 46:22,
+    batch 3), no large letter, no small letter, no suspended letter anywhere in
+    Ezek.xml (seg types are only x-maqqef · x-sof-pasuq · x-paseq · x-pe ·
+    x-samekh). x-pe 67 and x-samekh 102 over the used WLC verses 1..40
+    (1..20 + 21:1..5: x-pe 37, x-samekh 38) are paragraph markers (not verse
+    text) — skipped.
+  * WLC `<note>` over the used WLC verses 1..40: 175 = 107 variant + 31
+    editorial (n="1" 12 · "c" 6 · "q" 5 · "v" 3 · "a" 3 · "k" 1 · "p" 1) +
+    37 KJV cross-reference notes (WLC 21:1..5 KJV:Ezek.20.45..20.49 · WLC
+    21:6..37 KJV:Ezek.21.1..21.32 — all verse-initial, no mid-verse KJV marker
+    split). 1..20: 56 = 38 variant + 13 editorial + 5 KJV.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
-    modernization/editing). Commas in 10 verses (19 commas: 2:3(1) · 6:13(5) ·
-    7:5(1) · 7:6(2) · 7:11(2) · 14:14(3) · 14:20(2) · 16:13(1) · 16:17(1) ·
-    19:13(1)). One parenthesis verse: 20:29 ("(그것을 오늘날까지 바마라
-    일컫느니라)"). No square bracket, period, ellipsis, 낫표 or `셀라` in 1..20.
+    modernization/editing). 1..40: commas in 25 verses (36 commas: 1..20 ten
+    verses 19 commas; 21..40 fifteen verses 17 commas — 25:2 and 35:8 carry
+    two each); parentheses in 20:29 (only) — 41:16 · 43:13 · 45:14 are later.
+    No square bracket, period, ellipsis, 낫표 or `셀라` in 1..40.
   * data/index.json is updated for the EZK entry only; the GEN .. LAM entries
     (first twenty-five OT books) and the 27 NT entries (MAT .. REV) are kept
     exactly as they are. EZK is placed after LAM and before the New Testament
     entries so the book list stays in canonical Bible order (53 entries = OT 26 +
-    NT 27; complete 52 books + partial EZK 1–20).
+    NT 27; complete 52 books + partial EZK 1–40).
 
-Usage (batch 1 — chapters 1..20, partial, is_partial true):
+Usage (batch 2 — chapters 1..40, partial, is_partial true):
   python3 scripts/build_ezk_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ezek.xml --upto 20
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ezek.xml --upto 40
 """
 
 from __future__ import annotations
@@ -96,14 +105,15 @@ BOOK_NAME = "에스겔"
 BOOK_NAME_EN = "Ezekiel"
 OSIS_BOOK_ID = "Ezek"
 TOTAL_CHAPTERS = 48
-# Ezekiel is added in batches: batch 1 = chapters 1..20 (is_partial true, 20 of 48).
-BATCH_CHAPTERS = 20
-ALLOWED_UPTO = (20,)
+# Ezekiel is added in batches: batch 1 = chapters 1..20 (480 slots), batch 2 =
+# chapters 1..40 (1,060 slots), both is_partial true (40 of 48 chapters loaded).
+BATCH_CHAPTERS = 40
+ALLOWED_UPTO = (20, 40)
 EXPECTED_WLC_VERSES = 1273
 EXPECTED_KRV_VERSES = 1271
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
-# Ezekiel 1..20: none — the pinned sqlite has all 480 rows of chapters 1..20
-# (no 「상동」 skip in this batch; 개역한글 24:5 and 25:3 「상동」 come later).
+# Ezekiel 1..40: none — every slot has its KRV row (no ko_omitted); the two
+# 「상동」 printed numbers (24:5, 25:3) are skipped numbers, not slots.
 EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
 # WLC Ezek.xml chapter verse counts (WLC numbering, all 48 chapters, 1273 verses).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
@@ -114,9 +124,9 @@ EXPECTED_CHAPTER_VERSE_COUNTS = [
     26, 20, 27, 31, 25, 24, 23, 35,
 ]
 # 개역한글(1961) chapter verse counts (pinned sqlite, all 48 chapters, 1271 rows;
-# ch20 49 vs WLC 44 · ch21 32 vs WLC 37 — the 20→21 boundary shift mapped in
-# wlc_parts_for; ch24 26 vs WLC 27 and ch25 16 vs WLC 17 are 「상동」 skips that
-# belong to a later batch).
+# ch20 49 vs WLC 44 · ch21 32 vs WLC 37 — the 20→21 and 21:1→21:6 shifts mapped
+# in wlc_parts_for; ch24 26 vs WLC 27 (prints 24:5 「상동」) and ch25 16 vs WLC
+# 17 (prints 25:3 「상동」) are 「상동」 skips mapped in wlc_parts_for).
 EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
     28, 10, 27, 17, 17, 14, 27, 18, 11, 22,
     25, 28, 23, 23, 8, 63, 24, 32, 14, 49,
@@ -124,25 +134,43 @@ EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
     18, 32, 33, 31, 15, 38, 28, 23, 29, 49,
     26, 20, 27, 31, 25, 24, 23, 35,
 ]
+# 개역한글(1961) verse numbers that are not slots: chapter 24 prints 24:5 as
+# 「상동」 (pinned sqlite has 26 rows: 1..4, 6..27; KLCCL prints 24:5 as
+# "[4절과 같음]") and chapter 25 prints 25:3 as 「상동」 (16 rows: 1, 2, 4..17).
+# KRV 24:4 carries KJV 24:4+24:5 = WLC 24:4+24:5 and KRV 25:2 carries KJV
+# 25:2+25:3 = WLC 25:2+25:3 (MERGED_VERSE_SLOTS), so every other slot is 1:1.
+KRV_SKIPPED_VERSE_NUMBERS: dict[int, tuple[int, ...]] = {24: (5,), 25: (3,)}
 # Slot counts by 개역한글 chapter·verse number (KRV rows; no ko_omitted slots).
 EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = EXPECTED_KRV_CHAPTER_VERSE_COUNTS
 
+
+def slot_verse_numbers(ch: int) -> list[int]:
+    """Slot verse numbers of a 개역한글 chapter (printed numbers; skips 「상동」)."""
+    skips = KRV_SKIPPED_VERSE_NUMBERS.get(ch, ())
+    n = EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[ch - 1]
+    return [v for v in range(1, n + len(skips) + 1) if v not in skips]
+
+
 # WLC 4.20 Ezek.xml verses (whole book) that do not end with sof pasuq in the
-# source: 33:20 only (outside batch 1 — comes in a later batch of chapters).
+# source: 33:20 only (batch 2 — slot 33:20 has no sof pasuq in the source).
 EXPECTED_NO_SOF_PASUQ_FULL: list[tuple[int, int]] = [(33, 20)]
 
-# WLC verses outside chapters 1..upto that the 개역한글 slot mapping still uses:
-# 개역한글 20:45..49 = WLC 21:1..5 (WLC 21:1..5 carry KJV:Ezek.20.45..20.49).
-EXPECTED_WLC_EXTRA_USED: set[tuple[int, int]] = {(21, 1), (21, 2), (21, 3), (21, 4), (21, 5)}
-
-# WLC KJV cross-reference notes in the loaded range (WLC 절 -> 주석 문자열):
-# WLC 21:1..5 KJV:Ezek.20.45..20.49 — 5 notes (all belong to the 20→21 shift).
-EXPECTED_KJV_NOTES: dict[tuple[int, int], str] = {
-    (21, n): f"KJV:Ezek.20.{n + 44}" for n in range(1, 6)
+# Merged slots (slot = WLC part list): 개역한글 carries two KJV verses in one
+# printed verse (the next printed number is 「상동」).
+MERGED_VERSE_SLOTS: dict[tuple[int, int], tuple] = {
+    # KRV 24:4 carries KJV 24:4+24:5 = WLC 24:4+24:5; KRV 24:5 is 「상동」 (no row).
+    (24, 4): ((24, 4), (24, 5)),
+    # KRV 25:2 carries KJV 25:2+25:3 = WLC 25:2+25:3; KRV 25:3 is 「상동」 (no row).
+    (25, 2): ((25, 2), (25, 3)),
 }
-# WLC <note> stats over the WLC verses used by batch 1 (chapters 1..20 +
-# WLC 21:1..5): total, variant, KJV, editorial, exegesis.
-EXPECTED_NOTE_STATS = (56, 38, 5, 13, 0)
+
+
+def expected_wlc_extra_used(upto: int) -> set[tuple[int, int]]:
+    """WLC verses outside chapters 1..upto that the slot mapping still uses."""
+    if upto < 21:
+        # 개역한글 20:45..49 = WLC 21:1..5 (KJV:Ezek.20.45..20.49).
+        return {(21, n) for n in range(1, 6)}
+    return set()
 
 
 def wlc_parts_for(ch: int, v: int) -> tuple:
@@ -150,8 +178,12 @@ def wlc_parts_for(ch: int, v: int) -> tuple:
 
     Chapters 1..19 are aligned 1:1 with WLC. At the chapter 20→21 boundary
     개역한글 20:1..44 = WLC 20:1..44 and 개역한글 20:45..49 = WLC 21:1..5
-    (WLC 21:1..5 carry KJV:Ezek.20.45..20.49; WLC 21:6..37 = 개역한글 21:1..32,
-    a later batch). Chapters beyond the loaded batch are not mapped yet.
+    (WLC 21:1..5 carry KJV:Ezek.20.45..20.49); 개역한글 21:1..32 = WLC 21:6..37
+    (WLC 21:6..37 carry KJV:Ezek.21.1..21.32). Chapters 22..23 are 1:1.
+    Chapter 24: slot 24:4 = WLC 24:4+24:5 (KRV 24:5 「상동」), 24:1..3 and
+    24:6..27 are 1:1. Chapter 25: slot 25:2 = WLC 25:2+25:3 (KRV 25:3 「상동」),
+    25:1 and 25:4..17 are 1:1. Chapters 26..40 are 1:1. Chapters beyond the
+    loaded batch are not mapped yet.
     """
     if ch > TOTAL_CHAPTERS:
         fail(f"chapter {ch} is outside Ezekiel (chapters 1..{TOTAL_CHAPTERS})")
@@ -161,11 +193,19 @@ def wlc_parts_for(ch: int, v: int) -> tuple:
         if v <= 44:
             return ((20, v),)
         return ((21, v - 44),)
-    fail(f"chapter {ch} is not mapped in batch 1 (chapters 1..{BATCH_CHAPTERS} only)")
+    if ch == 21:
+        if v > 32:
+            fail(f"slot 21:{v} is outside the 개역한글 chapter 21 (32 slots)")
+        return ((21, v + 5),)
+    if (ch, v) in MERGED_VERSE_SLOTS:
+        return MERGED_VERSE_SLOTS[(ch, v)]
+    if ch <= 23 or 24 <= ch <= BATCH_CHAPTERS:
+        return ((ch, v),)
+    fail(f"chapter {ch} is not mapped in batch 2 (chapters 1..{BATCH_CHAPTERS} only)")
 
 
 def wlc_ref_label(parts: tuple) -> str:
-    """he_ref string for a verse mapping: '3:4'."""
+    """he_ref string for a verse mapping: '3:4' or '24:4+24:5' (joined)."""
     return "+".join(f"{p[0]}:{p[1]}" for p in parts)
 
 
@@ -173,32 +213,54 @@ def is_plain_1to1(ch: int, v: int, parts: tuple) -> bool:
     return parts == ((ch, v),)
 
 
-# WLC verse (2-tuple) → slots that use it (1:1 — one slot per WLC verse).
+# WLC verse (2-tuple) → slots that use it (1:1 — one slot per WLC verse,
+# except the two merged slots 24:4 and 25:2 which take two WLC verses each).
 WLC_TO_SLOTS: dict[tuple[int, int], list[tuple[int, int]]] = {}
 for _ch in range(1, BATCH_CHAPTERS + 1):
-    for _v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
+    for _v in slot_verse_numbers(_ch):
         for _p in wlc_parts_for(_ch, _v):
             _ref = (_p[0], _p[1])
             _slot = (_ch, _v)
             if _slot not in WLC_TO_SLOTS.setdefault(_ref, []):
                 WLC_TO_SLOTS[_ref].append(_slot)
 
-# Verse-number differences (slot -> WLC ref): batch 1 has 5 slots at the
-# chapter 20→21 boundary — 20:45 = WLC 21:1, 20:46 = WLC 21:2, 20:47 = WLC 21:3,
-# 20:48 = WLC 21:4, 20:49 = WLC 21:5 (he_ref "21:1".."21:5"). Everything else
-# in chapters 1..20 is 1:1 with WLC.
+# Verse-number differences (slot -> WLC ref): batch 2 has 39 he_ref slots —
+# 20:45..49 = WLC 21:1..5 (5) · 21:1..32 = WLC 21:6..37 (32) · 24:4 = WLC
+# 24:4+24:5 · 25:2 = WLC 25:2+25:3. Everything else in chapters 1..40 is 1:1.
 EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
 for _ch in range(1, BATCH_CHAPTERS + 1):
-    for _v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
+    for _v in slot_verse_numbers(_ch):
         _parts = wlc_parts_for(_ch, _v)
         if _parts != ((_ch, _v),):
             EXPECTED_HE_REF[(_ch, _v)] = wlc_ref_label(_parts)
 
+# WLC KJV cross-reference notes (WLC 절 -> 주석 문자열) — 37 notes, all in WLC 21:
+# WLC 21:1..5 KJV:Ezek.20.45..20.49 (the 20→21 boundary slots 20:45..49) and
+# WLC 21:6..37 KJV:Ezek.21.1..21.32 (the slots 21:1..32).
+EXPECTED_KJV_NOTES: dict[tuple[int, int], str] = {
+    (21, n): f"KJV:Ezek.20.{n + 44}" for n in range(1, 6)
+}
+for _n in range(1, 33):
+    EXPECTED_KJV_NOTES[(21, _n + 5)] = f"KJV:Ezek.21.{_n}"
+# WLC <note> stats over the WLC verses used by the loaded batch:
+# upto -> (total, variant, KJV, editorial, exegesis).
+#   20 = WLC 1..20 (51) + WLC 21:1..5 (5 KJV) = 56 = 38 variant + 13 editorial + 5 KJV
+#   40 = WLC 1..40 = 175 = 107 variant + 31 editorial + 37 KJV (21..40 adds 69
+#        variant + 18 editorial (n="1" 7 · "c" 5 · "q" 4 · "a" 1 · "p" 1) + 32 KJV)
+EXPECTED_NOTE_STATS: dict[int, tuple[int, int, int, int, int]] = {
+    20: (56, 38, 5, 13, 0),
+    40: (175, 107, 37, 31, 0),
+}
+
 # Ketiv/qere pairs (slot key = 개역한글 chapter:verse; the WLC verse is the same
-# verse in 1..20 — the 20:45..49 slots = WLC 21:1..5 carry no ketiv/qere):
+# verse in 1..40 except WLC 21:28 = slot 21:23; the merged slots 24:4 and 25:2
+# carry no ketiv/qere):
 # (chapter, verse) -> [(ketiv, qere), ...]. Batch 1: 31 verses / 38 pairs —
 # 9:5 · 16:13 · 16:31 · 16:43 · 16:51 have two pairs each, 16:53 has three.
-# No qere-only and no ketiv-only verse in 1..20.
+# Batch 2 (21..40): 44 verses / 69 pairs — 23:43 · 36:13 · 36:14 · 37:16 ·
+# 40:24 · 40:31 have two pairs each, 40:21 · 40:26 · 40:34 · 40:36 · 40:37 three,
+# 40:22 · 40:29 · 40:33 four each. Cumulative 1..40: 75 verses / 107 pairs.
+# No qere-only and no ketiv-only verse in 1..40.
 EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (1, 8): [("וידו", "וִידֵ֣י")],
     (3, 15): [("ואשר", "וָֽאֵשֵׁ֔ב")],
@@ -231,6 +293,51 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (18, 21): [("חטאתו", "חַטֹּאתָיו֙")],
     (18, 24): [("צדקתו", "צִדְקֹתָ֤יו")],
     (18, 28): [("וישוב", "וַיָּ֔שָׁב")],
+    # ---- batch 2: 21..40 (44 verses / 69 pairs) ----
+    (21, 23): [("כקסום", "כִּקְסָם")],
+    (22, 18): [("לסוג", "לְסִ֑יג")],
+    (23, 14): [("כשדיים", "כַשְׂדִּ֔ים")],
+    (23, 16): [("ותעגב", "וַתַּעְגְּבָ֥ה")],
+    (23, 42): [("סובאים", "סָבָאִ֖ים")],
+    (23, 43): [("עת", "עַתָּ֛ה"), ("יזנה", "יִזְנ֥וּ")],
+    (24, 2): [("כתוב", "כְּתָב")],
+    (25, 7): [("לבג", "לְבַז֙")],
+    (25, 9): [("וקריתמה", "וְקִרְיָתָֽיְמָה")],
+    (27, 3): [("הישבתי", "הַיֹּשֶׁ֨בֶת֙")],
+    (27, 6): [("כתים", "כִּתִּיִּֽים")],
+    (27, 15): [("והובנים", "וְהָבְנִ֔ים")],
+    (28, 3): [("מדנאל", "מִדָּֽנִיֵּ֑אל")],
+    (29, 4): [("חחיים", "חַחִים֙")],
+    (29, 7): [("בכפך", "בַכַּף֙")],
+    (30, 16): [("תחיל", "תָּחוּל֙")],
+    (31, 5): [("פארתו", "פֹארֹתָ֛יו")],
+    (32, 31): [("המונה", "הֲמוֹנ֑וֹ")],
+    (32, 32): [("חתיתו", "חִתִּיתִ֖י")],
+    (33, 13): [("צדקתו", "צִדְקֹתָיו֙")],
+    (33, 16): [("חטאתו", "חַטֹּאתָיו֙")],
+    (35, 9): [("תישבנה", "תָשֹׁ֑בְנָה")],
+    (35, 12): [("שממה", "שָׁמֵ֑מוּ")],
+    (36, 13): [("אתי", "אָ֑תְּ"), ("גויך", "גּוֹיַ֖יִךְ")],
+    (36, 14): [("וגויך", "וְגוֹיַ֖יִךְ"), ("תכשלי", "תְשַׁכְּלִי")],
+    (36, 15): [("וגויך", "וְגוֹיַ֨יִךְ֙")],
+    (37, 16): [("חברו", "חֲבֵרָ֑יו"), ("חברו", "חֲבֵרָֽיו")],
+    (37, 19): [("חברו", "חֲבֵרָ֑יו")],
+    (37, 22): [("יהיה", "יִֽהְיוּ")],
+    (39, 25): [("שבית", "שְׁב֣וּת")],
+    (40, 6): [("במעלותו", "בְּמַֽעֲלוֹתָ֑יו")],
+    (40, 9): [("ואילו", "וְאֵילָ֖יו")],
+    (40, 15): [("היאתון", "הָֽאִית֔וֹן")],
+    (40, 21): [("ותאו", "וְתָאָ֗יו"), ("ואילו", "וְאֵילָ֤יו"), ("ואלמו", "וְאֵֽלַמָּיו֙")],
+    (40, 22): [("וחלונו", "וְחַלּוֹנָ֤יו"), ("ואלמו", "וְאֵֽלַמָּיו֙"), ("ותמרו", "וְתִ֣מֹרָ֔יו"), ("ואילמו", "וְאֵֽילַמָּ֖יו")],
+    (40, 24): [("אילו", "אֵילָיו֙"), ("ואילמו", "וְאֵ֣ילַמָּ֔יו")],
+    (40, 25): [("ולאילמו", "וּלְאֵֽילַמָּיו֙")],
+    (40, 26): [("עלותו", "עֹֽלוֹתָ֔יו"), ("ואלמו", "וְאֵֽלַמָּ֖יו"), ("אילו", "אֵילָֽיו")],
+    (40, 29): [("ותאו", "וְתָאָ֞יו"), ("ואילו", "וְאֵילָ֤יו"), ("ואלמו", "וְאֵֽלַמָּיו֙"), ("ולאלמו", "וּלְאֵלַמָּ֖יו")],
+    (40, 31): [("אילו", "אֵילָ֑יו"), ("מעלו", "מַעֲלָֽיו")],
+    (40, 33): [("ותאו", "וְתָאָ֞יו"), ("ואלו", "וְאֵלָ֤יו"), ("ואלמו", "וְאֵֽלַמָּיו֙"), ("ולאלמו", "וּלְאֵלַמָּ֖יו")],
+    (40, 34): [("ואלמו", "וְאֵלַמָּ֗יו"), ("אלו", "אֵלָ֖יו"), ("מעלו", "מַעֲלָֽיו")],
+    (40, 36): [("תאו", "תָּאָיו֙"), ("אלו", "אֵלָ֣יו"), ("ואלמו", "וְאֵֽלַמָּ֔יו")],
+    (40, 37): [("ואילו", "וְאֵילָ֗יו"), ("אילו", "אֵילָ֖יו"), ("מעלו", "מַעֲלָֽיו")],
 }
 # Verses with a qere reading but no ketiv word (reading text only, no fields).
 EXPECTED_QERE_ONLY: list[tuple[int, int]] = []
@@ -239,6 +346,7 @@ EXPECTED_KETIV_ONLY: dict[tuple[int, int], str] = {}
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
 VERSE_REF_NOTE_TEMPLATE = "절 번호 차이: 개역한글 {ko_ref} = 히브리어 WLC {wlc_ref} — 히브리어 본문 칸에는 WLC {wlc_ref} 절 본문을 실었습니다."
+MERGED_REF_NOTE_TEMPLATE = "절 번호 차이: 개역한글 {ko_ref} = 히브리어 WLC {wlc_ref} — 히브리어 본문 칸에는 WLC {wlc_list} 절 본문을 이어 실었습니다."
 KETIV_ONLY_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) 표기 없음 — 본문 칸에는 쓰인 말(케티브)을 그대로 실었습니다."
 MAQQEF = "\u05BE"
 PASEQ = "\u05C0"
@@ -515,13 +623,16 @@ def load_wlc(wlc_path: str, upto: int):
             if not pairs and not ketiv_only and v_el.find(".//o:note[@type='variant']", OSIS_NS) is not None:
                 qere_only_seen.append((ch_num, verse_num))
     # No mid-verse KJV marker split anywhere in Ezekiel (all KJV notes are
-    # verse-initial: WLC 21:1..5 in batch 1, WLC 21:6..37 in a later batch).
+    # verse-initial: WLC 21:1..5 = slots 20:45..49, WLC 21:6..37 = slots 21:1..32).
     if split_parts:
         fail(f"unexpected KJV-marker split verses: {sorted(split_parts)} (expected none)")
-    if kjv_seen != EXPECTED_KJV_NOTES:
-        fail(f"unexpected KJV notes: {sorted(kjv_seen.items())[:8]} (expected {sorted(EXPECTED_KJV_NOTES.items())})")
-    exp_total, exp_variant, exp_kjv, exp_ed, exp_ex = EXPECTED_NOTE_STATS
-    if (notes_total, variant_notes, kjv_notes, editorial_notes, exegesis_notes) != EXPECTED_NOTE_STATS:
+    expected_kjv = {k: v for k, v in EXPECTED_KJV_NOTES.items()
+                    if any(s[0] <= upto for s in WLC_TO_SLOTS.get(k, []))}
+    if kjv_seen != expected_kjv:
+        fail(f"unexpected KJV notes: {sorted(kjv_seen.items())[:8]} (expected {sorted(expected_kjv.items())})")
+    exp_stats = EXPECTED_NOTE_STATS[upto]
+    exp_total, exp_variant, exp_kjv, exp_ed, exp_ex = exp_stats
+    if (notes_total, variant_notes, kjv_notes, editorial_notes, exegesis_notes) != exp_stats:
         fail(
             f"unexpected WLC note stats: total {notes_total} ({exp_total}), variant {variant_notes} ({exp_variant}), "
             f"KJV {kjv_notes} ({exp_kjv}), editorial {editorial_notes} ({exp_ed}, exegesis {exegesis_notes} ({exp_ex}))"
@@ -589,7 +700,7 @@ def check_source_counts(krv: dict, wlc: dict, upto: int) -> None:
     slot_batch = {
         (ch, v)
         for ch in range(1, upto + 1)
-        for v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[ch - 1] + 1)
+        for v in slot_verse_numbers(ch)
     }
     if len(slot_batch) != sum(EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[:upto]):
         fail("slot batch size mismatch")
@@ -600,10 +711,10 @@ def check_source_counts(krv: dict, wlc: dict, upto: int) -> None:
         extra = sorted(krv_batch - (slot_batch - omitted))
         fail(f"KRV batch does not match slots minus omissions: missing {missing[:5]} extra {extra[:5]}")
     used = [(_p[0], _p[1]) for slot in sorted(slot_batch) for _p in wlc_parts_for(*slot)]
-    expected_wlc_used = wlc_batch | EXPECTED_WLC_EXTRA_USED
-    if set(used) != expected_wlc_used:
+    expected_wlc_used = wlc_batch | expected_wlc_extra_used(upto)
+    if set(used) != expected_wlc_used or len(used) != len(set(used)):
         fail(
-            f"mapped WLC verses do not cover WLC chapters 1..{upto} (+ 21:1..5) exactly: "
+            f"mapped WLC verses do not cover WLC chapters 1..{upto} (+ extra) exactly: "
             f"missing {sorted(expected_wlc_used - set(used))[:5]} extra {sorted(set(used) - expected_wlc_used)[:5]}"
         )
 
@@ -651,7 +762,11 @@ def build_verse(ch: int, v: int, ko: str | None, he: str, pairs: list[tuple[str,
     if not is_plain_1to1(ch, v, parts):
         he_ref = wlc_ref_label(parts)
         entry["he_ref"] = he_ref
-        notes.append(VERSE_REF_NOTE_TEMPLATE.format(ko_ref=f"{ch}:{v}", wlc_ref=he_ref))
+        if "+" in he_ref:
+            notes.append(MERGED_REF_NOTE_TEMPLATE.format(
+                ko_ref=f"{ch}:{v}", wlc_ref=he_ref, wlc_list=he_ref.replace("+", "와 ")))
+        else:
+            notes.append(VERSE_REF_NOTE_TEMPLATE.format(ko_ref=f"{ch}:{v}", wlc_ref=he_ref))
     if notes:
         entry["he_note"] = " ".join(notes)
     return entry
@@ -665,8 +780,9 @@ def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int,
     used_wlc: set[tuple[int, int]] = set()
     for ch in range(1, upto + 1):
         slot_n = EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[ch - 1]
+        slots = slot_verse_numbers(ch)
         omitted_ch = sorted(v for (c, v) in EXPECTED_KO_OMITTED if c == ch)
-        expected_krv_nums = [v for v in range(1, slot_n + 1) if v not in omitted_ch]
+        expected_krv_nums = [v for v in slots if v not in omitted_ch]
         if len(expected_krv_nums) != EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]:
             fail(
                 f"chapter {ch} slot count {slot_n} minus omissions does not match KRV count "
@@ -677,7 +793,7 @@ def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int,
             fail(f"KRV chapter {ch} verse numbers do not match slot expectations: {ch_krv[:5]}...")
 
         verses = []
-        for v in range(1, slot_n + 1):
+        for v in slots:
             parts = wlc_parts_for(ch, v)
             for p in parts:
                 r = (p[0], p[1])
@@ -704,7 +820,7 @@ def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int,
                 "verses": verses,
             }
         )
-    expected_wlc = {k for k in wlc if k[0] <= upto} | EXPECTED_WLC_EXTRA_USED
+    expected_wlc = {k for k in wlc if k[0] <= upto} | expected_wlc_extra_used(upto)
     if used_wlc != expected_wlc:
         fail(
             "mapped WLC verses mismatch: missing "
@@ -854,10 +970,10 @@ def write_json(path: str, payload: dict) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build Ezekiel KRV 1961 × WLC JSON data (batch 1, chapters 1..20 of 48)")
+    ap = argparse.ArgumentParser(description="Build Ezekiel KRV 1961 × WLC JSON data (batches 1..2, chapters 1..40 of 48)")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Ezek.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 20; only boundary 20 for batch 1)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 40; boundaries 20 and 40)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
@@ -878,8 +994,7 @@ def main() -> None:
     )
     if args.upto < TOTAL_CHAPTERS:
         print(f"NEXT: add chapters {args.upto + 1}.. with a later batch build")
-    else:
-        print("PARTIAL: batch 1 of Ezekiel is included (20/48 chapters)")
+        print(f"PARTIAL: Ezekiel chapters 1..{args.upto} of {TOTAL_CHAPTERS} are included (is_partial true)")
 
 
 if __name__ == "__main__":
