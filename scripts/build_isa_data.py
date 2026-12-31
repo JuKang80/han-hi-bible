@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build data/books/isa.json (이사야 / Isaiah) — batches 1..2, chapters 1..40 of 66.
+"""Build data/books/isa.json (이사야 / Isaiah) — batches 1..3, chapters 1..66 of 66 (complete).
 
 Sources (twenty-third Old Testament book; both verified by hash):
   * Korean   : 성경전서 개역한글판 (1961) — SQLite dataset `krv1961.sqlite`
@@ -12,21 +12,21 @@ Sources (twenty-third Old Testament book; both verified by hash):
 
 Layout
   * Isaiah is a 66-chapter Old Testament book (16+ chapters → split into batches).
-    Batch 1 = chapters 1..20 (380 verse slots — 개역한글 380 / WLC 381),
-    batch 2 = chapters 1..40 (795 verse slots — 개역한글 795 / WLC 797),
-    is_partial true, total_chapters 66. `--upto N` accepts the boundaries
-    ALLOWED_UPTO = (20, 40); default --upto 40. Earlier chapters already in
-    data/books/isa.json are rebuilt from the same pinned sources and must match
-    exactly (check_existing_output aborts otherwise).
-  * Versification: chapters 1..6, 8 (8:1..22), 10..20, 21..29 and 31..40 are
-    aligned 1:1 with WLC 4.20 Isa.xml. The differences sit at chapter 7, the
-    chapter 8→9 boundary and chapter 30:
+    Batch 1 = chapters 1..20 (380 slots — 개역한글 380 / WLC 381),
+    batch 2 = chapters 1..40 (795 slots — 개역한글 795 / WLC 797),
+    batch 3 = chapters 1..66 (1,289 slots — 개역한글 1,289 / WLC 1,291) —
+    COMPLETE: is_partial false, total_chapters 66. `--upto N` accepts the batch
+    boundaries ALLOWED_UPTO = (20, 40, 66); default --upto 66. Earlier chapters
+    already in data/books/isa.json are rebuilt from the same pinned sources and
+    must match exactly (check_existing_output aborts otherwise).
+  * Versification: chapters 1..6, 8 (8:1..22), 10..29, 31..47, 49..62 and 65..66
+    are aligned 1:1 with WLC 4.20 Isa.xml. The differences sit at chapter 7, the
+    chapter 8→9 boundary, chapter 30, chapter 48 and the 63→64 boundary:
       - chapter 7: 개역한글 prints 7:9 as 「상동」 (the pinned sqlite has 24 rows
         for chapter 7: 1..8, 10..25) and KRV 7:8 carries KJV 7:8+7:9
-        ("대저 아람의 머리는 다메섹이요 … 만일 너희가 믿지 아니하면 정녕히
-        굳게 서지 못하리라 하셨다 할찌니라") = WLC 7:8+7:9 →
-        slot 7:8 = WLC 7:8+WLC 7:9 (he_ref "7:8+7:9"), slots 7:10..25 = WLC
-        7:10..25 (1:1, same numbers).
+        ("대저 아람의 머리는 다메섹이요 … 정녕히 굳게 서지 못하리라 하셨다 할찌니라")
+        = WLC 7:8+7:9 → slot 7:8 = WLC 7:8+WLC 7:9 (he_ref "7:8+7:9"), slots
+        7:10..25 = WLC 7:10..25 (1:1, same numbers).
       - chapter 8: slots 8:1..22 = WLC 8:1..22 (1:1). WLC 8:23 carries the KJV
         marker KJV:Isa.9.1 — it is KJV/개역한글 9:1.
       - chapter 9: 개역한글 9:1 = WLC 8:23 (he_ref "8:23"), and slots 9:2..21
@@ -38,9 +38,22 @@ Layout
         "[1절과 같음]") and KRV 30:1 carries KJV 30:1+30:2 = WLC 30:1+30:2
         ("화 있을찐저 패역한 자식들이여 … 애굽으로 내려갔으되 나의 입에 묻지
         아니하였으니 죄에 죄를 더하도다") → slot 30:1 = WLC 30:1+WLC 30:2
-        (he_ref "30:1+30:2"), slots 30:3..33 = WLC 30:3..33 (1:1, same
-        numbers). WLC 30:1 has 2 maqqef, WLC 30:2 none; merged slot 30:1
-        carries 2 sof pasuq.
+        (he_ref "30:1+30:2"), slots 30:3..33 = WLC 30:3..33 (1:1, same numbers).
+        WLC 30:1 has 2 maqqef, WLC 30:2 none; merged slot 30:1 carries 2 sof pasuq.
+      - chapter 48 (batch 3): 개역한글 prints 48:2 as 「상동」 (the pinned sqlite
+        has 21 rows for chapter 48: 1, 3..22; KLCCL prints 48:2 as
+        "[1절과 같음]") and KRV 48:1 carries KJV 48:1+48:2 = WLC 48:1+48:2
+        ("야곱 집이여 이스라엘의 이름으로 일컬음을 받으며 … 거룩한 성 백성이라
+        칭하며 … 너희는 이를 들을지어다") → slot 48:1 = WLC 48:1+WLC 48:2
+        (he_ref "48:1+48:2", 2 sof pasuq), slots 48:3..22 = WLC 48:3..22
+        (1:1, same numbers).
+      - chapters 63..64 (batch 3): WLC 63:19 carries the KJV marker
+        KJV:Isa.64.1 mid-verse (after …עֲלֵיהֶ֑ם). 개역한글 63:19 = first half
+        (ends with עֲלֵיהֶ֑ם, no sof pasuq), 개역한글 64:1 = second half (starts
+        לוּא־קָרַ֤עְתָּ, ends with sof pasuq) — both he_ref "63:19" with the
+        앞부분/뒷부분 split note — and 개역한글 64:2..12 = WLC 64:1..11 (he_ref
+        "64:1".."64:11"). WLC 64:1..11 carry KJV:Isa.64.2..KJV:Isa.64.12
+        (12 KJV notes in 41..66 = WLC 63:19 KJV:Isa.64.1 + those 11).
     Batch 1 (1..20) = 380 slots / 380 KRV rows / 381 WLC verses:
     WLC chapter counts 31, 22, 26, 6, 30, 13, 25, 23, 20, 34, 16, 6, 22, 32,
     9, 14, 14, 7, 25, 6 (381);
@@ -51,11 +64,18 @@ Layout
     10, 22, 38, 22, 8, 31 (416);
     KRV chapter counts 17, 25, 18, 23, 12, 21, 13, 29, 24, 32, 9, 20, 24, 17,
     10, 22, 38, 22, 8, 31 (415 — ch30 prints 30:2 as 「상동」).
-    Cumulative 1..40 = 795 slots / 795 KRV rows / 797 WLC verses.
-    No ko_omitted slot (the 「상동」 7:9 and 30:2 are skipped printed numbers,
-    not slots), no he_omitted, no split WLC verse.
-    23 he_ref slots: 7:8 (merged 7:8+7:9), 9:1 (WLC 8:23), 9:2..9:21 (WLC
-    9:1..9:20), 30:1 (merged 30:1+30:2).
+    Batch 3 (41..66) = 494 slots / 494 KRV rows / 494 WLC verses:
+    WLC chapter counts 29, 25, 28, 28, 25, 13, 15, 22, 26, 11, 23, 15, 12, 17,
+    13, 12, 21, 14, 21, 22, 11, 12, 19, 11, 25, 24 (494);
+    KRV chapter counts 29, 25, 28, 28, 25, 13, 15, 21, 26, 11, 23, 15, 12, 17,
+    13, 12, 21, 14, 21, 22, 11, 12, 19, 12, 25, 24 (494 — ch48 prints 48:2 as
+    「상동」 → 21; ch64 has 12 slots = second half of WLC 63:19 + WLC 64:1..11).
+    Cumulative 1..66 = 1,289 slots / 1,289 KRV rows / 1,291 WLC verses.
+    No ko_omitted slot (the 「상동」 7:9·30:2·48:2 are skipped printed numbers,
+    not slots), no he_omitted.
+    37 he_ref slots in 1..66: 7:8 (merged 7:8+7:9), 9:1 (WLC 8:23), 9:2..9:21
+    (WLC 9:1..9:20), 30:1 (merged 30:1+30:2), 48:1 (merged 48:1+48:2), 63:19
+    and 64:1 (split WLC 63:19 앞부분·뒷부분), 64:2..12 (WLC 64:1..11).
   * Ketiv/qere (slot key = 개역한글 chapter:verse; WLC verse in the comment):
     1..20 = 12 verses / 12 pairs — 3:15 מלכם→מַה־לָּכֶם֙ · 3:16 נטוות→נְטוּי֣וֹת ·
     5:29 ושאג→יִשְׁאַ֨ג · 9:3 (WLC 9:2) לא→ל֖וֹ · 9:7 (WLC 9:6, anomalous final
@@ -68,28 +88,42 @@ Layout
     32:7 ענוים→עֲנִיִּים֙ · 32:15 וכרמל→וְהַכַּרְמֶ֖ל ·
     36:12 two pairs חראיהם→צוֹאָתָ֗ם · שיניהם→מֵימֵ֥י רַגְלֵיהֶ֖ם ·
     37:30 ואכול→וְאִכְל֥וּ · 39:2 נכתה→נְכֹת֡וֹ — listed in EXPECTED_QERE.
-    Whole 1..40 = 26 verses / 29 pairs. The reading text `he` carries the qere;
-    ketiv, qere and he_note stay on the verse. No ketiv-only (empty qere) and
-    no qere-only verse in 1..40.
-  * WLC marks (parsed reading text): every verse ends with sof pasuq
-    (1..40: 797/797 WLC verses — no exception in the whole book either,
-    1291/1291).
+    41..66 = 23 verses / 24 pairs — 41:23 ונרא→וְנִרְאֶ֥ה · 42:20 ראית→רָא֥וֹת ·
+    42:24 למשוסה→לִמְשִׁסָּ֧ה · 44:17 יסגוד→יִסְגָּד · 44:24 מי אתי→מֵאִתִּֽי ·
+    45:2 אושר→אֲיַשֵּׁ֑ר · 46:11 עצתו→עֲצָתִ֑י · 47:13 הברו→הֹבְרֵ֣י ·
+    49:5 לא→ל֣וֹ · 49:6 ונצירי→וּנְצוּרֵ֥י · 49:13 יפצחו→וּפִצְח֥וּ ·
+    52:2 התפתחו→הִֽתְפַּתְּחִי֙ · 52:5 two pairs מי לי→מַה־לִּי · משלו→מֹשְׁלָ֤יו ·
+    54:16 הן→הִנֵּ֤ה · 55:13 תחת→וְתַ֥חַת · 56:10 צפו→צֹפָ֞יו · 57:19 נוב→נִ֣יב ·
+    60:21 מטעו→מַטָּעַ֛י · 62:3 וצנוף→וּצְנִ֥יף · 63:9 לא→ל֣וֹ ·
+    65:4 ופרק→וּמְרַ֥ק · 65:7 על→אֶל · 66:17 אחד→אַחַת֙ — listed in
+    EXPECTED_QERE. Whole 1..66 = 49 verses / 53 pairs. The reading text `he`
+    carries the qere; ketiv, qere and he_note stay on the verse. No ketiv-only
+    (empty qere) and no qere-only verse in 1..66.
+  * WLC marks (parsed reading text): every WLC verse ends with sof pasuq
+    (1..66: 1,291/1,291 WLC verses — no exception in the whole book). Every
+    slot ends with sof pasuq except slot 63:19 (the first half of the split
+    WLC 63:19 carries no sof pasuq — 1,288/1,289 slots).
     1..20: paseq 25 slots / 27 marks; maqqef 261 slots / 515 marks.
     21..40: paseq 32 slots / 36 marks; maqqef 300 slots / 625 marks.
-    1..40: paseq 57 slots / 63 marks; maqqef 561 slots / 1140 marks.
-    No reversed nun (U+05C6), no puncta extraordinaria (U+05C4/U+05C5), no
-    large/small/suspended letter in 1..40 (the whole book's only x-small is
-    WLC 44:14 and its only puncta verse is WLC 44:9, both outside the batch).
-    x-pe 1..40: 15 + 12 = 27; x-samekh 1..40: 46 + 54 = 100 — paragraph
-    markers (not verse text) — skipped.
-  * WLC `<note>` 1..40: 70 = 29 variant + 20 editorial + 21 KJV cross-reference
-    notes (verse-number markers, not verse text).
+    41..66: paseq 30 slots / 32 marks; maqqef 343 slots / 693 marks
+    (slot counts differ from WLC chapter counts at 48:1 merged and 63:19 split).
+    1..66: paseq 87 slots / 95 marks; maqqef 904 slots / 1,833 marks.
+    Special marks: puncta extraordinaria in one verse — WLC 44:9 ("הֵׄ֗מָּׄהׄ",
+    3 upper dots U+05C4, no U+05C5) — and one small letter (x-small <seg>) at
+    WLC 44:14 (the small nun ן in אֹ֖רֶן), both kept verbatim in the reading
+    text. No reversed nun (U+05C6), no large letter, no suspended letter, no
+    U+05C5 anywhere in 1..66.
+    x-pe 1..40: 27, 41..66: 14 (41:16·41:20·41:29·42:4·42:9·42:25·44:5·44:23·
+    45:13·45:17·48:16·49:21·50:11·65:12), 1..66: 41; x-samekh 1..40: 100,
+    41..66: 68, 1..66: 168 — paragraph markers (not verse text) — skipped.
+  * WLC `<note>` 1..66: 120 = 53 variant + 34 editorial (33 plain + 1 exegesis)
+    + 33 KJV cross-reference notes (verse-number markers, not verse text).
     1..20: 43 = 12 variant + 10 editorial (5 `n="1"`, 2 `c`, 1 `a`, 1 `F`,
     1 exegesis) + 21 KJV.
     21..40: 27 = 17 variant + 10 editorial (8 `n="1"`, 1 `c`, 1 `p`) + 0 KJV.
-    Whole book: 120 = 53 variant + 34 editorial + 33 KJV (the only mid-verse
-    KJV marker in the book is WLC 63:19, outside the batch). No verse in
-    1..40 is split into parts.
+    41..66: 50 = 24 variant + 14 editorial (6 `n="1"`, 2 `c`, 1 `k`, 1 `4`,
+    1 `6`, 1 `p`, 1 `n`, 1 `q`) + 12 KJV (WLC 63:19 + 64:1..11).
+    The only mid-verse KJV marker in the book is WLC 63:19 (split, batch 3).
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing). 1..20: commas in 19 verses (29 commas: 1:8·1:26·
     3:5·3:16·3:25·4:3·4:5·5:24·6:13·8:4·8:14·9:6·9:21·13:5·16:9·18:3·19:20·
@@ -99,18 +133,26 @@ Layout
     21..40: commas in 24 verses (33 commas: 21:1·21:7·22:2·23:18·28:2(2)·
     28:8·28:10·28:13·28:28·29:7·30:14·30:25·31:7·32:2·32:13·33:15(6)·34:1·
     35:4(2)·37:27(3)·38:14·40:4·40:12·40:17·40:28).
-    1..40: 43 verses / 62 commas. No parenthesis, period, square bracket,
-    ellipsis or 낫표 anywhere in 1..40, and no `셀라` in 21..40 (1..20 has the
-    place name "셀라에서부터" once at 16:1 — kept verbatim, not musical Selah).
+    41..66: commas in 47 verses (54 commas: 41:2·41:12·41:14·41:25·42:1·42:8·
+    43:3·43:10·43:16·43:20·44:1·44:2·44:3·44:6·44:22·45:4·47:12·49:7·49:12·
+    51:7·51:10·51:22·51:23·55:1·55:7·56:2·56:5·57:3·57:4·57:5·58:1·58:13·
+    59:3·60:3·60:6·60:8·60:14·60:16·60:18·61:1·61:9·62:1·62:2·62:3·62:8·
+    63:7·66:12); parenthesis in 47:4 ("(우리의 구속자는 그 이름이 만군의 …
+    거룩한 자시니라)" — whole verse); `셀라` at 42:11 (the place name "셀라의
+    거민들", not musical Selah).
+    1..66: 90 comma verses / 116 commas (19+24+47 / 29+33+54); parenthesis only
+    47:4; `셀라` in 2 verses (16:1 "셀라에서부터" · 42:11 "셀라의 거민들", both
+    place names, not musical Selah); no period, square bracket, ellipsis or
+    낫표 anywhere in 1..66.
   * data/index.json is updated for the ISA entry only; the GEN .. SNG entries
     (first twenty-two OT books) and the 27 NT entries (MAT .. REV) are kept
     exactly as they are. ISA is placed after SNG and before the New Testament
     entries so the book list stays in canonical Bible order (50 entries).
 
-Usage (batch 2 — chapters 1..40, is_partial true):
+Usage (batch 3 — chapters 1..66, is_partial false, complete):
   python3 scripts/build_isa_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Isa.xml --upto 40
-(Batch 1 — --upto 20 — still builds the same 380 slots.)
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Isa.xml --upto 66
+(Batch 1 — --upto 20 — and batch 2 — --upto 40 — still build the same slots.)
 """
 
 from __future__ import annotations
@@ -136,9 +178,10 @@ BOOK_NAME = "이사야"
 BOOK_NAME_EN = "Isaiah"
 OSIS_BOOK_ID = "Isa"
 TOTAL_CHAPTERS = 66
-# Isaiah is added in batches (16+ chapters): batch 1 = chapters 1..20, batch 2 = chapters 1..40 (is_partial true).
-BATCH_CHAPTERS = 40
-ALLOWED_UPTO = (20, 40)
+# Isaiah is added in batches (16+ chapters): batch 1 = chapters 1..20, batch 2 = chapters 1..40,
+# batch 3 = chapters 1..66 (complete, is_partial false).
+BATCH_CHAPTERS = 66
+ALLOWED_UPTO = (20, 40, 66)
 EXPECTED_WLC_VERSES = 1291
 EXPECTED_KRV_VERSES = 1289
 # 개역한글(1961) verse numbers that are not slots: chapter 7 prints 7:9 as 「상동」
@@ -146,9 +189,9 @@ EXPECTED_KRV_VERSES = 1289
 # 30:2 as 「상동」 (32 rows: 1, 3..33; KLCCL prints 30:2 as "[1절과 같음]").
 # KRV 7:8 carries KJV 7:8+7:9 = WLC 7:8+7:9 and KRV 30:1 carries KJV 30:1+30:2
 # = WLC 30:1+30:2 (MERGED_VERSE_SLOTS), so every other slot is 1:1.
-KRV_SKIPPED_VERSE_NUMBERS: dict[int, tuple[int, ...]] = {7: (9,), 30: (2,)}
+KRV_SKIPPED_VERSE_NUMBERS: dict[int, tuple[int, ...]] = {7: (9,), 30: (2,), 48: (2,)}
 # Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
-# Isaiah 1..40: none — no verse is shown as ko_omitted (he_omitted 0 too).
+# Isaiah 1..66: none — no verse is shown as ko_omitted (he_omitted 0 too).
 EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
 # WLC Isa.xml chapter verse counts (WLC numbering, all 66 chapters, 1291 verses).
 EXPECTED_CHAPTER_VERSE_COUNTS = [
@@ -203,31 +246,65 @@ def slot_verse_numbers(ch: int) -> list[int]:
 #                             1, 3..33 = 32); slot 30:1 = WLC 30:1+30:2
 #                             (he_ref "30:1+30:2"), slots 30:3..33 = WLC 30:3..33.
 #   chapters 31..40           1:1 with WLC (slot v = WLC v)
+#   chapters 41..47           1:1 with WLC (slot v = WLC v)
+#   chapter 48                개역한글 prints 48:2 as 「상동」 (no sqlite row; slots
+#                             1, 3..22 = 21; KLCCL prints 48:2 as "[1절과 같음]")
+#                             and KRV 48:1 carries KJV 48:1+48:2 = WLC 48:1+48:2
+#                             → slot 48:1 = WLC 48:1+48:2 (he_ref "48:1+48:2"),
+#                             slots 48:3..22 = WLC 48:3..22 (1:1).
+#   chapters 49..62           1:1 with WLC (slot v = WLC v)
+#   chapters 63..64           WLC 63:19 contains a mid-verse KJV marker
+#                             (KJV:Isa.64.1): the first half is 개역한글 63:19 and
+#                             the second half is 개역한글 64:1 (both he_ref
+#                             "63:19"); slots 64:2..12 = WLC 64:1..11 (he_ref
+#                             "64:1".."64:11"). WLC 64:1..11 carry KJV:Isa.64.2..
+#                             KJV:Isa.64.12.
+#   chapters 65..66           1:1 with WLC (slot v = WLC v)
 #
-# A part is (chapter, verse) for a whole WLC verse; a merged slot carries
-# several whole WLC verses joined in order.
+# A part is (chapter, verse) for a whole WLC verse, or (chapter, verse,
+# "first"/"second") for the two halves of WLC 63:19 (split over slots 63:19
+# and 64:1). A merged slot carries several whole WLC verses joined in order.
 # ---------------------------------------------------------------------------
 MERGED_VERSE_SLOTS: dict[tuple[int, int], tuple] = {
     # KRV 7:8 carries KJV 7:8+7:9 (= WLC 7:8+7:9); KRV 7:9 is 「상동」 (no row).
     (7, 8): ((7, 8), (7, 9)),
     # KRV 30:1 carries KJV 30:1+30:2 (= WLC 30:1+30:2); KRV 30:2 is 「상동」 (no row).
     (30, 1): ((30, 1), (30, 2)),
+    # KRV 48:1 carries KJV 48:1+48:2 (= WLC 48:1+48:2); KRV 48:2 is 「상동」 (no row).
+    (48, 1): ((48, 1), (48, 2)),
 }
+# Slot → (WLC chapter, WLC verse, which half) for the mid-verse KJV marker
+# split of WLC 63:19 (KJV:Isa.64.1): slot 63:19 = first half (ends with
+# עֲלֵיהֶם before the marker), slot 64:1 = second half (starts לוּא־קָרַעְתָּ).
+SPLIT_SLOTS: dict[tuple[int, int], tuple[int, int, str]] = {
+    (63, 19): (63, 19, "first"),
+    (64, 1): (63, 19, "second"),
+}
+# Chapters whose slots after slot 1 sit N WLC verses earlier/later
+# (slot v = WLC v + N): chapter 64 skips WLC 63:19's second half at slot 1,
+# so slot 2 = WLC 64:1 … slot 12 = WLC 64:11 (N = -1). Slot 1 is SPLIT_SLOTS.
+CHAPTER_SHIFT: dict[int, int] = {64: -1}
 # 개역한글 9:1 = WLC 8:23, and the rest of chapter 9 moves one WLC verse back
 # (slot v (2..21) = WLC 9:(v-1)). KJV note markers KJV:Isa.9.1 (WLC 8:23) and
 # KJV:Isa.9.2..9.21 (WLC 9:1..9:20) confirm the mapping.
 NINTH_CHAPTER_SHIFT = 1
 SPLIT_PART_LABELS = {"first": "앞부분", "second": "뒷부분"}
 
-# WLC KJV cross-reference notes (WLC 절 -> 주석 문자열) — 21개 (all in 1..20;
-# 21..40 has no KJV note).
+# WLC KJV cross-reference notes (WLC 절 -> 주석 문자열) — 33개:
+# 1..20 = 21 (WLC 8:23 KJV:Isa.9.1 + WLC 9:1..9:20 KJV:Isa.9.2..9.21),
+# 21..40 = 0, 41..66 = 12 (WLC 63:19 KJV:Isa.64.1 + WLC 64:1..64:11
+# KJV:Isa.64.2..64.12 — the #1..numbering shift across the 63→64 boundary).
 EXPECTED_KJV_NOTES: dict[tuple[int, int], str] = {(8, 23): "KJV:Isa.9.1"}
 for _n in range(1, 21):
     EXPECTED_KJV_NOTES[(9, _n)] = f"KJV:Isa.9.{_n + 1}"
+EXPECTED_KJV_NOTES[(63, 19)] = "KJV:Isa.64.1"
+for _n in range(1, 12):
+    EXPECTED_KJV_NOTES[(64, _n)] = f"KJV:Isa.64.{_n + 1}"
 # WLC <note> stats for the loaded batch (1..upto): total, variant, KJV, editorial, exegesis.
 EXPECTED_NOTE_STATS = {
     20: (43, 12, 21, 10, 1),
     40: (70, 29, 21, 20, 1),
+    66: (120, 53, 33, 34, 1),
 }
 
 
@@ -242,12 +319,16 @@ def wlc_parts_for(ch: int, v: int) -> tuple:
         fail(f"chapter {ch} is outside Isaiah (chapters 1..{TOTAL_CHAPTERS})")
     if ch > BATCH_CHAPTERS:
         fail(f"chapters {BATCH_CHAPTERS + 1}..{TOTAL_CHAPTERS} are not mapped yet (later batch)")
+    if (ch, v) in SPLIT_SLOTS:
+        return (SPLIT_SLOTS[(ch, v)],)
     if (ch, v) in MERGED_VERSE_SLOTS:
         return MERGED_VERSE_SLOTS[(ch, v)]
     if ch == 9:
         if v == 1:
             return ((8, 23),)
         return ((9, v - NINTH_CHAPTER_SHIFT),)
+    if ch in CHAPTER_SHIFT:
+        return ((ch, v + CHAPTER_SHIFT[ch]),)
     return ((ch, v),)
 
 
@@ -317,6 +398,30 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (36, 12): [("חראיהם", "צוֹאָתָ֗ם"), ("שיניהם", "מֵימֵ֥י רַגְלֵיהֶ֖ם")],
     (37, 30): [("ואכול", "וְאִכְל֥וּ")],
     (39, 2): [("נכתה", "נְכֹת֡וֹ")],
+    # --- batch 3 (41..66): 23 verses / 24 pairs ---
+    (41, 23): [("ונרא", "וְנִרְאֶ֥ה")],
+    (42, 20): [("ראית", "רָא֥וֹת")],
+    (42, 24): [("למשוסה", "לִמְשִׁסָּ֧ה")],
+    (44, 17): [("יסגוד", "יִסְגָּד")],
+    (44, 24): [("מי אתי", "מֵאִתִּֽי")],
+    (45, 2): [("אושר", "אֲיַשֵּׁ֑ר")],
+    (46, 11): [("עצתו", "עֲצָתִ֑י")],
+    (47, 13): [("הברו", "הֹבְרֵ֣י")],
+    (49, 5): [("לא", "ל֣וֹ")],
+    (49, 6): [("ונצירי", "וּנְצוּרֵ֥י")],
+    (49, 13): [("יפצחו", "וּפִצְח֥וּ")],
+    (52, 2): [("התפתחו", "הִֽתְפַּתְּחִי֙")],
+    (52, 5): [("מי לי", "מַה־לִּי"), ("משלו", "מֹשְׁלָ֤יו")],
+    (54, 16): [("הן", "הִנֵּ֤ה")],
+    (55, 13): [("תחת", "וְתַ֥חַת")],
+    (56, 10): [("צפו", "צֹפָ֞יו")],
+    (57, 19): [("נוב", "נִ֣יב")],
+    (60, 21): [("מטעו", "מַטָּעַ֛י")],
+    (62, 3): [("וצנוף", "וּצְנִ֥יף")],
+    (63, 9): [("לא", "ל֣וֹ")],
+    (65, 4): [("ופרק", "וּמְרַ֥ק")],
+    (65, 7): [("על", "אֶל")],
+    (66, 17): [("אחד", "אַחַת֙")],
 }
 # Verses with a qere reading but no ketiv word (reading text only, no fields).
 EXPECTED_QERE_ONLY: list[tuple[int, int]] = []
@@ -423,6 +528,8 @@ def parse_wlc_verse(v_el) -> tuple[str, list[tuple[str, str]], list[str], list[s
     * consecutive x-ketiv words belong to the single following qere reading
       and are kept joined with a space in `ketiv`; a qere note with no ketiv
       word would be reading text only (none in Isaiah 1..20)
+    * a <seg subType="x-ketiv"> layout mark (the maqqef between ketiv words at
+      WLC 52:5) belongs to the ketiv — skipped, not part of the qere reading
     * an empty qere reading would leave the ketiv word in the reading text
       unpointed and return it as a ketiv-only word (none in Isaiah 1..20)
     * <catchWord> inside a variant note is not verse text — skipped
@@ -466,6 +573,10 @@ def parse_wlc_verse(v_el) -> tuple[str, list[tuple[str, str]], list[str], list[s
             append_word(out, word, after_maqqef)
             after_maqqef = False
         elif tag == "seg":
+            if el.attrib.get("subType") == "x-ketiv":
+                # A layout mark that belongs to the ketiv word (e.g. the maqqef
+                # between ketiv words of WLC 52:5) — not part of the qere reading.
+                continue
             typ = el.attrib.get("type")
             if typ == "x-maqqef":
                 out.append(MAQQEF)
@@ -620,10 +731,18 @@ def load_wlc(wlc_path: str, upto: int):
                 ketiv_only_seen[(ch_num, verse_num)] = " ".join(ketiv_only)
             if not pairs and not ketiv_only and v_el.find(".//o:note[@type='variant']", OSIS_NS) is not None:
                 qere_only_seen.append((ch_num, verse_num))
-    # No WLC verse in Isaiah 1..40 is split into parts by a KJV marker: all 21
-    # KJV notes (WLC 8:23 + 9:1..9:20) sit at the head of their verse.
-    if split_parts:
-        fail(f"unexpected KJV-marker split verses in 1..{upto}: {sorted(split_parts)}")
+    # The only WLC verse in Isaiah split into parts by a mid-verse KJV marker
+    # is WLC 63:19 (KJV:Isa.64.1, split over slots 63:19 and 64:1); all other
+    # KJV notes sit at the head of their verse (WLC 8:23, 9:1..9:20, 64:1..11).
+    expected_split = {(63, 19)} if upto >= 64 else set()
+    if set(split_parts) != expected_split:
+        fail(f"unexpected KJV-marker split verses in 1..{upto}: {sorted(split_parts)} (expected {sorted(expected_split)})")
+    if (63, 19) in split_parts:
+        p6319 = split_parts[(63, 19)]
+        if len(p6319) != 2 or p6319[0] + " " + p6319[1] != verses[(63, 19)]:
+            fail("WLC 63:19 must split into exactly two parts rejoining to the source text")
+        if not p6319[0].endswith("עֲלֵיהֶ֑ם") or not p6319[1].startswith("לוּא־קָרַ֤עְתָּ") or SOF_PASUQ in p6319[0]:
+            fail(f"WLC 63:19 split boundary unexpected: {p6319[0][-30:]!r} / {p6319[1][:30]!r}")
     # KJV note positions: WLC 8:23 KJV:Isa.9.1 and WLC 9:1..9:20 KJV:Isa.9.2..9.21.
     if kjv_seen != EXPECTED_KJV_NOTES:
         fail(f"unexpected KJV notes: {sorted(kjv_seen.items())[:5]} (expected {sorted(EXPECTED_KJV_NOTES.items())[:5]})")
@@ -709,8 +828,10 @@ def check_source_counts(krv: dict, wlc: dict, upto: int) -> None:
         extra = sorted(krv_batch - (slot_batch - omitted))
         fail(f"KRV batch does not match slots minus omissions: missing {missing[:5]} extra {extra[:5]}")
     used = [(_p[0], _p[1]) for slot in sorted(slot_batch) for _p in wlc_parts_for(*slot)]
-    if len(used) != len(set(used)):
-        fail("some WLC verse is mapped to more than one slot")
+    dup = sorted({k for k in set(used) if used.count(k) > 1})
+    expected_dup = [(63, 19)] if (63, 19) in wlc_batch else []
+    if dup != expected_dup:
+        fail(f"WLC verse mapped to more than one slot: {dup} (expected only the split WLC 63:19)")
     if set(used) != wlc_batch:
         fail(
             f"mapped WLC verses do not cover WLC chapters 1..{upto} exactly: "
@@ -732,10 +853,18 @@ def verses_by_chapter(verses: dict) -> dict:
     return {chapter: sorted(nums) for chapter, nums in grouped.items()}
 
 
-def build_he(parts: tuple, wlc: dict) -> str:
-    """Hebrew reading text for a slot (whole WLC verses joined; merged slot 7:8 = 7:8+7:9)."""
+def build_he(parts: tuple, wlc: dict, split_parts: dict) -> str:
+    """Hebrew reading text for a slot (whole WLC verses joined; merged slot 7:8 = 7:8+7:9;
+    a 3-tuple part takes the first/second half of a KJV-marker split WLC verse)."""
     out: list[str] = []
     for p in parts:
+        if len(p) == 3:
+            c, vv, which = p
+            pieces = split_parts.get((c, vv))
+            if not pieces or len(pieces) != 2:
+                fail(f"WLC {c}:{vv} is not split into two KJV-marked parts")
+            out.append(pieces[0] if which == "first" else pieces[1])
+            continue
         if p not in wlc:
             fail(f"missing WLC verse {p[0]}:{p[1]}")
         out.append(wlc[p])
@@ -778,11 +907,11 @@ def build_verse(ch: int, v: int, ko: str | None, he: str, pairs: list[tuple[str,
 
 
 def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int,
-                   ketiv_only_seen: dict | None = None) -> list[dict]:
+                   split_parts: dict, ketiv_only_seen: dict | None = None) -> list[dict]:
     ketiv_only_seen = ketiv_only_seen or {}
     krv_by_ch = verses_by_chapter(krv)
     chapters = []
-    used_wlc: list[tuple[int, int]] = []
+    used_wlc: set[tuple[int, int]] = set()
     for ch in range(1, upto + 1):
         slot_n = EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[ch - 1]
         slots = slot_verse_numbers(ch)
@@ -806,8 +935,8 @@ def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int,
                 r = (p[0], p[1])
                 if r not in wlc:
                     fail(f"slot {ch}:{v} maps to missing WLC verse {r[0]}:{r[1]}")
-                used_wlc.append(r)
-            he = build_he(parts, wlc)
+                used_wlc.add(r)
+            he = build_he(parts, wlc, split_parts)
             ko = krv.get((ch, v))
             if ko is None and (ch, v) not in EXPECTED_KO_OMITTED:
                 fail(f"KRV {ch}:{v} missing but not in EXPECTED_KO_OMITTED")
@@ -827,10 +956,8 @@ def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int,
                 "verses": verses,
             }
         )
-    if len(used_wlc) != len(set(used_wlc)):
-        fail("some WLC verse is mapped to more than one slot")
     expected_wlc = {k for k in wlc if k[0] <= upto}
-    if set(used_wlc) != expected_wlc:
+    if used_wlc != expected_wlc:
         fail(
             "mapped WLC verses mismatch: missing "
             f"{sorted(expected_wlc - set(used_wlc))[:5]} extra {sorted(set(used_wlc) - expected_wlc)[:5]}"
@@ -913,7 +1040,7 @@ def build(krv_path: str, wlc_path: str, upto: int):
         fail(f"KRV chapter_count {krv_book[4]} != {TOTAL_CHAPTERS}")
     check_source_counts(krv, wlc, upto)
 
-    chapters = build_chapters(wlc, krv, qere_seen, upto, ketiv_only_seen)
+    chapters = build_chapters(wlc, krv, qere_seen, upto, split_parts, ketiv_only_seen)
     data = {
         "schema_version": 1,
         "book": {
@@ -979,10 +1106,10 @@ def write_json(path: str, payload: dict) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build Isaiah KRV 1961 × WLC JSON data (batch 2: chapters 1..40 of 66)")
+    ap = argparse.ArgumentParser(description="Build Isaiah KRV 1961 × WLC JSON data (batch 3: chapters 1..66 of 66 — complete)")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Isa.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 40 — batch 2; allowed: 20, 40)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 66 — batch 3 complete; allowed: 20, 40, 66)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
