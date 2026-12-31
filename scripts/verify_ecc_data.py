@@ -12,7 +12,7 @@ Checks (exit non-zero on any failure):
      structure, chapters 1..12, contiguous verse numbers; GEN .. PRO (first
      twenty OT books) unchanged, ECC twenty-first (index 20, after PRO, before
      the New Testament); the 27 NT entries (MAT .. REV) present, in order and
-     untouched; index has 48 book entries (21 OT + 27 NT).
+     untouched; index has 49 book entries (22 OT + 27 NT).
   2. No "undefined"/"null"/"empty-string leaks"; no ko_omitted and no
      he_omitted verse anywhere in Ecclesiastes (both sources have all 222
      verses).
@@ -429,13 +429,13 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 48 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + 27 NT)",
-          len(entries) == 48, str(len(entries)))
+    check("index has 49 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + 27 NT)",
+          len(entries) == 49, str(len(entries)))
     ecc_entries = [b for b in entries if b.get("code") == "ECC" or b.get("slug") == "ecc"]
     check("index has exactly one ECC entry", len(ecc_entries) == 1, str(len(ecc_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 21 OT entries before the NT entries (GEN .. PRO + ECC)", ot_count == 21, str(ot_count))
+    check("index has 22 OT entries before the NT entries (GEN .. PRO + ECC + SNG)", ot_count == 22, str(ot_count))
     for i, exp in enumerate(EXPECTED_OT_ENTRIES):
         pos = "first" if i == 0 else f"{i + 1}th"
         check(f"{exp['code']} stays the {pos} entry (unchanged)".strip(),
@@ -444,7 +444,7 @@ def main() -> None:
     check("PRO is the twentieth entry (after PSA, before ECC) and unchanged",
           len(entries) > 19 and entries[19] == EXPECTED_OT_ENTRIES[19],
           str(entries[19]) if len(entries) > 19 else None)
-    check("ECC is the twenty-first entry (after PRO, before NT)",
+    check("ECC is the twenty-first entry (after PRO, before SNG)",
           len(entries) > 20 and entries[20] == EXPECTED_ECC_ENTRY,
           str(entries[20]) if len(entries) > 20 else None)
     check("the 27 NT entries follow the Old Testament entries in the same order", len(nt_entries) == len(EXPECTED_NT_ENTRIES) and all(
