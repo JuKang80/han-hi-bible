@@ -12,7 +12,7 @@ Checks (exit non-zero on any failure):
      structure, chapters 1..8, contiguous verse numbers; GEN .. ECC (first
      twenty-one OT books) unchanged, SNG twenty-second (index 21, after ECC,
      before the New Testament); the 27 NT entries (MAT .. REV) present, in
-     order and untouched; index has 49 book entries (22 OT + 27 NT).
+     order and untouched; index has 50 book entries (22 OT + 27 NT).
   2. No "undefined"/"null"/"empty-string leaks"; no ko_omitted and no
      he_omitted verse anywhere in Song of Songs (both sources cover every
      slot: 개역한글 118 rows, WLC 117 verses over 118 slots).
@@ -467,13 +467,13 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 49 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + 27 NT)",
-          len(entries) == 49, str(len(entries)))
+    check("index has 50 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + 27 NT)",
+          len(entries) == 50, str(len(entries)))
     sng_entries = [b for b in entries if b.get("code") == "SNG" or b.get("slug") == "sng"]
     check("index has exactly one SNG entry", len(sng_entries) == 1, str(len(sng_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 22 OT entries before the NT entries (GEN .. ECC + SNG)", ot_count == 22, str(ot_count))
+    check("index has 23 OT entries before the NT entries (GEN .. ECC + SNG + ISA)", ot_count == 23, str(ot_count))
     for i, exp in enumerate(EXPECTED_OT_ENTRIES):
         pos = "first" if i == 0 else f"{i + 1}th"
         check(f"{exp['code']} stays the {pos} entry (unchanged)".strip(),
