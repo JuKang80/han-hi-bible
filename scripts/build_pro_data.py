@@ -13,68 +13,76 @@ Sources (twentieth Old Testament book; both verified by hash):
 Sequential layout
   * Proverbs is a 31-chapter Old Testament book (poetry / wisdom) added in
     batches: batch 1 = chapters 1..15 (is_partial true), batch 2 = 1..31
-    (is_partial false — Proverbs complete). `--upto N` writes chapters 1..N
-    into data/books/pro.json and sets book.chapters = N, book.total_chapters =
-    31 and book.is_partial = (N < 31). Batch boundaries are defined by
-    ALLOWED_UPTO = (15, 31); default --upto 15. Earlier chapters already in
-    data/books/pro.json are rebuilt from the same pinned sources and must
-    match exactly in JSON content; a mismatch aborts the build instead of
-    silently rewriting history. `--upto N` may not shrink an existing file
-    (N must be >= existing chapters).
-  * Batch 1 (chapters 1..15, this build): the pinned 개역한글(1961) sqlite has
-    440 rows (chapter counts 33, 22, 35, 27, 23, 35, 27, 36, 18, 32, 31, 28,
-    25, 35, 33) and WLC Prov.xml has 440 verses (33, 22, 35, 27, 23, 35, 27,
-    36, 18, 32, 31, 28, 25, 35, 33). The two sources agree 1:1 in every
+    (is_partial false — Proverbs complete, default). `--upto N` writes
+    chapters 1..N into data/books/pro.json and sets book.chapters = N,
+    book.total_chapters = 31 and book.is_partial = (N < 31). Batch boundaries
+    are defined by ALLOWED_UPTO = (15, 31); default --upto 31. Earlier
+    chapters already in data/books/pro.json are rebuilt from the same pinned
+    sources and must match exactly in JSON content; a mismatch aborts the
+    build instead of silently rewriting history. `--upto N` may not shrink an
+    existing file (N must be >= existing chapters).
+  * The pinned 개역한글(1961) sqlite has 915 rows (chapter counts 33, 22, 35,
+    27, 23, 35, 27, 36, 18, 32, 31, 28, 25, 35, 33, 33, 28, 24, 29, 30, 31,
+    29, 35, 34, 28, 28, 27, 28, 27, 33, 31) and WLC Prov.xml has 915 verses
+    with the same per-chapter counts. The two sources agree 1:1 in every
     chapter and verse: no 개역한글 「상동」 skip (no printed verse number without
     a sqlite row), no superscription / title verse in WLC (the book opens
     directly with `מִשְׁלֵי שְׁלֹמֹה` at 1:1 as verse 1, and no `<note>KJV:`
     verse-numbering markers exist anywhere in Prov.xml), no merged or split
     WLC verse, no verse-number difference (he_ref 0, he_omitted 0,
-    ko_omitted 0). Whole book: 개역한글 915 rows and WLC 915 verses (same
-    chapter counts in 16..31 as well: 33, 28, 24, 29, 30, 31, 29, 35, 34, 28,
-    28, 27, 28, 27, 33, 31). Cumulative 1..15 = 440 slots / 440 KRV rows /
-    440 WLC verses.
-  * Ketiv/qere in 1..15 (slot key = 개역한글 chapter:verse = WLC key):
-    18 verses / 19 pairs — 1:27 כשאוה→כְשׁוֹאָ֨ה · 2:7 וצפן→יִצְפֹּ֣ן ·
-    2:8 חסידו→חֲסִידָ֣יו · 3:15 מפניים→מִפְּנִינִ֑ים · 3:27 ידיך→יָדְךָ֣ ·
-    3:28 לרעיך→לְרֵֽעֲךָ֨ · 3:30 תרוב→תָּרִ֣יב · 3:34 ולעניים→וְ֝לַעֲנָוִ֗ים ·
-    4:16 יכשולו→יַכְשִֽׁילוּ · 6:14 מדנים→מִדְיָנִ֥ים ·
-    6:16 תועבות→תּוֹעֲבַ֥ת · 8:17 אהביה→אֹהֲבַ֣י · 8:35 מצאי→מָצָ֣א ·
-    11:3 ושדם→יְשָׁדֵּֽם · 12:14 ישוב→יָשִׁ֥יב · 13:20 two pairs
-    הלוך→הוֹלֵ֣ךְ · וחכם→יֶחְכָּ֑ם · 14:21 עניים→עֲנָוִ֣ים ·
-    15:14 ופני→וּפִ֥י. The reading text `he` carries the qere; ketiv, qere
-    and he_note stay on the verse. No ketiv-only (empty qere) verse and no
-    qere-only verse in the whole book. Whole book: 63 verses / 69 pairs
-    (16..31: 45 verses / 50 pairs, listed in EXPECTED_QERE for batch 2).
-  * WLC marks in 1..15 (parsed reading text): every verse ends with sof
-    pasuq (440/440; 915/915 in the whole book — no exception); paseq 19 slots
-    / 19 marks (by chapter 3, 0, 1, 0, 1, 5, 1, 5, 1, 1, 0, 0, 0, 0, 1);
-    maqqef 258 slots / 376 marks (by chapter 15, 10, 26, 20, 15, 24, 15, 25,
-    12, 14, 17, 15, 16, 19, 15). No reversed nun (U+05C6), no puncta
-    extraordinaria (U+05C4/U+05C5), no suspended letter (x-suspended) and no
-    large/small letter in 1..15. The whole book's only small letter is the
-    suspended-style small nun (x-small <seg> inside a word) in WLC 16:28
-    (`וְנִרְגָּן` — batch 2; the inline seg text is kept inside its word) and
-    its only x-samekh is the paragraph marker after 24:22 (not verse text).
-  * WLC `<note>` in 1..15: 60 in all — 19 variant notes (the 18 ketiv/qere
-    verses; 13:20 has two) and 41 editorial notes (n="Q" 10 · n="U" 8 ·
-    n="c" 7 · n="p" 3 · n="C" 3 · n="n" 2 · n="q" 2 · n="y" 2 · n="P" 2 ·
-    n="V" 1 · n="k" 1), none of them verse text — skipped. No KJV verse
-    marker anywhere in Prov.xml (0), so no verse is split into parts.
+    ko_omitted 0). Cumulative 1..15 = 440 slots / 440 KRV rows / 440 WLC
+    verses; 16..31 = 475 slots / 475 KRV rows / 475 WLC verses (33, 28, 24,
+    29, 30, 31, 29, 35, 34, 28, 28, 27, 28, 27, 33, 31); whole book 1..31 =
+    915 slots / 915 KRV rows / 915 WLC verses.
+  * Ketiv/qere (slot key = 개역한글 chapter:verse = WLC key): whole book 63
+    verses / 69 pairs. 1..15: 18 verses / 19 pairs — 1:27 כשאוה→כְשׁוֹאָ֨ה ·
+    2:7 וצפן→יִצְפֹּ֣ן · 2:8 חסידו→חֲסִידָ֣יו · 3:15 מפניים→מִפְּנִינִ֑ים ·
+    3:27 ידיך→יָדְךָ֣ · 3:28 לרעיך→לְרֵֽעֲךָ֨ · 3:30 תרוב→תָּרִ֣יב ·
+    3:34 ולעניים→וְ֝לַעֲנָוִ֗ים · 4:16 יכשולו→יַכְשִֽׁילוּ ·
+    6:14 מדנים→מִדְיָנִ֥ים · 6:16 תועבות→תּוֹעֲבַ֥ת · 8:17 אהביה→אֹהֲבַ֣י ·
+    8:35 מצאי→מָצָ֣א · 11:3 ושדם→יְשָׁדֵּֽם · 12:14 ישוב→יָשִׁ֥יב · 13:20 two
+    pairs הלוך→הוֹלֵ֣ךְ · וחכם→יֶחְכָּ֑ם · 14:21 עניים→עֲנָוִ֣ים ·
+    15:14 ופני→וּפִ֥י. 16..31: 45 verses / 50 pairs — listed in EXPECTED_QERE
+    (multi-pair verses: 21:29 two pairs יכין→יָבִ֬ין · דרכיו→דַּרְכּֽוֹ ·
+    23:5 two pairs התעוף→הֲתָ֤עִיף · ועיף→יָע֥וּף · 23:24 four pairs גול→גִּ֣יל ·
+    יגול→יָ֭גִיל · יולד→וְיוֹלֵ֥ד · וישמח→יִשְׂמַח). The reading text `he`
+    carries the qere; ketiv, qere and he_note stay on the verse. No
+    ketiv-only (empty qere) verse and no qere-only verse in the whole book.
+  * WLC marks (parsed reading text): every verse ends with sof pasuq
+    (915/915 — no exception); paseq 57 slots / 60 marks (1..15: 19/19 ·
+    16..31: 38/41 — by chapter 16..31: 2, 0, 0, 2, 0, 2, 2, 2, 8, 3, 1, 3, 2,
+    0, 9, 2; ch30 has 3 extra paseq marks); maqqef 578 slots / 906 marks
+    (1..15: 258/376 · 16..31: 320/530 — by chapter 16..31: 24, 20, 17, 19,
+    21, 17, 17, 30, 24, 21, 19, 14, 14, 16, 27, 20). No reversed nun
+    (U+05C6), no puncta extraordinaria (U+05C4/U+05C5), no suspended letter
+    (x-suspended) anywhere. The whole book's only small letter is the small
+    nun (x-small <seg> inside the word at WLC 16:28 — `וְ֝נִרְגָּ֗ן`, kept
+    inline inside its word) and its only x-samekh is the paragraph marker
+    after 24:22 (not verse text, skipped); x-pe 51 (paragraph markers,
+    skipped).
+  * WLC `<note>`: whole book 142 = 69 variant notes (the 63 ketiv/qere
+    verses; 13:20 has two, 21:29/23:5 two, 23:24 four) + 73 editorial notes
+    (1..15: 60 = 19 + 41; 16..31: 82 = 50 + 32 — n="Q" 6 · n="U" 6 · n="c" 6 ·
+    n="C" 5 · n="n" 4 · n="q" 1 · n="y" 1 · n="v" 1 · n="a" 1 · n="6" 1),
+    none of them verse text — skipped. No KJV verse marker anywhere in
+    Prov.xml (0), so no verse is split into parts.
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing). Proverbs 1..15: commas in 15 verses (22 commas:
     1:3 · 2:16 · 2:18 · 5:11 · 6:5 · 6:10 · 6:24 · 7:5 · 7:6 · 7:7 · 7:9 ·
     7:12 · 8:23 · 8:25 · 8:26 — 1:3 three commas · 6:10 · 7:9 · 7:12 · 8:23 ·
-    8:26 two each), no parentheses, no period, no square bracket, no
-    ellipsis, no 낫표, no 셀라.
+    8:26 two each). 16..31: commas in 6 verses (13 commas: 17:3 · 21:30 ·
+    24:33 · 27:21 · 30:4 five commas · 31:6 one; 21:30 · 24:33 · 27:21 two
+    each). No parentheses, no period, no square bracket, no ellipsis, no
+    낫표, no 셀라 anywhere in the book.
   * data/index.json is updated for the PRO entry only; the GEN .. PSA entries
     (first nineteen OT books) and the 27 NT entries (MAT .. REV) are kept
     exactly as they are. PRO is placed after PSA and before the New Testament
     entries so the book list stays in canonical Bible order (47 entries).
 
-Usage (batch 1 — chapters 1..15, is_partial true):
+Usage (batch 2 — chapters 1..31, Proverbs complete, is_partial false):
   python3 scripts/build_pro_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Prov.xml --upto 15
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Prov.xml --upto 31
+(Batch 1 — --upto 15, is_partial true — still builds the same 440 slots.)
 """
 from __future__ import annotations
 
@@ -99,7 +107,7 @@ BOOK_NAME = "잠언"
 BOOK_NAME_EN = "Proverbs"
 OSIS_BOOK_ID = "Prov"
 TOTAL_CHAPTERS = 31
-BATCH_CHAPTERS = 15
+BATCH_CHAPTERS = 31
 ALLOWED_UPTO = (15, 31)
 EXPECTED_WLC_VERSES = 915
 EXPECTED_KRV_VERSES = 915
@@ -190,7 +198,7 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     # --- batch 2 (16..31): 45 verses / 50 pairs ---
     (16, 19): [("עניים", "עֲנָוִ֑ים")],
     (16, 27): [("שפתיו", "שְׂ֝פָת֗וֹ")],
-    (17, 13): [("תמיש", "תָּמ֥וּשׁ")],
+    (17, 13): [("תמיש", "תָמ֥וּשׁ")],
     (17, 27): [("וקר", "יְקַר")],
     (18, 17): [("יבא", "וּבָֽא")],
     (18, 19): [("ומדונים", "וּ֝מִדְיָנִ֗ים")],
@@ -232,7 +240,7 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (30, 18): [("וארבע", "וְ֝אַרְבָּעָ֗ה")],
     (31, 4): [("או", "אֵ֣י")],
     (31, 16): [("נטע", "נָ֣טְעָה")],
-    (31, 18): [("בליל", "בַּלַּ֣יְלָה")],
+    (31, 18): [("בליל", "בַלַּ֣יְלָה")],
 }
 # Verses with a ketiv word but an empty qere reading (ketiv stays in `he`): none.
 EXPECTED_KETIV_ONLY: dict[tuple[int, int], str] = {}
@@ -836,7 +844,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Proverbs KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Prov.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 15 — batch 1 of Proverbs; allowed: 15, 31)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 31 — batch 2, Proverbs complete; allowed: 15, 31)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
