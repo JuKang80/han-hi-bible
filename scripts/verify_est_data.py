@@ -365,7 +365,7 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 62 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + 27 NT)", len(entries) == 62, str(len(entries)))
+    check("index has 63 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + 27 NT)", len(entries) == 63, str(len(entries)))
     ch2_entries = [b for b in entries if b.get("code") == "2CH" or b.get("slug") == "2ch"]
     check("index has exactly one 2CH entry", len(ch2_entries) == 1, str(len(ch2_entries)))
     ezr_entries = [b for b in entries if b.get("code") == "EZR" or b.get("slug") == "ezr"]
@@ -376,7 +376,7 @@ def main() -> None:
     check("index has exactly one EST entry", len(est_entries) == 1, str(len(est_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 31 OT entries before the NT entries (GEN .. PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB)", ot_count == 35, str(ot_count))
+    check("index has 36 OT entries before the NT entries (GEN .. PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP)", ot_count == 36, str(ot_count))
     if entries:
         check("GEN stays the first entry", entries[0] == EXPECTED_GEN_ENTRY, str(entries[0]))
         check("EXO stays the second entry (after GEN, before NT)", len(entries) > 1 and entries[1] == EXPECTED_EXO_ENTRY,
