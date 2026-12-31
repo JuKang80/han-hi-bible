@@ -911,7 +911,7 @@ def main() -> None:
           f"{comma_found} vs {expected_commas}")
     check("comma count total == 6", sum(x.get("ko", "").count(",") for x in vmap.values()) == EXPECTED_COMMA_MARKS,
           str(sum(x.get("ko", "").count(",") for x in vmap.values())))
-    check("comma count per verse matches expected", 
+    check("comma count per verse matches expected",
           {r: vmap[r]["ko"].count(",") for r in EXPECTED_COMMA_VERSES} == EXPECTED_COMMA_PER_VERSE,
           str({r: vmap[r]["ko"].count(",") for r in EXPECTED_COMMA_VERSES}))
     check("ellipsis verses in loaded Micah chapters (1961): none, matches expected", ellipsis_found == expected_ellipses,
