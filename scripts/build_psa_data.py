@@ -15,11 +15,11 @@ Sequential layout
     batch 1 = chapters 1..20 (is_partial true), batch 2 = 1..40 (is_partial
     true), batch 3 = 1..60 (is_partial true), batch 4 = 1..80 (is_partial
     true), batch 5 = 1..100 (is_partial true), batch 6 = 1..120 (is_partial
-    true), batch 7 = 1..140 (is_partial true, this default). `--upto N` writes
-    chapters 1..N into data/books/psa.json and sets book.chapters = N,
-    book.total_chapters = 150 and book.is_partial = (N < 150). Batch
-    boundaries are defined by ALLOWED_UPTO = (20, 40, 60, 80, 100, 120, 140);
-    default --upto 140.
+    true), batch 7 = 1..140 (is_partial true), batch 8 = 1..150 (is_partial
+    false — Psalms complete, this default). `--upto N` writes chapters 1..N
+    into data/books/psa.json and sets book.chapters = N, book.total_chapters =
+    150 and book.is_partial = (N < 150). Batch boundaries are defined by
+    ALLOWED_UPTO = (20, 40, 60, 80, 100, 120, 140, 150); default --upto 150.
     Earlier chapters already in data/books/psa.json are rebuilt from the same
     pinned sources and must match exactly in JSON content; a mismatch aborts
     the build instead of silently rewriting history. `--upto N` may not shrink
@@ -129,6 +129,23 @@ Sequential layout
     ellipsis or 낫표. No reversed nun, puncta, suspended or large/small letter
     in 121..140. Cumulative 1..140 = 2,333 slots / 2,333 KRV rows / 2,402 WLC
     verses (982 he_ref slots: 969 + 13).
+  * Batch 8 (chapters 141..150, this build — Psalms complete): the pinned
+    개역한글(1961) sqlite has 124 rows (chapter counts 10, 7, 12, 15, 21, 10,
+    20, 14, 9, 6) and WLC Ps.xml has 125 verses (10, 8, 12, 15, 21, 10, 20, 14,
+    9, 6). The 124 slots cover all 125 WLC verses exactly once: 1 chapter has a
+    superscription-only WLC verse 1 (142 — slot 1 = WLC 142:1+142:2, slot v
+    (2..7) = WLC 142:(v+1), 7 he_ref slots: 142:1 = "142:1+142:2" … 142:7 =
+    "142:8"), 4 chapters keep the superscription inside WLC verse 1 (141, 143,
+    144, 145 — `KJV:Ps.N.1` mid-verse, 1:1), and 5 chapters have no
+    superscription or KJV marker (146, 147, 148, 149, 150 — 1:1). No 「상동」
+    skip, no split WLC verse, no ketiv-only or qere-only verse; 3 ketiv/qere
+    verses / 3 pairs (145:6 `וגדולתיך`→`וּגְדוּלָּתְךָ֥`, 147:19
+    `דברו`→`דְּבָרָ֣יו`, 148:2 `צבאו`→`צְבָאָֽיו`). Selah: 1 Korean "(셀라)"
+    verse = 1 WLC סֶלָה verse (143:6, also the only parenthesis verse in
+    141..150); 1 comma verse (149:8); no period, square bracket, ellipsis or
+    낫표. No reversed nun, puncta, suspended or large/small letter in
+    141..150. Cumulative 1..150 = 2,457 slots / 2,457 KRV rows / 2,527 WLC
+    verses (989 he_ref slots: 982 + 7).
   * data/index.json is updated for the PSA entry only; the GEN .. JOB entries
     (first eighteen OT books) and the 27 NT entries (MAT .. REV) are kept
     exactly as they are. PSA is placed after JOB and before the New Testament
@@ -236,9 +253,9 @@ Verse alignment (개역한글 1961 chapter·verse numbers are the slot numbers)
     WLC maqqef verses into one slot — WLC 30:1+30:2, 34:1+34:2, 36:1+36:2.
     Cumulative 1..40: paseq 142 slots / 155 marks · maqqef 399 slots / 643 marks).
 
-Usage (batch 7 — chapters 1..140, is_partial true):
+Usage (batch 8 — chapters 1..150, is_partial false — Psalms complete):
   python3 scripts/build_psa_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ps.xml --upto 140
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ps.xml --upto 150
 """
 from __future__ import annotations
 
@@ -263,8 +280,8 @@ BOOK_NAME = "시편"
 BOOK_NAME_EN = "Psalms"
 OSIS_BOOK_ID = "Ps"
 TOTAL_CHAPTERS = 150
-BATCH_CHAPTERS = 140
-ALLOWED_UPTO = (20, 40, 60, 80, 100, 120, 140)
+BATCH_CHAPTERS = 150
+ALLOWED_UPTO = (20, 40, 60, 80, 100, 120, 140, 150)
 EXPECTED_WLC_VERSES = 2527
 EXPECTED_KRV_VERSES = 2457
 # 개역한글(1961) verse numbers that are not slots: the Korean edition prints
@@ -353,6 +370,7 @@ SUPERSCRIPTION_SEPARATE_CHAPTERS = (
     81, 83, 84, 85, 88, 89,
     102, 108,
     140,
+    142,
 )
 # Chapters whose WLC superscription spans TWO WLC verses (WLC N:1 and WLC N:2
 # are the title; `KJV:Ps.N.1` starts WLC verse 3): slot 1 = WLC N:1+N:2+N:3
@@ -518,6 +536,10 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (140, 9): [("יכסומו", "יְכַסֵּֽמוֹ")],            # WLC 140:10 (ch140: slot v = WLC v+1)
     (140, 10): [("ימיטו", "יִמּ֥וֹטוּ")],            # WLC 140:11
     (140, 12): [("ידעת", "יָדַ֗עְתִּי")],            # WLC 140:13
+    # --- batch 8 (141..150): 3 verses / 3 pairs ---
+    (145, 6): [("וגדולתיך", "וּגְדוּלָּתְךָ֥")],         # WLC 145:6 (title inside WLC 145:1 → 1:1)
+    (147, 19): [("דברו", "דְּבָרָ֣יו")],             # WLC 147:19
+    (148, 2): [("צבאו", "צְבָאָֽיו")],              # WLC 148:2
 }
 # Verses with a ketiv word but an empty qere reading (ketiv stays in `he`):
 # none in Psalms 1..80.
@@ -798,7 +820,8 @@ def load_wlc(wlc_path: str, upto: int):
                                           82, 86, 87, 90, 98, 100,
                                           101, 103, 109, 110, 120,
                                           121, 122, 123, 124, 125, 126, 127, 128,
-                                          129, 130, 131, 132, 133, 134, 138, 139)} | {(13, 6), (50, 1)}
+                                          129, 130, 131, 132, 133, 134, 138, 139,
+                                          141, 143, 144, 145)} | {(13, 6), (50, 1)}
     seen_split = {k for k in split_parts if k[0] <= BATCH_CHAPTERS}
     if seen_split != expected_split:
         fail(f"unexpected KJV-marker split verses: {sorted(seen_split)} (expected {sorted(expected_split)})")
@@ -1148,7 +1171,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Build/extend Psalms KRV 1961 × WLC JSON data")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Ps.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 140 — batch 7 of Psalms; allowed: 20, 40, 60, 80, 100, 120, 140)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 150 — batch 8 of Psalms, complete; allowed: 20, 40, 60, 80, 100, 120, 140, 150)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
