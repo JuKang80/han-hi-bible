@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build data/books/jer.json (예레미야 / Jeremiah) — batch 2, chapters 1..40 of 52.
+"""Build data/books/jer.json (예레미야 / Jeremiah) — batch 3, chapters 1..52 of 52 (complete).
 
 Sources (twenty-fourth Old Testament book; both verified by hash):
   * Korean   : 성경전서 개역한글판 (1961) — SQLite dataset `krv1961.sqlite`
@@ -13,11 +13,13 @@ Sources (twenty-fourth Old Testament book; both verified by hash):
 Layout
   * Jeremiah is a 52-chapter Old Testament book (16+ chapters → split into batches).
     Batch 1 = chapters 1..20 (494 slots — 개역한글 494 / WLC 494); batch 2 adds
-    chapters 21..40 (513 slots — 개역한글 513 / WLC 517) for 1..40 = 1,007 slots
-    — partial (is_partial true, total_chapters 52). `--upto N` accepts the batch
-    boundaries ALLOWED_UPTO = (20, 40, 52); default --upto 40 (batch 2). Earlier
-    chapters already in data/books/jer.json are rebuilt from the same pinned
-    sources and must match exactly (check_existing_output aborts otherwise).
+    chapters 21..40 (513 slots — 개역한글 513 / WLC 517) for 1..40 = 1,007 slots;
+    batch 3 adds chapters 41..52 (353 slots — 개역한글 353 / WLC 353) for the whole
+    book 1..52 = 1,360 slots (complete: is_partial false, total_chapters 52).
+    `--upto N` accepts the batch boundaries ALLOWED_UPTO = (20, 40, 52); default
+    --upto 52 (batch 3, complete). Earlier chapters already in data/books/jer.json
+    are rebuilt from the same pinned sources and must match exactly
+    (check_existing_output aborts otherwise).
   * Versification: chapters 1..8 (8:1..22) and 10..20 are aligned 1:1 with WLC
     4.20 Jer.xml. The only difference in 1..20 sits at the chapter 8→9 boundary:
       - chapter 8: slots 8:1..22 = WLC 8:1..22 (1:1). WLC 8:23 carries the KJV
@@ -50,6 +52,12 @@ Layout
         (he_ref "33:10+33:11"), slots 33:12..26 = WLC 33:12..26 (1:1).
     Other 17 chapters of batch 2 (22..31, 34..40) are 1:1 with WLC. 3 he_ref
     slots in 21..40; no ko_omitted slot, no he_omitted.
+
+    Batch 3 (41..52): 353 slots over 353 KRV rows and 353 WLC verses — every
+    chapter 41..52 is 1:1 with WLC (no 「상동」 skipped verse number, no he_ref,
+    no ko_omitted slot, no he_omitted). WLC = KRV chapter counts 18, 22, 13,
+    30, 5, 28, 7, 47, 39, 46, 64, 34 (353). Whole book: 1,360 slots / 1,360 KRV
+    rows / 1,364 WLC verses (4 WLC verses merged into three 21..40 slots).
   * Ketiv/qere (slot key = 개역한글 chapter:verse; WLC key is the same verse
     except 9:1 = WLC 8:23, 9:2..26 = WLC 9:1..25 and the merged slots
     21:1 = WLC 21:1+21:2, 32:3 = WLC 32:3+32:4+32:5, 33:10 = WLC 33:10+33:11):
@@ -70,6 +78,16 @@ Layout
     40:16; plus ketiv-only (empty qere reading, ketiv stays in `he`):
     38:16 את · 39:12 אם; plus one qere-only verse (qere reading without a ketiv
     word, reading text only, no fields): 31:38 בָּאִ֖ים.
+    41..52 = 32 verses / 43 pairs — 41:17 · 42:6 · 42:20 · 43:10 · 43:11 ·
+    46:11 · 48:4 · 48:5 · 48:7 (two pairs) · 48:18 · 48:20 (two pairs) ·
+    48:21 · 48:27 · 48:44 · 49:25 · 49:28 · 49:30 · 49:36 · 49:39 (two
+    pairs) · 50:6 (two pairs) · 50:8 · 50:11 (four pairs) · 50:15 · 50:44 ·
+    51:9 · 51:13 · 51:34 (five pairs) · 52:1 · 52:11 · 52:21 · 52:31 ·
+    52:32; plus one ketiv-only verse (empty qere reading, ketiv stays in `he`):
+    51:3 ידרך (the pointed יִדְרֹ֤ךְ before it is a separate WLC word and stays
+    in the text as-is); plus one qere-only verse (qere reading without a ketiv
+    word): 50:29 לָהּ֙ (inserted after the maqqef of יְהִי־, note n="a").
+    Whole book: 119 verses / 136 pairs + 3 ketiv-only + 2 qere-only.
   * WLC marks (parsed reading text): every WLC verse ends with sof pasuq
     (1..20: 494/494 WLC verses — no exception; every slot 494/494 ends with
     sof pasuq).
@@ -85,13 +103,24 @@ Layout
     x-small letter; 21..40 = 1, 1..40 = 1).
     x-pe 1..20: 24, x-samekh 1..20: 98 — paragraph markers (not verse text)
     — skipped. Whole book: x-pe 58, x-samekh 246.
+    41..52: every slot ends with sof pasuq (353/353; whole book 1,360/1,360)
+    · paseq 35 slots / 38 marks (by chapter 4, 2, 0, 6, 1, 2, 1, 2, 5, 3, 5,
+    4; 44:26 · 49:37 · 51:37 carry two each) · maqqef 315 slots / 896 marks (by
+    chapter 80, 61, 48, 89, 21, 57, 19, 93, 81, 108, 139, 100) · no reversed
+    nun · no puncta extraordinaria · no large letter · no suspended letter ·
+    no small letter in 41..52. Whole book: paseq 146 slots / 157 marks; maqqef
+    1,209 slots / 3,471 marks (18:3 has one maqqef inside its qere reading);
+    x-pe 41..52: 4 (44:19 · 44:25 · 46:12 · 52:30), x-samekh 41..52: 57.
   * WLC `<note>` 1..20: 102 = 58 variant + 18 editorial (3 `n="1"`, 8 `c`,
     3 `q`, 1 `y`, 2 `k`, 1 `a`) + 26 KJV cross-reference notes (verse-number
     markers, not verse text). No mid-verse KJV marker in 1..20 — all 26 KJV
     notes sit at the head of WLC 8:23 and WLC 9:1..9:25.
     21..40: 52 = 38 variant + 14 editorial (4 `n="1"`, 3 `c`, 1 `q`, 2 `p`,
     1 `a`, 1 `n="6"` small-letter note at 39:13, 1 `v`, 1 exegesis at 29) + 0
-    KJV. 1..40: 154 = 96 variant + 32 editorial (exegesis 1) + 26 KJV.
+    KJV. 41..52: 52 = 45 variant + 7 editorial (1 `n="k"` at 42:20 and 48:5,
+    2 `c` at 48:30 and 48:32, 1 `n="1"` at 50:11, 1 `a` at 50:29, 1 exegesis
+    at 48:44 — no KJV). Whole book 1..52: 206 = 141 variant + 39 editorial
+    (exegesis 2: 29:23 and 48:44) + 26 KJV (all in 1..20).
   * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
     modernization/editing). 1..20: commas in 27 verses (43 commas: 1:18(2)·
     2:2·2:6(2)·4:6(3)·5:4·5:5·7:4(2)·7:34(3)·8:3·8:11·8:19·10:11·12:15·
@@ -99,16 +128,18 @@ Layout
     18:18(2)·19:9·20:14(2)·20:15·20:16(3)) — see EXPECTED_COMMA_VERSES.
     21..40: commas in 12 verses (19 commas: 22:18·22:29(3)·23:8·23:36·
     26:14·28:1·28:6·31:23(2)·31:38·33:2(2)·33:10(4)·36:30).
+    41..52: commas in 11 verses (13 commas: 44:28·46:3·46:16·46:18·46:27·
+    48:17(3)·49:25·49:37·50:27·50:28·51:13).
     No parenthesis, period, square bracket, ellipsis, 낫표 or `셀라` anywhere
-    in 1..40.
+    in 1..52. 1..52: commas in 50 verses (75 commas).
   * data/index.json is updated for the JER entry only; the GEN .. ISA entries
     (first twenty-three OT books) and the 27 NT entries (MAT .. REV) are kept
     exactly as they are. JER is placed after ISA and before the New Testament
     entries so the book list stays in canonical Bible order (51 entries).
 
-Usage (batch 2 — chapters 1..40, is_partial true):
+Usage (batch 3 — chapters 1..52, complete, is_partial false):
   python3 scripts/build_jer_data.py \\
-      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Jer.xml --upto 40
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Jer.xml --upto 52
 """
 
 from __future__ import annotations
@@ -134,9 +165,9 @@ BOOK_NAME = "예레미야"
 BOOK_NAME_EN = "Jeremiah"
 OSIS_BOOK_ID = "Jer"
 TOTAL_CHAPTERS = 52
-# Jeremiah is added in batches: batch 1 = chapters 1..20, later batches extend to
-# 21..40 and 41..52 (complete, is_partial false).
-BATCH_CHAPTERS = 40
+# Jeremiah is added in batches: batch 1 = chapters 1..20, batch 2 = 21..40 and
+# batch 3 = 41..52 (complete, is_partial false).
+BATCH_CHAPTERS = 52
 ALLOWED_UPTO = (20, 40, 52)
 EXPECTED_WLC_VERSES = 1364
 EXPECTED_KRV_VERSES = 1360
@@ -215,6 +246,7 @@ for _n in range(1, 26):
 EXPECTED_NOTE_STATS = {
     20: (102, 58, 26, 18, 0),
     40: (154, 96, 26, 32, 1),
+    52: (206, 141, 26, 39, 2),
 }
 
 
@@ -362,17 +394,54 @@ EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
     (40, 3): [("דבר", "הַדָּבָ֥ר")],
     (40, 8): [("עופי", "עֵיפַ֣י")],
     (40, 16): [("תעש", "תַּעֲשֵׂ֖ה")],
+    # --- batch 3: chapters 41..52 (32 verses / 43 pairs; two pairs: 48:7·48:20·49:39·50:6; four: 50:11; five: 51:34) ---
+    (41, 17): [("כמוהם", "כִּמְהָ֔ם")],
+    (42, 6): [("אנו", "אֲנַ֜חְנוּ")],
+    (42, 20): [("התעתים", "הִתְעֵיתֶם֮")],
+    (43, 10): [("שפרורו", "שַׁפְרִיר֖וֹ")],
+    (43, 11): [("ובאה", "וּבָ֕א")],
+    (46, 11): [("הרביתי", "הִרְבֵּ֣ית")],
+    (48, 4): [("צעוריה", "צְעִירֶֽיהָ")],
+    (48, 5): [("הלחות", "הַלּוּחִ֔ית")],
+    (48, 7): [("כמיש", "כְמוֹשׁ֙"), ("יחד", "יַחְדָּֽיו")],
+    (48, 18): [("ישבי", "וּשְׁבִ֣י")],
+    (48, 20): [("הילילי", "הֵילִ֣ילוּ"), ("וזעקי", "וּֽזְעָ֑קוּ")],
+    (48, 21): [("מופעת", "מֵיפָֽעַת")],
+    (48, 27): [("נמצאה", "נִמְצָ֑א")],
+    (48, 44): [("הניס", "הַנָּ֞ס")],
+    (49, 25): [("תהלה", "תְּהִלָּ֑ת")],
+    (49, 28): [("נבוכדראצור", "נְבֽוּכַדְרֶאצַּ֣ר")],
+    (49, 30): [("עליהם", "עֲלֵיכֶ֖ם")],
+    (49, 36): [("עולם", "עֵילָֽם")],
+    (49, 39): [("אשוב", "אָשִׁ֛יב"), ("שבית", "שְׁב֥וּת")],
+    (50, 6): [("היה", "הָי֣וּ"), ("שובבים", "שֽׁוֹבְב֑וּם")],
+    (50, 8): [("יצאו", "צֵ֑אוּ")],
+    (50, 11): [("תשמחי", "תִשְׂמְחוּ֙"), ("תעלזי", "תַֽעֲלְז֔וּ"), ("תפושי", "תָפ֨וּשׁוּ֙"), ("ותצהלי", "וְתִצְהֲל֖וּ")],
+    (50, 15): [("אשויתיה", "אָשְׁיוֹתֶ֔יהָ")],
+    (50, 44): [("ארוצם", "אֲרִיצֵם֙")],
+    (51, 9): [("רפאנו", "רִפִּ֣ינוּ")],
+    (51, 13): [("שכנתי", "שֹׁכַנְתְּ֙")],
+    (51, 34): [("אכלנו", "אֲכָלַ֣נִי"), ("הממנו", "הֲמָמַ֗נִי"), ("הציגנו", "הִצִּיגַ֨נִי֙"), ("בלענו", "בְּלָעַ֨נִי֙"), ("הדיחנו", "הֱדִיחָֽנִי")],
+    (52, 1): [("חמיטל", "חֲמוּטַ֥ל")],
+    (52, 11): [("בבית", "בֵֽית")],
+    (52, 21): [("קומה", "קוֹמַת֙")],
+    (52, 31): [("הכליא", "הַכְּלֽוּא")],
+    (52, 32): [("מלכים", "הַמְּלָכִ֛ים")],
 }
 # Verses with a qere reading but no ketiv word (reading text only, no fields):
 # 31:38 — the qere בָּאִ֖ים sits where L has no ketiv word (WLC note n="a":
 # "Adaptations to a Qere which the base text, by its design, does not indicate").
 EXPECTED_QERE_ONLY: dict[tuple[int, int], str] = {
     (31, 38): "בָּאִ֖ים",
+    # 50:29 — note n="a"; the qere לָהּ֙ is inserted after the maqqef of יְהִי־
+    (50, 29): "לָהּ֙",
 }
 # Verses with a ketiv word but an empty qere reading (ketiv stays in `he`).
 EXPECTED_KETIV_ONLY: dict[tuple[int, int], str] = {
     (38, 16): "את",
     (39, 12): "אם",
+    # 51:3 — the pointed יִדְרֹ֤ךְ before it is a separate WLC word and stays in `he`
+    (51, 3): "ידרך",
 }
 KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
 QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
@@ -1001,10 +1070,10 @@ def write_json(path: str, payload: dict) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build Jeremiah KRV 1961 × WLC JSON data (batch 2: chapters 1..40 of 52)")
+    ap = argparse.ArgumentParser(description="Build Jeremiah KRV 1961 × WLC JSON data (batch 3: chapters 1..52 of 52, complete)")
     ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
     ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Jer.xml")
-    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 40 — batch 2; allowed: 20, 40, 52)")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 52 — batch 3; allowed: 20, 40, 52)")
     ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
     ap.add_argument("--index", default="data/index.json")
     args = ap.parse_args()
