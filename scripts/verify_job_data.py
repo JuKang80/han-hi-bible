@@ -575,12 +575,12 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 50 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + 27 NT)", len(entries) == 50, str(len(entries)))
+    check("index has 51 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + 27 NT)", len(entries) == 51, str(len(entries)))
     ch_entries = [b for b in entries if b.get("code") == "JOB" or b.get("slug") == "job"]
     check("index has exactly one JOB entry", len(ch_entries) == 1, str(len(ch_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 23 OT entries before the NT entries (GEN .. PRO + ECC + SNG + ISA)", ot_count == 23, str(ot_count))
+    check("index has 24 OT entries before the NT entries (GEN .. PRO + ECC + SNG + ISA + JER)", ot_count == 24, str(ot_count))
     if entries:
         check("GEN stays the first entry", entries[0] == EXPECTED_GEN_ENTRY, str(entries[0]))
         check("EXO stays the second entry (after GEN, before NT)", len(entries) > 1 and entries[1] == EXPECTED_EXO_ENTRY,
