@@ -5,7 +5,7 @@
 Amos is a 9-chapter Old Testament book added in one complete batch
 (chapters 1..9, 146 verse slots — 개역한글 146 · WLC 146, is_partial false,
 total_chapters 9; the thirtieth OT book, placed after JOL, before the
-New Testament entries — 59 entries = OT 32 + NT 27). Amos is entirely Hebrew
+New Testament entries — 60 entries = OT 33 + NT 27). Amos is entirely Hebrew
 (no Aramaic section, no aramaic_span metadata).
 
 Checks (exit non-zero on any failure):
@@ -14,8 +14,8 @@ Checks (exit non-zero on any failure):
      false, verse_slots 146) + amo.json structure, chapters 1..9, contiguous
      verse numbers; GEN .. JOL (first twenty-nine OT books) unchanged, AMO
      thirtieth (index 29, after JOL, before the New Testament); the 27 NT
-     entries (MAT .. REV) present, in order and untouched; index has 59 book
-     entries (32 OT + 27 NT) and no partial book.
+     entries (MAT .. REV) present, in order and untouched; index has 60 book
+     entries (33 OT + 27 NT) and no partial book.
   2. No "undefined"/"null"/"empty-string leaks" (no aramaic_span key either);
      no ko_omitted and no he_omitted verse anywhere in Amos (both sources have
      all 146 verses).
@@ -358,13 +358,13 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 59 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + 27 NT)",
-          len(entries) == 59, str(len(entries)))
+    check("index has 60 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + 27 NT)",
+          len(entries) == 60, str(len(entries)))
     amo_entries = [b for b in entries if b.get("code") == "AMO" or b.get("slug") == "amo"]
     check("index has exactly one AMO entry", len(amo_entries) == 1, str(len(amo_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 31 OT entries before the NT entries (GEN .. HOS + JOL + AMO + OBA + JON)", ot_count == 32, str(ot_count))
+    check("index has 31 OT entries before the NT entries (GEN .. HOS + JOL + AMO + OBA + JON + MIC)", ot_count == 33, str(ot_count))
     for i, exp in enumerate(EXPECTED_OT_ENTRIES):
         pos = "first" if i == 0 else f"{i + 1}th"
         check(f"{exp['code']} stays the {pos} entry (unchanged)".strip(),
@@ -418,7 +418,7 @@ def main() -> None:
         check("index AMO ko_verses matches data", entry.get("ko_verses") == data["counts"]["ko_verses"])
         check("index AMO he_verses matches data", entry.get("he_verses") == data["counts"]["he_verses"])
         check("index AMO entry equals expected (complete 9 chapters, 146 slots, 146 he)", entry == EXPECTED_AMO_ENTRY, str(entry))
-    check("index has no partial book (59/59 complete: 32 OT is_partial false + 27 NT without is_partial)",
+    check("index has no partial book (60/60 complete: 33 OT is_partial false + 27 NT without is_partial)",
           all(b.get("is_partial") is False for b in entries if b.get("testament") == "OT")
           and all("is_partial" not in b for b in entries if b.get("testament") == "NT"),
           str([b.get("code") for b in entries if b.get("is_partial")]))
