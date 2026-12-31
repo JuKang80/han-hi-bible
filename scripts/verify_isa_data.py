@@ -621,13 +621,13 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 54 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + 27 NT)",
-          len(entries) == 54, str(len(entries)))
+    check("index has 55 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + 27 NT)",
+          len(entries) == 55, str(len(entries)))
     isa_entries = [b for b in entries if b.get("code") == "ISA" or b.get("slug") == "isa"]
     check("index has exactly one ISA entry", len(isa_entries) == 1, str(len(isa_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 27 OT entries before the NT entries (GEN .. SNG + ISA + JER + LAM + EZK + DAN)", ot_count == 27, str(ot_count))
+    check("index has 28 OT entries before the NT entries (GEN .. SNG + ISA + JER + LAM + EZK + DAN + HOS)", ot_count == 28, str(ot_count))
     for i, exp in enumerate(EXPECTED_OT_ENTRIES_HEAD):
         pos = "first" if i == 0 else f"{i + 1}th"
         check(f"{exp['code']} stays the {pos} entry (unchanged)".strip(),
