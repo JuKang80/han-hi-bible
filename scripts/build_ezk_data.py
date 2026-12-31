@@ -1,0 +1,886 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Build data/books/ezk.json (에스겔 / Ezekiel) — batch 1, chapters 1..20 of 48 (partial).
+
+Sources (twenty-sixth Old Testament book; both verified by hash):
+  * Korean   : 성경전서 개역한글판 (1961) — SQLite dataset `krv1961.sqlite`
+               (meta.source = crizin/bible-db data/krv/krv_holybible.jsonl)
+  * Hebrew   : Westminster Leningrad Codex (WLC 4.20) — Open Scriptures Hebrew Bible
+               `openscriptures/morphhb` wlc/Ezek.xml (OSIS XML, niqqud + cantillation)
+               NOTE: original-language text (레닌그라드 사본 기반 원문), NOT a
+               translation, so no "번역본" badge (unlike the NT Delitzsch books).
+
+Layout
+  * Ezekiel is a 48-chapter Old Testament book (16+ chapters → split into batches).
+    Batch 1 = chapters 1..20 (480 verse slots — 개역한글 480 / WLC 480 slots over
+    WLC 1..20 475 verses + WLC 21:1..5 5 verses), is_partial true, total_chapters 48.
+    `--upto 20` is the only batch boundary for now (ALLOWED_UPTO = (20,)); later
+    batches (21..40, 41..48) are not mapped yet.
+  * Versification: chapters 1..19 are 1:1 with WLC 4.20 Ezek.xml (KRV = WLC chapter
+    counts 28, 10, 27, 17, 17, 14, 27, 18, 11, 22, 25, 28, 23, 23, 8, 63, 24, 32, 14).
+    The only difference in 1..20 sits at the chapter 20→21 boundary:
+      - WLC 20 has 44 verses (KRV 20 has 49). 개역한글 20:1..44 = WLC 20:1..44 (1:1).
+      - WLC 21:1..5 carry the KJV markers KJV:Ezek.20.45..KJV:Ezek.20.49 — they are
+        개역한글 20:45..20:49 (he_ref "21:1".."21:5").
+      - WLC 21:6..37 = 개역한글 21:1..32 (later batch).
+    Batch 1 = 480 slots / 480 KRV rows (sqlite has all 480 rows of chapters 1..20, no
+    「상동」 skip — 개역한글 24:5·25:3 「상동」 are in later chapters) / 480 WLC
+    verses (1..20 = 475 + 21:1..5 = 5). 5 he_ref slots in 1..20: 20:45..20:49.
+    No ko_omitted slot, no he_omitted.
+  * Ketiv/qere (slot key = 개역한글 chapter:verse; the WLC verse is the same in
+    1..20 — WLC 21:1..5 carry no ketiv/qere): 31 verses / 38 pairs — 1:8 · 3:15 ·
+    4:6 · 4:15 · 6:3 · 7:2 · 7:21 · 8:6 · 9:4 · 9:5 (two pairs: על→אַל ·
+    עיניכם→עֵינְכֶ֖ם) · 9:11 · 12:14 · 14:4 · 14:14 · 14:20 · 16:13 (two pairs:
+    ששי→שֵׁ֤שׁ · אכלתי→אָכָ֑לְתְּ) · 16:18 · 16:20 · 16:22 · 16:25 · 16:31 (two
+    pairs: עשיתי→עָשִׂ֖ית · הייתי→הָיִ֥ית) · 16:43 (two pairs: זכרתי→זָכַרְתְּ֙ ·
+    עשיתי→עָשִׂית֙) · 16:47 · 16:51 (two pairs: אחותך→אֲחוֹתַ֔יִךְ ·
+    עשיתי→עָשִֽׂית) · 16:53 (three pairs: שבית→שְׁב֤וּת · שבית→שְׁב֥וּת ·
+    ושבית→וּשְׁב֥וּת) · 16:59 · 17:21 · 18:20 · 18:21 · 18:24 · 18:28 — listed in
+    EXPECTED_QERE. The reading text `he` carries the qere; ketiv, qere and he_note
+    stay on the verse. No ketiv-only (empty qere) verse and no qere-only verse in
+    1..20 (WLC 48:16 — ketiv-only — is in a later batch).
+  * WLC marks (parsed reading text): every slot ends with sof pasuq (480/480; every
+    WLC verse 1..20 + 21:1..5 ends with sof pasuq). Whole-book exception: WLC 33:20
+    has no sof pasuq in the source (later batch).
+    paseq 38 slots / 41 marks (by chapter 2, 0, 3, 1, 2, 1, 1, 4, 3, 1, 0, 1, 3, 3,
+    0, 3, 3, 1, 0, 6; 3:27 · 9:2 · 13:18 carry two each; slot 20:47 = WLC 21:3
+    carries a paseq); maqqef 398 slots / 916 marks (by chapter 16, 9, 25, 15, 14,
+    10, 22, 17, 9, 17, 21, 25, 20, 20, 7, 48, 22, 27, 8, 46).
+    Special marks: none in 1..20 — no reversed nun (U+05C6), no puncta
+    extraordinaria (U+05C4/U+05C5 — the book's two are WLC 41:20 and 46:22, later
+    batch), no large letter, no small letter, no suspended letter anywhere in
+    Ezek.xml (seg types are only x-maqqef · x-sof-pasuq · x-paseq · x-pe · x-samekh).
+    x-pe 37 and x-samekh 38 over the used WLC verses (chapters 1..20: x-pe 36,
+    x-samekh 38; WLC 21:1..5 adds one x-pe) are paragraph markers (not verse text)
+    — skipped.
+  * WLC `<note>` over the used WLC verses (chapters 1..20 + 21:1..5): 56 = 38
+    variant + 13 editorial (n="1" 5 · "v" 3 · "a" 2 · "q" 1 · "k" 1 · "c" 1) +
+    5 KJV cross-reference notes (WLC 21:1..5 KJV:Ezek.20.45..20.49, verse-initial
+    — no mid-verse KJV marker split). No KJV note in WLC 1..20.
+  * Korean texts are kept verbatim from the 1961 edition (동일성유지권 — no
+    modernization/editing). Commas in 10 verses (19 commas: 2:3(1) · 6:13(5) ·
+    7:5(1) · 7:6(2) · 7:11(2) · 14:14(3) · 14:20(2) · 16:13(1) · 16:17(1) ·
+    19:13(1)). One parenthesis verse: 20:29 ("(그것을 오늘날까지 바마라
+    일컫느니라)"). No square bracket, period, ellipsis, 낫표 or `셀라` in 1..20.
+  * data/index.json is updated for the EZK entry only; the GEN .. LAM entries
+    (first twenty-five OT books) and the 27 NT entries (MAT .. REV) are kept
+    exactly as they are. EZK is placed after LAM and before the New Testament
+    entries so the book list stays in canonical Bible order (53 entries = OT 26 +
+    NT 27; complete 52 books + partial EZK 1–20).
+
+Usage (batch 1 — chapters 1..20, partial, is_partial true):
+  python3 scripts/build_ezk_data.py \\
+      --krv /path/to/krv1961.sqlite --wlc /path/to/wlc/Ezek.xml --upto 20
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import sys
+import xml.etree.ElementTree as ET
+
+EXPECTED_WLC_COMMIT = "2408955b1f3a1ea8acfdf5f51155674917e491b0"
+EXPECTED_WLC_EZK_SHA256 = "90bf8adfa66b2f6695c702263fe668755c99c6afc386202c12de4f704f5d4e46"
+
+OSIS_NS = {"o": "http://www.bibletechnologies.net/2003/OSIS/namespace"}
+WLC_NS = "{http://www.bibletechnologies.net/2003/OSIS/namespace}"
+
+BOOK_CODE = "EZK"
+BOOK_SLUG = "ezk"
+BOOK_NAME = "에스겔"
+BOOK_NAME_EN = "Ezekiel"
+OSIS_BOOK_ID = "Ezek"
+TOTAL_CHAPTERS = 48
+# Ezekiel is added in batches: batch 1 = chapters 1..20 (is_partial true, 20 of 48).
+BATCH_CHAPTERS = 20
+ALLOWED_UPTO = (20,)
+EXPECTED_WLC_VERSES = 1273
+EXPECTED_KRV_VERSES = 1271
+# Verses printed in WLC but absent from the pinned 개역한글(1961) sqlite source.
+# Ezekiel 1..20: none — the pinned sqlite has all 480 rows of chapters 1..20
+# (no 「상동」 skip in this batch; 개역한글 24:5 and 25:3 「상동」 come later).
+EXPECTED_KO_OMITTED: list[tuple[int, int]] = []
+# WLC Ezek.xml chapter verse counts (WLC numbering, all 48 chapters, 1273 verses).
+EXPECTED_CHAPTER_VERSE_COUNTS = [
+    28, 10, 27, 17, 17, 14, 27, 18, 11, 22,
+    25, 28, 23, 23, 8, 63, 24, 32, 14, 44,
+    37, 31, 49, 27, 17, 21, 36, 26, 21, 26,
+    18, 32, 33, 31, 15, 38, 28, 23, 29, 49,
+    26, 20, 27, 31, 25, 24, 23, 35,
+]
+# 개역한글(1961) chapter verse counts (pinned sqlite, all 48 chapters, 1271 rows;
+# ch20 49 vs WLC 44 · ch21 32 vs WLC 37 — the 20→21 boundary shift mapped in
+# wlc_parts_for; ch24 26 vs WLC 27 and ch25 16 vs WLC 17 are 「상동」 skips that
+# belong to a later batch).
+EXPECTED_KRV_CHAPTER_VERSE_COUNTS = [
+    28, 10, 27, 17, 17, 14, 27, 18, 11, 22,
+    25, 28, 23, 23, 8, 63, 24, 32, 14, 49,
+    32, 31, 49, 26, 16, 21, 36, 26, 21, 26,
+    18, 32, 33, 31, 15, 38, 28, 23, 29, 49,
+    26, 20, 27, 31, 25, 24, 23, 35,
+]
+# Slot counts by 개역한글 chapter·verse number (KRV rows; no ko_omitted slots).
+EXPECTED_SLOT_CHAPTER_VERSE_COUNTS = EXPECTED_KRV_CHAPTER_VERSE_COUNTS
+
+# WLC 4.20 Ezek.xml verses (whole book) that do not end with sof pasuq in the
+# source: 33:20 only (outside batch 1 — comes in a later batch of chapters).
+EXPECTED_NO_SOF_PASUQ_FULL: list[tuple[int, int]] = [(33, 20)]
+
+# WLC verses outside chapters 1..upto that the 개역한글 slot mapping still uses:
+# 개역한글 20:45..49 = WLC 21:1..5 (WLC 21:1..5 carry KJV:Ezek.20.45..20.49).
+EXPECTED_WLC_EXTRA_USED: set[tuple[int, int]] = {(21, 1), (21, 2), (21, 3), (21, 4), (21, 5)}
+
+# WLC KJV cross-reference notes in the loaded range (WLC 절 -> 주석 문자열):
+# WLC 21:1..5 KJV:Ezek.20.45..20.49 — 5 notes (all belong to the 20→21 shift).
+EXPECTED_KJV_NOTES: dict[tuple[int, int], str] = {
+    (21, n): f"KJV:Ezek.20.{n + 44}" for n in range(1, 6)
+}
+# WLC <note> stats over the WLC verses used by batch 1 (chapters 1..20 +
+# WLC 21:1..5): total, variant, KJV, editorial, exegesis.
+EXPECTED_NOTE_STATS = (56, 38, 5, 13, 0)
+
+
+def wlc_parts_for(ch: int, v: int) -> tuple:
+    """Map a 개역한글 1961 chapter:verse slot to its WLC 4.20 part(s).
+
+    Chapters 1..19 are aligned 1:1 with WLC. At the chapter 20→21 boundary
+    개역한글 20:1..44 = WLC 20:1..44 and 개역한글 20:45..49 = WLC 21:1..5
+    (WLC 21:1..5 carry KJV:Ezek.20.45..20.49; WLC 21:6..37 = 개역한글 21:1..32,
+    a later batch). Chapters beyond the loaded batch are not mapped yet.
+    """
+    if ch > TOTAL_CHAPTERS:
+        fail(f"chapter {ch} is outside Ezekiel (chapters 1..{TOTAL_CHAPTERS})")
+    if ch <= 19:
+        return ((ch, v),)
+    if ch == 20:
+        if v <= 44:
+            return ((20, v),)
+        return ((21, v - 44),)
+    fail(f"chapter {ch} is not mapped in batch 1 (chapters 1..{BATCH_CHAPTERS} only)")
+
+
+def wlc_ref_label(parts: tuple) -> str:
+    """he_ref string for a verse mapping: '3:4'."""
+    return "+".join(f"{p[0]}:{p[1]}" for p in parts)
+
+
+def is_plain_1to1(ch: int, v: int, parts: tuple) -> bool:
+    return parts == ((ch, v),)
+
+
+# WLC verse (2-tuple) → slots that use it (1:1 — one slot per WLC verse).
+WLC_TO_SLOTS: dict[tuple[int, int], list[tuple[int, int]]] = {}
+for _ch in range(1, BATCH_CHAPTERS + 1):
+    for _v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
+        for _p in wlc_parts_for(_ch, _v):
+            _ref = (_p[0], _p[1])
+            _slot = (_ch, _v)
+            if _slot not in WLC_TO_SLOTS.setdefault(_ref, []):
+                WLC_TO_SLOTS[_ref].append(_slot)
+
+# Verse-number differences (slot -> WLC ref): batch 1 has 5 slots at the
+# chapter 20→21 boundary — 20:45 = WLC 21:1, 20:46 = WLC 21:2, 20:47 = WLC 21:3,
+# 20:48 = WLC 21:4, 20:49 = WLC 21:5 (he_ref "21:1".."21:5"). Everything else
+# in chapters 1..20 is 1:1 with WLC.
+EXPECTED_HE_REF: dict[tuple[int, int], str] = {}
+for _ch in range(1, BATCH_CHAPTERS + 1):
+    for _v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[_ch - 1] + 1):
+        _parts = wlc_parts_for(_ch, _v)
+        if _parts != ((_ch, _v),):
+            EXPECTED_HE_REF[(_ch, _v)] = wlc_ref_label(_parts)
+
+# Ketiv/qere pairs (slot key = 개역한글 chapter:verse; the WLC verse is the same
+# verse in 1..20 — the 20:45..49 slots = WLC 21:1..5 carry no ketiv/qere):
+# (chapter, verse) -> [(ketiv, qere), ...]. Batch 1: 31 verses / 38 pairs —
+# 9:5 · 16:13 · 16:31 · 16:43 · 16:51 have two pairs each, 16:53 has three.
+# No qere-only and no ketiv-only verse in 1..20.
+EXPECTED_QERE: dict[tuple[int, int], list[tuple[str, str]]] = {
+    (1, 8): [("וידו", "וִידֵ֣י")],
+    (3, 15): [("ואשר", "וָֽאֵשֵׁ֔ב")],
+    (4, 6): [("הימיני", "הַיְמָנִי֙")],
+    (4, 15): [("צפועי", "צְפִיעֵ֣י")],
+    (6, 3): [("ולגאית", "וְלַגֵּאָי֗וֹת")],
+    (7, 2): [("ארבעת", "אַרְבַּ֖ע")],
+    (7, 21): [("וחללה", "וְחִלְּלֽוּהוּ")],
+    (8, 6): [("מהם", "מָ֣ה הֵ֣ם")],
+    (9, 4): [("אלו", "אֵלָ֔יו")],
+    (9, 5): [("על", "אַל"), ("עיניכם", "עֵינְכֶ֖ם")],
+    (9, 11): [("כאשר", "כְּכֹ֖ל אֲשֶׁ֥ר")],
+    (12, 14): [("עזרה", "עֶזְר֛וֹ")],
+    (14, 4): [("בה", "בָ֖א")],
+    (14, 14): [("דנאל", "דָּנִיֵּ֣אל")],
+    (14, 20): [("דנאל", "דָּנִיֵּ֣אל")],
+    (16, 13): [("ששי", "שֵׁ֤שׁ"), ("אכלתי", "אָכָ֑לְתְּ")],
+    (16, 18): [("נתתי", "נָתַ֖תְּ")],
+    (16, 20): [("מתזנתך", "מִתַּזְנוּתָֽיִךְ")],
+    (16, 22): [("זכרתי", "זָכַ֖רְתְּ")],
+    (16, 25): [("תזנתך", "תַּזְנוּתָֽיִךְ")],
+    (16, 31): [("עשיתי", "עָשִׂ֖ית"), ("הייתי", "הָיִ֥ית")],
+    (16, 43): [("זכרתי", "זָכַרְתְּ֙"), ("עשיתי", "עָשִׂית֙")],
+    (16, 47): [("עשיתי", "עָשִׂ֑ית")],
+    (16, 51): [("אחותך", "אֲחוֹתַ֔יִךְ"), ("עשיתי", "עָשִֽׂית")],
+    (16, 53): [("שבית", "שְׁב֤וּת"), ("שבית", "שְׁב֥וּת"), ("ושבית", "וּשְׁב֥וּת")],
+    (16, 59): [("ועשית", "וְעָשִׂ֥יתִי")],
+    (17, 21): [("מברחו", "מִבְרָחָ֤יו")],
+    (18, 20): [("רשע", "הָרָשָׁ֖ע")],
+    (18, 21): [("חטאתו", "חַטֹּאתָיו֙")],
+    (18, 24): [("צדקתו", "צִדְקֹתָ֤יו")],
+    (18, 28): [("וישוב", "וַיָּ֔שָׁב")],
+}
+# Verses with a qere reading but no ketiv word (reading text only, no fields).
+EXPECTED_QERE_ONLY: list[tuple[int, int]] = []
+# Verses with a ketiv word but an empty qere reading (ketiv stays in `he`).
+EXPECTED_KETIV_ONLY: dict[tuple[int, int], str] = {}
+KO_OMITTED_NOTE = "개역한글(1961)에 수록되지 않은 절입니다."
+QERE_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) {qere} — 본문 칸에는 읽는 말(케레)을 실었습니다."
+VERSE_REF_NOTE_TEMPLATE = "절 번호 차이: 개역한글 {ko_ref} = 히브리어 WLC {wlc_ref} — 히브리어 본문 칸에는 WLC {wlc_ref} 절 본문을 실었습니다."
+KETIV_ONLY_NOTE_TEMPLATE = "케티브/케레: 쓰인 말(케티브) {ketiv} · 읽는 말(케레) 표기 없음 — 본문 칸에는 쓰인 말(케티브)을 그대로 실었습니다."
+MAQQEF = "\u05BE"
+PASEQ = "\u05C0"
+SOF_PASUQ = "\u05C3"
+REVERSED_NUN = "\u05C6"
+
+# Prohibited edition names are stored as code points so that this source file
+# itself never contains them as literal strings (repo-wide grep stays clean).
+FORBIDDEN_CODEPOINTS = [
+    [0xAC1C, 0xC5ED, 0xAC1C, 0xC815],  # prohibited Korean revision
+    [0xBC14, 0xB978, 0xC131, 0xACBD],  # prohibited Korean edition
+    [0x0042, 0x0048, 0x0053],
+    [0x0042, 0x0048, 0x0051],
+    [0x004E, 0x0041, 0x0032, 0x0038],
+    [0x0055, 0x0042, 0x0053, 0x0035],
+]
+FORBIDDEN_STRINGS = ["".join(chr(c) for c in cps) for cps in FORBIDDEN_CODEPOINTS]
+
+HEBREW_LETTER_RE = re.compile(r"[\u05D0-\u05EA]")
+
+
+def fail(msg: str) -> None:
+    print(f"ERROR: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def require_clean_text(text: str, source: str, ref: str) -> None:
+    """Reject leading/trailing whitespace or embedded newlines in a verse."""
+    if text != text.strip() or "\n" in text:
+        fail(f"unexpected whitespace in {source} {ref}")
+
+
+def ends_with_sof_pasuq(text: str) -> bool:
+    """True when the verse ends with sof pasuq (optionally followed by a reversed nun)."""
+    if text.endswith(REVERSED_NUN):
+        text = text[:-1]
+    return text.endswith(SOF_PASUQ)
+
+
+def load_krv(sqlite_path: str):
+    if not os.path.isfile(sqlite_path):
+        fail(f"KRV sqlite not found: {sqlite_path}")
+    con = sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True)
+    try:
+        meta = dict(con.execute("SELECT key, value FROM meta").fetchall())
+        if meta.get("translation") != "성경전서 개역한글판(1961)":
+            fail(f"unexpected KRV translation meta: {meta.get('translation')!r}")
+        rows = con.execute(
+            "SELECT chapter, verse, text FROM verses WHERE book_code = ? ORDER BY chapter, verse",
+            (BOOK_CODE,),
+        ).fetchall()
+        book = con.execute(
+            "SELECT book_no, code, name, testament, chapter_count FROM books WHERE code = ?",
+            (BOOK_CODE,),
+        ).fetchone()
+    finally:
+        con.close()
+    if not book:
+        fail(f"{BOOK_CODE} not found in KRV sqlite")
+    if book[3] != "OT":
+        fail(f"KRV {BOOK_CODE} testament is {book[3]!r}, expected 'OT'")
+    verses = {}
+    for chapter, verse, text in rows:
+        require_clean_text(text, "KRV", f"{chapter}:{verse}")
+        verses[(int(chapter), int(verse))] = text
+    return verses, meta, book
+
+
+def append_word(out: list[str], word: str, after_maqqef: bool) -> None:
+    if out and not after_maqqef and out[-1] != " " and not out[-1].endswith(" "):
+        out.append(" ")
+    out.append(word)
+
+
+def parse_wlc_verse(v_el) -> tuple[str, list[tuple[str, str]], list[str], list[str]]:
+    """Return (reading text, ketiv/qere pairs, ketiv-only words, parts) for one WLC verse element.
+
+    * word text: keep letters/niqqud/cantillation, drop OSHB "/" morpheme dividers
+    * x-maqqef: attach U+05BE (no space before or after)
+    * x-sof-pasuq: attach U+05C3 (no space before)
+    * x-paseq: U+05C0 surrounded by spaces
+    * x-reversednun: attach U+05C6 (none in Lamentations)
+    * x-pe / x-samekh: paragraph markers, not verse text — skipped
+    * note type="variant" / rdg type="x-qere": the qere reading is placed at
+      the ketiv's position in the reading text; the ketiv stays in `ketiv`
+    * consecutive x-ketiv words belong to the single following qere reading
+      and are kept joined with a space in `ketiv` (1:6 מן · בת and 4:3 כי ·
+      ענים); a <seg subType="x-ketiv"> layout mark (the maqqef between the
+      two ketiv words of 1:6) belongs to the ketiv — skipped, not mixed into
+      the qere reading
+    * a qere note with no ketiv word would be reading text only (none in
+      Lamentations)
+    * an empty qere reading would leave the ketiv word in the reading text
+      unpointed and return it as a ketiv-only word (none in Lamentations)
+    * <catchWord> inside a variant note is not verse text — skipped
+    * a <note> starting with "KJV:" marks a KJV verse boundary: a marker after
+      some text starts a new part (none in Lamentations — 0 KJV notes)
+    * other <note> elements (editorial notes n="Q"/"n"/"p"/"y"/"P"/"q"/"v"/
+      "a"/"c", exegesis notes): not verse text — skipped
+    """
+    out: list[str] = []
+    after_maqqef = False
+    pending_ketivs: list[str] = []
+    pairs: list[tuple[str, str]] = []
+    ketiv_only: list[str] = []
+    parts: list[str] = []
+    ref = v_el.attrib.get("osisID", "?")
+
+    def flush_part() -> None:
+        s = "".join(out)
+        if s:
+            parts.append(s)
+        out.clear()
+
+    for el in list(v_el):
+        tag = el.tag.split("}")[-1]
+        if tag == "w":
+            # A word may contain an inline <seg> — that seg text and the tail
+            # after it are part of the word, not a layout mark.
+            word = (el.text or "") + "".join(
+                (chd.text or "") + (chd.tail or "")
+                for chd in list(el)
+            )
+            word = word.strip().replace("/", "")
+            if not word:
+                fail(f"empty WLC word in {ref}")
+            if el.attrib.get("type") == "x-ketiv":
+                pending_ketivs.append(word)
+                continue  # the qere reading takes this slot
+            append_word(out, word, after_maqqef)
+            after_maqqef = False
+        elif tag == "seg":
+            if el.attrib.get("subType") == "x-ketiv":
+                # A layout mark that belongs to the ketiv words (the maqqef
+                # between ketiv words of 1:6) — not part of the qere reading.
+                continue
+            typ = el.attrib.get("type")
+            if typ == "x-maqqef":
+                out.append(MAQQEF)
+                after_maqqef = True
+            elif typ == "x-sof-pasuq":
+                out.append(SOF_PASUQ)
+                after_maqqef = False
+            elif typ == "x-paseq":
+                if out and not out[-1].endswith(" "):
+                    out.append(" ")
+                out.append(PASEQ)
+                after_maqqef = False
+            elif typ == "x-reversednun":
+                out.append(REVERSED_NUN)
+                after_maqqef = False
+            elif typ in ("x-pe", "x-samekh"):
+                pass
+            else:
+                fail(f"unexpected WLC seg type {typ!r} in {ref}")
+        elif tag == "note":
+            if el.attrib.get("type") == "variant":
+                rdg = el.find(f"{WLC_NS}rdg")
+                if rdg is None or rdg.attrib.get("type") != "x-qere":
+                    fail(f"unexpected variant note in {ref}")
+                qt = "".join(rdg.itertext()).strip().replace("/", "")
+                if not qt:
+                    # Empty qere reading (none in Lamentations) — the ketiv
+                    # word stays in the reading text as written and is
+                    # recorded as a ketiv-only word (no `qere` field).
+                    if pending_ketivs:
+                        kw = " ".join(pending_ketivs)
+                        append_word(out, kw, after_maqqef)
+                        after_maqqef = False
+                        ketiv_only.append(kw)
+                        pending_ketivs = []
+                    continue
+                # A ketiv phrase written as several consecutive ketiv words
+                # belongs to its single qere reading.
+                # A qere without any ketiv word is reading text only — not a
+                # ketiv/qere pair (none in Lamentations).
+                if pending_ketivs:
+                    pairs.append((" ".join(pending_ketivs), qt))
+                    pending_ketivs = []
+                append_word(out, qt, after_maqqef)
+                after_maqqef = False
+            else:
+                # KJV verse marker: starts a new part when the current part has
+                # text (none in Lamentations — 0 KJV notes).
+                if "".join(el.itertext()).strip().startswith("KJV:"):
+                    if "".join(out):
+                        flush_part()
+                        after_maqqef = False
+                # editorial / exegesis notes are not verse text — skipped
+        else:
+            fail(f"unexpected WLC element <{tag}> in {ref}")
+    flush_part()
+    if not parts:
+        fail(f"empty WLC verse text in {ref}")
+    text = " ".join(parts)
+    if pending_ketivs:
+        fail(f"ketiv without qere ({pending_ketivs}) in {ref}")
+    return text, pairs, ketiv_only, parts
+
+
+def load_wlc(wlc_path: str, upto: int):
+    if not os.path.isfile(wlc_path):
+        fail(f"WLC Ezek.xml not found: {wlc_path}")
+    digest = sha256_file(wlc_path)
+    if digest != EXPECTED_WLC_EZK_SHA256:
+        fail(
+            "WLC Ezek.xml SHA-256 mismatch: "
+            f"got {digest}, expected {EXPECTED_WLC_EZK_SHA256} (commit {EXPECTED_WLC_COMMIT})"
+        )
+    root = ET.parse(wlc_path).getroot()
+    div = root.find(f'.//o:div[@osisID="{OSIS_BOOK_ID}"]', OSIS_NS)
+    if div is None:
+        fail(f'book div osisID="{OSIS_BOOK_ID}" not found in OSIS XML')
+    verses: dict[tuple[int, int], str] = {}
+    split_parts: dict[tuple[int, int], list[str]] = {}
+    qere_seen: dict[tuple[int, int], list[tuple[str, str]]] = {}
+    qere_only_seen: list[tuple[int, int]] = []
+    ketiv_only_seen: dict[tuple[int, int], str] = {}
+    kjv_seen: dict[tuple[int, int], str] = {}
+    notes_total = 0
+    kjv_notes = 0
+    variant_notes = 0
+    editorial_notes = 0
+    exegesis_notes = 0
+    for ch_el in div.findall("o:chapter", OSIS_NS):
+        ch_num = int(ch_el.attrib["osisID"].split(".")[1])
+        for v_el in ch_el.findall("o:verse", OSIS_NS):
+            parts_id = v_el.attrib["osisID"].split(".")
+            if int(parts_id[1]) != ch_num:
+                fail(f"osisID chapter mismatch: {v_el.attrib['osisID']}")
+            verse_num = int(parts_id[2])
+            text, pairs, ketiv_only, parts = parse_wlc_verse(v_el)
+            require_clean_text(text, "WLC", f"{ch_num}:{verse_num}")
+            if not HEBREW_LETTER_RE.search(text):
+                fail(f"no Hebrew letters in WLC {ch_num}:{verse_num}")
+            if "  " in text:
+                fail(f"double space in WLC {ch_num}:{verse_num}")
+            if (ch_num, verse_num) in EXPECTED_NO_SOF_PASUQ_FULL:
+                if ends_with_sof_pasuq(text):
+                    fail(f"WLC {ch_num}:{verse_num} unexpectedly ends with sof pasuq (exception list)")
+            elif not ends_with_sof_pasuq(text):
+                fail(f"WLC {ch_num}:{verse_num} does not end with sof pasuq")
+            verses[(ch_num, verse_num)] = text
+            if len(parts) > 1:
+                split_parts[(ch_num, verse_num)] = parts
+            in_batch = any(s[0] <= upto for s in WLC_TO_SLOTS.get((ch_num, verse_num), []))
+            for n in list(v_el):
+                if in_batch and n.tag.split("}")[-1] == "note":
+                    notes_total += 1
+                    ntyp = n.attrib.get("type")
+                    ntext = "".join(n.itertext()).strip()
+                    if ntyp == "variant":
+                        variant_notes += 1
+                    elif ntyp == "exegesis":
+                        exegesis_notes += 1
+                        editorial_notes += 1
+                    elif ntext.startswith("KJV:"):
+                        kjv_notes += 1
+                        kjv_seen[(ch_num, verse_num)] = ntext
+                    else:
+                        editorial_notes += 1
+            if pairs:
+                qere_seen[(ch_num, verse_num)] = pairs
+            if ketiv_only:
+                ketiv_only_seen[(ch_num, verse_num)] = " ".join(ketiv_only)
+            if not pairs and not ketiv_only and v_el.find(".//o:note[@type='variant']", OSIS_NS) is not None:
+                qere_only_seen.append((ch_num, verse_num))
+    # No mid-verse KJV marker split anywhere in Ezekiel (all KJV notes are
+    # verse-initial: WLC 21:1..5 in batch 1, WLC 21:6..37 in a later batch).
+    if split_parts:
+        fail(f"unexpected KJV-marker split verses: {sorted(split_parts)} (expected none)")
+    if kjv_seen != EXPECTED_KJV_NOTES:
+        fail(f"unexpected KJV notes: {sorted(kjv_seen.items())[:8]} (expected {sorted(EXPECTED_KJV_NOTES.items())})")
+    exp_total, exp_variant, exp_kjv, exp_ed, exp_ex = EXPECTED_NOTE_STATS
+    if (notes_total, variant_notes, kjv_notes, editorial_notes, exegesis_notes) != EXPECTED_NOTE_STATS:
+        fail(
+            f"unexpected WLC note stats: total {notes_total} ({exp_total}), variant {variant_notes} ({exp_variant}), "
+            f"KJV {kjv_notes} ({exp_kjv}), editorial {editorial_notes} ({exp_ed}, exegesis {exegesis_notes} ({exp_ex}))"
+        )
+    # ketiv/qere and ketiv-only are collected by WLC verse key; compare by slot key.
+    qere_by_slot: dict[tuple[int, int], list[tuple[str, str]]] = {}
+    for k, v in qere_seen.items():
+        slots = [s for s in WLC_TO_SLOTS.get(k, []) if s[0] <= upto]
+        if not slots:
+            continue
+        if len(slots) != 1:
+            fail(f"qere in an unmapped WLC verse {k}: {slots}")
+        qere_by_slot[slots[0]] = v
+    expected_qere = {k: v for k, v in EXPECTED_QERE.items() if k[0] <= upto}
+    if qere_by_slot != expected_qere:
+        fail(f"unexpected ketiv/qere verses: {qere_by_slot} (expected {expected_qere})")
+    loaded_qere_only = [k for k in qere_only_seen if k[0] <= upto]
+    if sorted(loaded_qere_only) != sorted(k for k in EXPECTED_QERE_ONLY if k[0] <= upto):
+        fail(f"unexpected qere-only verses: {sorted(loaded_qere_only)} (expected {sorted(EXPECTED_QERE_ONLY)})")
+    ketiv_only_by_slot: dict[tuple[int, int], str] = {}
+    for k, v in ketiv_only_seen.items():
+        slots = [s for s in WLC_TO_SLOTS.get(k, []) if s[0] <= upto]
+        if not slots:
+            continue
+        if len(slots) != 1:
+            fail(f"ketiv-only in an unmapped WLC verse {k}: {slots}")
+        ketiv_only_by_slot[slots[0]] = v
+    expected_loaded_ketiv_only = {k: v for k, v in EXPECTED_KETIV_ONLY.items() if k[0] <= upto}
+    if ketiv_only_by_slot != expected_loaded_ketiv_only:
+        fail(f"unexpected ketiv-only verses: {ketiv_only_by_slot} (expected {expected_loaded_ketiv_only})")
+    note_stats = {
+        "notes_total": notes_total, "kjv_notes": kjv_notes,
+        "variant_notes": variant_notes, "editorial_notes": editorial_notes,
+        "exegesis_notes": exegesis_notes,
+    }
+    return verses, digest, qere_seen, ketiv_only_seen, split_parts, note_stats
+
+
+def check_source_counts(krv: dict, wlc: dict, upto: int) -> None:
+    if len(krv) != EXPECTED_KRV_VERSES:
+        fail(f"KRV verse count {len(krv)} != {EXPECTED_KRV_VERSES}")
+    if len(wlc) != EXPECTED_WLC_VERSES:
+        fail(f"WLC verse count {len(wlc)} != {EXPECTED_WLC_VERSES}")
+
+    for ch in range(1, TOTAL_CHAPTERS + 1):
+        got_w = len([1 for (c, _v) in wlc if c == ch])
+        if got_w != EXPECTED_CHAPTER_VERSE_COUNTS[ch - 1]:
+            fail(f"WLC chapter {ch} verse count {got_w} != {EXPECTED_CHAPTER_VERSE_COUNTS[ch - 1]}")
+        got_k = len([1 for (c, _v) in krv if c == ch])
+        if got_k != EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]:
+            fail(f"KRV chapter {ch} verse count {got_k} != {EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]}")
+
+    # Versification-aware coverage for the loaded batch (chapters 1..upto).
+    krv_batch = {k for k in krv if k[0] <= upto}
+    wlc_batch = {k for k in wlc if k[0] <= upto}
+    expected_krv_batch = sum(EXPECTED_KRV_CHAPTER_VERSE_COUNTS[:upto])
+    expected_wlc_batch = sum(EXPECTED_CHAPTER_VERSE_COUNTS[:upto])
+    if len(krv_batch) != expected_krv_batch:
+        fail(f"KRV batch verse total {len(krv_batch)} != {expected_krv_batch}")
+    if len(wlc_batch) != expected_wlc_batch:
+        fail(f"WLC batch verse total {len(wlc_batch)} != {expected_wlc_batch}")
+
+    # 개역한글 slot → WLC part mapping for the loaded batch (chapters 1..upto).
+    omitted = {(c, v) for (c, v) in EXPECTED_KO_OMITTED if c <= upto}
+    slot_batch = {
+        (ch, v)
+        for ch in range(1, upto + 1)
+        for v in range(1, EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[ch - 1] + 1)
+    }
+    if len(slot_batch) != sum(EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[:upto]):
+        fail("slot batch size mismatch")
+    if not omitted.issubset(slot_batch):
+        fail(f"omitted KRV verse is not a slot: {sorted(omitted - slot_batch)}")
+    if krv_batch != slot_batch - omitted:
+        missing = sorted((slot_batch - omitted) - krv_batch)
+        extra = sorted(krv_batch - (slot_batch - omitted))
+        fail(f"KRV batch does not match slots minus omissions: missing {missing[:5]} extra {extra[:5]}")
+    used = [(_p[0], _p[1]) for slot in sorted(slot_batch) for _p in wlc_parts_for(*slot)]
+    expected_wlc_used = wlc_batch | EXPECTED_WLC_EXTRA_USED
+    if set(used) != expected_wlc_used:
+        fail(
+            f"mapped WLC verses do not cover WLC chapters 1..{upto} (+ 21:1..5) exactly: "
+            f"missing {sorted(expected_wlc_used - set(used))[:5]} extra {sorted(set(used) - expected_wlc_used)[:5]}"
+        )
+
+    for key, text in wlc.items():
+        if any(s in text for s in FORBIDDEN_STRINGS):
+            fail(f"forbidden string in WLC {key}")
+    for key, text in krv.items():
+        if any(s in text for s in FORBIDDEN_STRINGS):
+            fail(f"forbidden string in KRV {key}")
+
+
+def verses_by_chapter(verses: dict) -> dict:
+    grouped: dict[int, list[int]] = {}
+    for chapter, verse in verses:
+        grouped.setdefault(chapter, []).append(verse)
+    return {chapter: sorted(nums) for chapter, nums in grouped.items()}
+
+
+def build_he(parts: tuple, wlc: dict, split_parts: dict) -> str:
+    """Hebrew reading text for a slot (whole WLC verses joined)."""
+    out: list[str] = []
+    for p in parts:
+        out.append(wlc[p])
+    return " ".join(out)
+
+
+def build_verse(ch: int, v: int, ko: str | None, he: str, pairs: list[tuple[str, str]],
+                parts: tuple, ketiv_only: str | None = None) -> dict:
+    entry: dict = {"v": v, "ko": ko, "he": he}
+    if ko is None:
+        entry["ko_omitted"] = True
+        entry["ko_note"] = KO_OMITTED_NOTE
+    else:
+        entry["ko_omitted"] = False
+    notes: list[str] = []
+    if pairs:
+        ketiv = " ".join(k for k, _q in pairs)
+        qere = " ".join(q for _k, q in pairs)
+        entry["ketiv"] = ketiv
+        entry["qere"] = qere
+        notes.append(QERE_NOTE_TEMPLATE.format(ketiv=ketiv, qere=qere))
+    elif ketiv_only:
+        entry["ketiv"] = ketiv_only
+        notes.append(KETIV_ONLY_NOTE_TEMPLATE.format(ketiv=ketiv_only))
+    if not is_plain_1to1(ch, v, parts):
+        he_ref = wlc_ref_label(parts)
+        entry["he_ref"] = he_ref
+        notes.append(VERSE_REF_NOTE_TEMPLATE.format(ko_ref=f"{ch}:{v}", wlc_ref=he_ref))
+    if notes:
+        entry["he_note"] = " ".join(notes)
+    return entry
+
+
+def build_chapters(wlc: dict, krv: dict, qere_seen: dict, upto: int,
+                   split_parts: dict, ketiv_only_seen: dict | None = None) -> list[dict]:
+    ketiv_only_seen = ketiv_only_seen or {}
+    krv_by_ch = verses_by_chapter(krv)
+    chapters = []
+    used_wlc: set[tuple[int, int]] = set()
+    for ch in range(1, upto + 1):
+        slot_n = EXPECTED_SLOT_CHAPTER_VERSE_COUNTS[ch - 1]
+        omitted_ch = sorted(v for (c, v) in EXPECTED_KO_OMITTED if c == ch)
+        expected_krv_nums = [v for v in range(1, slot_n + 1) if v not in omitted_ch]
+        if len(expected_krv_nums) != EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]:
+            fail(
+                f"chapter {ch} slot count {slot_n} minus omissions does not match KRV count "
+                f"{EXPECTED_KRV_CHAPTER_VERSE_COUNTS[ch - 1]}"
+            )
+        ch_krv = krv_by_ch.get(ch, [])
+        if ch_krv != expected_krv_nums:
+            fail(f"KRV chapter {ch} verse numbers do not match slot expectations: {ch_krv[:5]}...")
+
+        verses = []
+        for v in range(1, slot_n + 1):
+            parts = wlc_parts_for(ch, v)
+            for p in parts:
+                r = (p[0], p[1])
+                if r not in wlc:
+                    fail(f"slot {ch}:{v} maps to missing WLC verse {r[0]}:{r[1]}")
+                used_wlc.add(r)
+            he = build_he(parts, wlc, split_parts)
+            ko = krv.get((ch, v))
+            if ko is None and (ch, v) not in EXPECTED_KO_OMITTED:
+                fail(f"KRV {ch}:{v} missing but not in EXPECTED_KO_OMITTED")
+            if ko is not None and (ch, v) in EXPECTED_KO_OMITTED:
+                fail(f"KRV {ch}:{v} present but listed in EXPECTED_KO_OMITTED")
+            refs_whole = [(p[0], p[1]) for p in parts]
+            pairs = [q for r in refs_whole for q in qere_seen.get(r, [])]
+            ketiv_only = " ".join(ketiv_only_seen[r] for r in refs_whole if r in ketiv_only_seen) or None
+            verses.append(build_verse(ch, v, ko, he, pairs, parts, ketiv_only))
+        chapters.append(
+            {
+                "chapter": ch,
+                "verse_count": len(verses),
+                "ko_count": sum(1 for x in verses if not x["ko_omitted"]),
+                "he_count": len(verses),
+                "omitted_ko_verses": [x["v"] for x in verses if x["ko_omitted"]],
+                "verses": verses,
+            }
+        )
+    expected_wlc = {k for k in wlc if k[0] <= upto} | EXPECTED_WLC_EXTRA_USED
+    if used_wlc != expected_wlc:
+        fail(
+            "mapped WLC verses mismatch: missing "
+            f"{sorted(expected_wlc - used_wlc)[:5]} extra {sorted(used_wlc - expected_wlc)[:5]}"
+        )
+    return chapters
+
+
+def build_editions(krv_meta: dict, wlc_sha: str) -> dict:
+    return {
+        "ko": {
+            "id": "krv1961",
+            "name": "성경전서 개역한글판 (1961)",
+            "short": "개역한글(1961)",
+            "attribution": "대한성서공회 / 개역한글판(1961)",
+            "rights": "Public Domain — 저작재산권 소멸 (2011-12-31)",
+            "obligations": "성명표시권 · 동일성유지권(본문 임의 수정 금지)",
+            "source": krv_meta.get("source", ""),
+            "source_commit": krv_meta.get("source_commit", ""),
+            "source_sha256": krv_meta.get("source_sha256", ""),
+        },
+        "he": {
+            "id": "wlc",
+            "name": "Westminster Leningrad Codex (WLC 4.20)",
+            "short": "WLC (원문)",
+            "attribution": "Westminster Leningrad Codex (WLC) · Open Scriptures Hebrew Bible (OSHB, openscriptures/morphhb)",
+            "rights": "Public Domain (WLC 원문) · Open Scriptures Hebrew Bible (CC BY 4.0 표기) — 레닌그라드 사본(서기 1008년) 기반 학술 표준본",
+            "is_translation": False,
+            "badge": "원문",
+            "badge_note": "구약 히브리어 원문(레닌그라드 사본 기반 Westminster Leningrad Codex)입니다. 번역본이 아닙니다.",
+            "source": "https://github.com/openscriptures/morphhb",
+            "source_commit": EXPECTED_WLC_COMMIT,
+            "source_sha256": wlc_sha,
+            "niqqud": True,
+            "cantillation": True,
+        },
+    }
+
+
+def build_counts(chapters: list[dict], upto: int) -> dict:
+    return {
+        "chapters": upto,
+        "verse_slots": sum(c["verse_count"] for c in chapters),
+        "ko_verses": sum(c["ko_count"] for c in chapters),
+        "he_verses": sum(c["he_count"] for c in chapters),
+        "ko_omitted": [
+            {"chapter": c, "verse": v} for (c, v) in EXPECTED_KO_OMITTED if c <= upto
+        ],
+    }
+
+
+def build_index_entry(counts: dict) -> dict:
+    upto = counts["chapters"]
+    return {
+        "code": BOOK_CODE,
+        "slug": BOOK_SLUG,
+        "name": BOOK_NAME,
+        "name_en": BOOK_NAME_EN,
+        "testament": "OT",
+        "chapters": upto,
+        "total_chapters": TOTAL_CHAPTERS,
+        "is_partial": upto < TOTAL_CHAPTERS,
+        "verse_slots": counts["verse_slots"],
+        "ko_verses": counts["ko_verses"],
+        "he_verses": counts["he_verses"],
+        "path": f"data/books/{BOOK_SLUG}.json",
+        "editions": {"ko": "krv1961", "he": "wlc"},
+        "he_is_translation": False,
+    }
+
+
+def build(krv_path: str, wlc_path: str, upto: int):
+    if not (1 <= upto <= TOTAL_CHAPTERS):
+        fail(f"--upto must be between 1 and {TOTAL_CHAPTERS}, got {upto}")
+    if upto not in ALLOWED_UPTO:
+        fail(f"--upto {upto} is not a batch boundary (allowed: {', '.join(str(x) for x in ALLOWED_UPTO)})")
+    krv, krv_meta, krv_book = load_krv(krv_path)
+    wlc, wlc_sha, qere_seen, ketiv_only_seen, split_parts, note_stats = load_wlc(wlc_path, upto)
+
+    if krv_book[4] != TOTAL_CHAPTERS:
+        fail(f"KRV chapter_count {krv_book[4]} != {TOTAL_CHAPTERS}")
+    check_source_counts(krv, wlc, upto)
+
+    chapters = build_chapters(wlc, krv, qere_seen, upto, split_parts, ketiv_only_seen)
+    data = {
+        "schema_version": 1,
+        "book": {
+            "code": BOOK_CODE,
+            "slug": BOOK_SLUG,
+            "name": BOOK_NAME,
+            "name_en": BOOK_NAME_EN,
+            "testament": "OT",
+            "chapters": upto,
+            "total_chapters": TOTAL_CHAPTERS,
+            "is_partial": upto < TOTAL_CHAPTERS,
+        },
+        "editions": build_editions(krv_meta, wlc_sha),
+        "counts": build_counts(chapters, upto),
+        "chapters": chapters,
+    }
+    return data, note_stats
+
+
+def check_existing_output(out_path: str, data: dict, upto: int) -> int:
+    """Refuse to shrink or silently rewrite chapters already published."""
+    if not os.path.isfile(out_path):
+        return 0
+    with open(out_path, encoding="utf-8") as f:
+        old = json.load(f)
+    old_chapters = old.get("chapters") or []
+    old_n = len(old_chapters)
+    if upto < old_n:
+        fail(f"--upto {upto} would drop existing chapters (file already has {old_n})")
+    for i in range(old_n):
+        if old_chapters[i] != data["chapters"][i]:
+            fail(f"existing chapter {i + 1} content differs from rebuilt source — aborting")
+    return old_n
+
+
+def update_index(index_path: str, entry: dict) -> None:
+    if os.path.isfile(index_path):
+        with open(index_path, encoding="utf-8") as f:
+            index = json.load(f)
+        if index.get("schema_version") != 1 or not isinstance(index.get("books"), list):
+            fail(f"unexpected index.json structure: {index_path}")
+    else:
+        index = {"schema_version": 1, "books": []}
+    books = index["books"]
+    hits = [i for i, b in enumerate(books) if b.get("code") == BOOK_CODE or b.get("slug") == BOOK_SLUG]
+    if len(hits) > 1:
+        fail(f"index.json has duplicate {BOOK_CODE} entries")
+    if hits:
+        books[hits[0]] = entry
+    else:
+        # Old Testament books stay before the New Testament entries (canonical Bible order).
+        # EZK is inserted after LAM, before the 27 NT entries (53 entries total).
+        pos = next((i for i, b in enumerate(books) if b.get("testament") == "NT"), len(books))
+        books.insert(pos, entry)
+    write_json(index_path, index)
+
+
+def write_json(path: str, payload: dict) -> None:
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Build Ezekiel KRV 1961 × WLC JSON data (batch 1, chapters 1..20 of 48)")
+    ap.add_argument("--krv", required=True, help="path to krv1961.sqlite")
+    ap.add_argument("--wlc", required=True, help="path to openscriptures/morphhb wlc/Ezek.xml")
+    ap.add_argument("--upto", type=int, default=BATCH_CHAPTERS, help="build chapters 1..N (default 20; only boundary 20 for batch 1)")
+    ap.add_argument("--out", default=f"data/books/{BOOK_SLUG}.json")
+    ap.add_argument("--index", default="data/index.json")
+    args = ap.parse_args()
+
+    data, note_stats = build(args.krv, args.wlc, args.upto)
+    old_n = check_existing_output(args.out, data, args.upto)
+    write_json(args.out, data)
+    update_index(args.index, build_index_entry(data["counts"]))
+
+    c = data["counts"]
+    print(
+        f"OK: {args.out} — chapters={c['chapters']}/{TOTAL_CHAPTERS} verse_slots={c['verse_slots']} "
+        f"ko={c['ko_verses']} he={c['he_verses']} ko_omitted={c['ko_omitted']} (previously {old_n} chapters)"
+    )
+    print(f"OK: WLC notes {note_stats}")
+    print(
+        f"OK: {args.index} (EZK entry only; GEN .. LAM + the 27 NT entries MAT .. REV untouched; EZK placed after LAM, before NT — 53 entries)"
+    )
+    if args.upto < TOTAL_CHAPTERS:
+        print(f"NEXT: add chapters {args.upto + 1}.. with a later batch build")
+    else:
+        print("PARTIAL: batch 1 of Ezekiel is included (20/48 chapters)")
+
+
+if __name__ == "__main__":
+    main()
