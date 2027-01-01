@@ -5,7 +5,7 @@
 Obadiah is a 1-chapter Old Testament book added in one complete batch
 (chapter 1, 21 verse slots — 개역한글 21 · WLC 21, is_partial false,
 total_chapters 1; the thirty-first OT book, placed after AMO, before the
-New Testament entries — 65 entries = OT 38 + NT 27). Obadiah is entirely Hebrew
+New Testament entries — 66 entries = OT 39 + NT 27). Obadiah is entirely Hebrew
 (no Aramaic section, no aramaic_span metadata).
 
 Checks (exit non-zero on any failure):
@@ -14,8 +14,8 @@ Checks (exit non-zero on any failure):
      false, verse_slots 21) + oba.json structure, chapter 1, contiguous
      verse numbers; GEN .. AMO (first thirty OT books) unchanged, OBA
      thirty-first (index 30, after AMO, before the New Testament); the 27 NT
-     entries (MAT .. REV) present, in order and untouched; index has 65 book
-     entries (38 OT + 27 NT) and no partial book.
+     entries (MAT .. REV) present, in order and untouched; index has 66 book
+     entries (39 OT + 27 NT) and no partial book.
   2. No "undefined"/"null"/"empty-string leaks" (no aramaic_span key either);
      no ko_omitted and no he_omitted verse anywhere in Obadiah (both sources have
      all 21 verses).
@@ -349,13 +349,13 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 65 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC + 27 NT)",
-          len(entries) == 65, str(len(entries)))
+    check("index has 66 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC + MAL + 27 NT)",
+          len(entries) == 66, str(len(entries)))
     oba_entries = [b for b in entries if b.get("code") == "OBA" or b.get("slug") == "oba"]
     check("index has exactly one OBA entry", len(oba_entries) == 1, str(len(oba_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 38 OT entries before the NT entries (GEN .. JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC)", ot_count == 38, str(ot_count))
+    check("index has 39 OT entries before the NT entries (GEN .. JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC + MAL)", ot_count == 39, str(ot_count))
     for i, exp in enumerate(EXPECTED_OT_ENTRIES):
         pos = "first" if i == 0 else f"{i + 1}th"
         check(f"{exp['code']} stays the {pos} entry (unchanged)".strip(),
@@ -403,7 +403,7 @@ def main() -> None:
         check("index OBA ko_verses matches data", entry.get("ko_verses") == data["counts"]["ko_verses"])
         check("index OBA he_verses matches data", entry.get("he_verses") == data["counts"]["he_verses"])
         check("index OBA entry equals expected (complete 1 chapter, 21 slots, 21 he)", entry == EXPECTED_OBA_ENTRY, str(entry))
-    check("index has no partial book (65/65 complete: 38 OT is_partial false + 27 NT without is_partial)",
+    check("index has no partial book (66/66 complete: 39 OT is_partial false + 27 NT without is_partial)",
           all(b.get("is_partial") is False for b in entries if b.get("testament") == "OT")
           and all("is_partial" not in b for b in entries if b.get("testament") == "NT"),
           str([b.get("code") for b in entries if b.get("is_partial")]))
