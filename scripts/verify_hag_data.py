@@ -3,7 +3,7 @@
 Haggai is a 2-chapter Old Testament book added in one complete batch
 (chapters 1..2, 38 verse slots — 개역한글 38 · WLC 38, is_partial false,
 total_chapters 2; the thirty-seventh OT book, placed after ZEP, before the
-New Testament entries — 64 entries = OT 37 + NT 27). Haggai is entirely Hebrew
+New Testament entries — 65 entries = OT 38 + NT 27). Haggai is entirely Hebrew
 (no Aramaic section, no aramaic_span metadata).
 
 Checks (exit non-zero on any failure):
@@ -12,8 +12,8 @@ Checks (exit non-zero on any failure):
      false, verse_slots 38) + hag.json structure, chapters 1..2, contiguous
      verse numbers; GEN .. ZEP (first thirty-six OT books) unchanged, HAG
      thirty-seventh (index 36, after ZEP, before the New Testament); the 27 NT
-     entries (MAT .. REV) present, in order and untouched; index has 64 book
-     entries (37 OT + 27 NT) and no partial book.
+     entries (MAT .. REV) present, in order and untouched; index has 65 book
+     entries (38 OT + 27 NT) and no partial book.
   2. No "undefined"/"null"/"empty-string leaks" (no aramaic_span key either);
      no ko_omitted and no he_omitted verse anywhere in Haggai (both sources have
      all 38 verses).
@@ -365,13 +365,13 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 64 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + 27 NT)",
-          len(entries) == 64, str(len(entries)))
+    check("index has 65 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC + 27 NT)",
+          len(entries) == 65, str(len(entries)))
     hag_entries = [b for b in entries if b.get("code") == "HAG" or b.get("slug") == "hag"]
     check("index has exactly one HAG entry", len(hag_entries) == 1, str(len(hag_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 37 OT entries before the NT entries (GEN .. NAH + HAB + ZEP + HAG)", ot_count == 37, str(ot_count))
+    check("index has 38 OT entries before the NT entries (GEN .. NAH + HAB + ZEP + HAG + ZEC)", ot_count == 38, str(ot_count))
     for i, exp in enumerate(EXPECTED_OT_ENTRIES):
         pos = "first" if i == 0 else f"{i + 1}th"
         check(f"{exp['code']} stays the {pos} entry (unchanged)".strip(),
@@ -440,7 +440,7 @@ def main() -> None:
         check("index HAG ko_verses matches data", entry.get("ko_verses") == data["counts"]["ko_verses"])
         check("index HAG he_verses matches data", entry.get("he_verses") == data["counts"]["he_verses"])
         check("index HAG entry equals expected (complete 2 chapters, 38 slots, 38 he)", entry == EXPECTED_HAG_ENTRY, str(entry))
-    check("index has no partial book (64/64 complete: 37 OT is_partial false + 27 NT without is_partial)",
+    check("index has no partial book (65/65 complete: 38 OT is_partial false + 27 NT without is_partial)",
           all(b.get("is_partial") is False for b in entries if b.get("testament") == "OT")
           and all("is_partial" not in b for b in entries if b.get("testament") == "NT"),
           str([b.get("code") for b in entries if b.get("is_partial")]))
