@@ -366,13 +366,13 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 65 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC + 27 NT)",
-          len(entries) == 65, str(len(entries)))
+    check("index has 66 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC + MAL + 27 NT)",
+          len(entries) == 66, str(len(entries)))
     jol_entries = [b for b in entries if b.get("code") == "JOL" or b.get("slug") == "jol"]
     check("index has exactly one JOL entry", len(jol_entries) == 1, str(len(jol_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 38 OT entries before the NT entries (GEN .. HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC)", ot_count == 38, str(ot_count))
+    check("index has 39 OT entries before the NT entries (GEN .. HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC + MAL)", ot_count == 39, str(ot_count))
     for i, exp in enumerate(EXPECTED_OT_ENTRIES):
         pos = "first" if i == 0 else f"{i + 1}th"
         check(f"{exp['code']} stays the {pos} entry (unchanged)".strip(),
@@ -423,7 +423,7 @@ def main() -> None:
         check("index JOL ko_verses matches data", entry.get("ko_verses") == data["counts"]["ko_verses"])
         check("index JOL he_verses matches data", entry.get("he_verses") == data["counts"]["he_verses"])
         check("index JOL entry equals expected (complete 3 chapters, 73 slots, 73 he)", entry == EXPECTED_JOL_ENTRY, str(entry))
-    check("index has no partial book (65/65 complete: 38 OT is_partial false + 27 NT without is_partial)",
+    check("index has no partial book (66/66 complete: 39 OT is_partial false + 27 NT without is_partial)",
           all(b.get("is_partial") is False for b in entries if b.get("testament") == "OT")
           and all("is_partial" not in b for b in entries if b.get("testament") == "NT"),
           str([b.get("code") for b in entries if b.get("is_partial")]))

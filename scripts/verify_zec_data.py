@@ -3,7 +3,7 @@
 Zechariah is a 14-chapter Old Testament book added in one complete batch
 (chapters 1..14, 211 verse slots — 개역한글 211 · WLC 211, is_partial false,
 total_chapters 14; the thirty-eighth OT book, placed after HAG, before the
-New Testament entries — 65 entries = OT 38 + NT 27). Zechariah is entirely Hebrew
+New Testament entries — 66 entries = OT 39 + NT 27). Zechariah is entirely Hebrew
 (no Aramaic section, no aramaic_span metadata).
 
 Checks (exit non-zero on any failure):
@@ -12,8 +12,8 @@ Checks (exit non-zero on any failure):
      false, verse_slots 211) + zec.json structure, chapters 1..14, contiguous
      verse numbers; GEN .. HAG (first thirty-seven OT books) unchanged, ZEC
      thirty-eighth (index 37, after HAG, before the New Testament); the 27 NT
-     entries (MAT .. REV) present, in order and untouched; index has 65 book
-     entries (38 OT + 27 NT) and no partial book.
+     entries (MAT .. REV) present, in order and untouched; index has 66 book
+     entries (39 OT + 27 NT) and no partial book.
   2. No "undefined"/"null"/"empty-string leaks" (no aramaic_span key either);
      no ko_omitted and no he_omitted verse anywhere in Zechariah (both sources have
      all 211 verses).
@@ -390,13 +390,13 @@ def main() -> None:
     # 1. structure
     check("index schema_version == 1", index.get("schema_version") == 1)
     entries = index.get("books", [])
-    check("index has 65 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC + 27 NT)",
-          len(entries) == 65, str(len(entries)))
+    check("index has 66 book entries (GEN + EXO + LEV + NUM + DEU + JOS + JDG + RUT + 1SA + 2SA + 1KI + 2KI + 1CH + 2CH + EZR + NEH + EST + JOB + PSA + PRO + ECC + SNG + ISA + JER + LAM + EZK + DAN + HOS + JOL + AMO + OBA + JON + MIC + NAH + HAB + ZEP + HAG + ZEC + MAL + 27 NT)",
+          len(entries) == 66, str(len(entries)))
     zec_entries = [b for b in entries if b.get("code") == "ZEC" or b.get("slug") == "zec"]
     check("index has exactly one ZEC entry", len(zec_entries) == 1, str(len(zec_entries)))
     ot_count = next((i for i, b in enumerate(entries) if b.get("testament") != "OT"), len(entries))
     nt_entries = entries[ot_count:]
-    check("index has 38 OT entries before the NT entries (GEN .. HAB + ZEP + HAG + ZEC)", ot_count == 38, str(ot_count))
+    check("index has 39 OT entries before the NT entries (GEN .. HAB + ZEP + HAG + ZEC + MAL)", ot_count == 39, str(ot_count))
     for i, exp in enumerate(EXPECTED_OT_ENTRIES):
         pos = "first" if i == 0 else f"{i + 1}th"
         check(f"{exp['code']} stays the {pos} entry (unchanged)".strip(),
@@ -468,7 +468,7 @@ def main() -> None:
         check("index ZEC ko_verses matches data", entry.get("ko_verses") == data["counts"]["ko_verses"])
         check("index ZEC he_verses matches data", entry.get("he_verses") == data["counts"]["he_verses"])
         check("index ZEC entry equals expected (complete 14 chapters, 211 slots, 211 he)", entry == EXPECTED_ZEC_ENTRY, str(entry))
-    check("index has no partial book (65/65 complete: 38 OT is_partial false + 27 NT without is_partial)",
+    check("index has no partial book (66/66 complete: 39 OT is_partial false + 27 NT without is_partial)",
           all(b.get("is_partial") is False for b in entries if b.get("testament") == "OT")
           and all("is_partial" not in b for b in entries if b.get("testament") == "NT"),
           str([b.get("code") for b in entries if b.get("is_partial")]))
