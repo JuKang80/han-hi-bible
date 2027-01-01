@@ -143,16 +143,47 @@ a { color: var(--accent); }
 .side-sub { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
 .side-close { flex: 0 0 auto; }
 
-/* 책 전환 (마태복음 · 마가복음 …) */
-.book-switch { display: flex; flex-wrap: wrap; gap: 6px; }
-.book-switch-btn {
-  flex: 1 1 auto; min-height: 40px; padding: 6px 10px;
-  display: inline-flex; align-items: baseline; justify-content: center; gap: 6px;
+/* 책 선택 (접힘 토글 → 구약/신약 탭 → 권역별 책 목록) */
+.side-sec-books { gap: 8px; }
+.side-sec-toggle {
+  width: 100%; min-height: 44px; padding: 0 10px 0 12px;
+  display: flex; align-items: center; gap: 8px;
   border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
-  color: var(--ko-text); font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  color: var(--ko-text); text-align: left; cursor: pointer;
+}
+.side-sec-toggle:hover { background: var(--surface-2); border-color: var(--line-strong); }
+.side-sec-toggle .side-sec-title { flex: 0 0 auto; }
+.book-pick-current {
+  flex: 1 1 auto; min-width: 0; text-align: right;
+  font-size: 13.5px; font-weight: 800; letter-spacing: -.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.side-sec-caret { flex: 0 0 auto; color: var(--muted); font-size: 10px; transition: transform .18s ease; }
+.side-sec-toggle[aria-expanded="true"] .side-sec-caret { transform: rotate(180deg); }
+
+.book-pick-panel { display: flex; flex-direction: column; gap: 8px; }
+.testament-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.testament-tab {
+  min-height: 40px; padding: 0 8px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid var(--line); background: transparent; color: var(--muted);
+  font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.testament-tab:hover { color: var(--ko-text); background: var(--surface-2); border-color: var(--line-strong); }
+.testament-tab[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent); }
+.testament-count { font-family: var(--mono); font-size: 10.5px; font-weight: 700; opacity: .85; }
+
+.book-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.book-switch-btn {
+  min-width: 0; min-height: 46px; padding: 6px 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ko-text); font-size: 13px; font-weight: 800; cursor: pointer;
+  line-height: 1.3; text-align: center;
 }
 .book-switch-btn:hover { background: var(--surface-2); border-color: var(--line-strong); }
 .book-switch-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.book-switch-btn > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .book-switch-meta { font-family: var(--mono); font-size: 10.5px; font-weight: 700; opacity: .72; }
 
 .side-sec { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -219,6 +250,20 @@ a { color: var(--accent); }
 }
 .bar-primary { flex-wrap: nowrap; }
 .spacer { flex: 1 1 0; min-width: 0; }
+
+/* 가로 스크롤 보조 바: 더 볼 내용이 있는 쪽 가장자리를 페이드로 알린다 (app.js가 스크롤 상태에 따라 클래스 토글) */
+.bar-tools.fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+}
+.bar-tools.fade-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
+}
+.bar-tools.fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 28px), transparent 100%);
+}
 
 .icon-btn {
   width: 36px; height: 36px; flex: 0 0 36px; padding: 0;
@@ -500,27 +545,30 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
   .topbar { position: sticky; top: 0; z-index: 40; }
   .topbar-inner {
     flex-direction: row; align-items: center; gap: 5px;
-    padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+    padding: 2px max(10px, env(safe-area-inset-right)) 2px max(10px, env(safe-area-inset-left));
   }
   .bar-primary { flex: 0 0 auto; gap: 4px; }
   .bar-primary .spacer,
-  .bar-primary .verse-count,
-  .bar-primary .badge-translation { display: none; }
+  .bar-primary .verse-count { display: none; }
   .bar-tools {
-    flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-end;
-    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 4px;
+    flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-start;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 5px;
   }
+  .bar-row.bar-tools { padding-bottom: 0; }
+  /* 남는 공간이 있으면 오른쪽 정렬, 내용이 넘치면 자동으로 0이 되어 왼쪽부터 스크롤된다 */
+  .bar-tools > :first-child { margin-left: auto; }
   .bar-tools::-webkit-scrollbar { display: none; }
 
-  .icon-btn { width: 30px; height: 30px; flex: 0 0 30px; font-size: 13.5px; border-radius: 7px; }
-  .book-btn { min-height: 30px; padding: 0 8px; font-size: 12px; border-radius: 7px; }
-  .ppt-open { min-height: 30px; padding: 0 8px; font-size: 11px; border-radius: 7px; }
-  .seg { padding: 2px; border-radius: 8px; }
-  .seg-btn { min-height: 26px; padding: 0 6px; font-size: 11px; border-radius: 6px; }
-  .font-ctrl { padding: 2px; border-radius: 8px; }
-  .font-ctrl .tool { min-height: 26px; min-width: 26px; padding: 0 5px; font-size: 11px; border-radius: 6px; }
-  .font-level { min-width: 32px; font-size: 10px; }
-  .tool { min-height: 30px; padding: 0 7px; font-size: 11px; border-radius: 7px; }
+  /* 터치 타겟 최소 40px · 상단 바는 패딩 4px + 40px = 48px 1줄 유지 */
+  .icon-btn { width: 40px; height: 40px; flex: 0 0 40px; font-size: 15px; border-radius: 8px; }
+  .book-btn { min-height: 40px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+  .ppt-open { min-height: 40px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
+  .seg { padding: 1px; border-radius: 9px; }
+  .seg-btn { min-height: 40px; min-width: 40px; padding: 0 7px; font-size: 11.5px; border-radius: 7px; }
+  .font-ctrl { padding: 1px; border-radius: 9px; }
+  .font-ctrl .tool { min-height: 40px; min-width: 40px; padding: 0 6px; font-size: 11.5px; border-radius: 7px; }
+  .font-level { min-width: 34px; font-size: 10px; }
+  .tool { min-height: 40px; padding: 0 8px; font-size: 11.5px; border-radius: 8px; }
 
   .content {
     padding-left: max(14px, env(safe-area-inset-left));
@@ -529,12 +577,12 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
   .chapter-head { padding: 6px 2px 4px; gap: 8px; }
   .chapter-title { font-size: 15px; }
   .chapter-meta { margin-top: 1px; font-size: 11px; }
-  .nav-btn { min-width: 30px; min-height: 28px; padding: 0 8px; font-size: 11px; border-radius: 7px; }
+  .nav-btn { min-width: 40px; min-height: 40px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
   .chapter-divider { margin-top: 12px; padding: 10px 2px 6px; }
   .chapter-divider-title { font-size: 14.5px; }
 
   .colheads {
-    grid-template-columns: 1.9rem minmax(0, 1fr) minmax(0, 1.06fr) 2.2rem;
+    grid-template-columns: 1.9rem minmax(0, 1fr) minmax(0, 1.06fr) 2.6rem;
     padding: 5px 0 5px 4px;
     font-size: 10.5px;
   }
@@ -542,7 +590,7 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
   .colheads .ch-he { padding-left: 16px; }
 
   .verse {
-    grid-template-columns: 1.9rem minmax(0, 1fr) minmax(0, 1.06fr) 2.2rem;
+    grid-template-columns: 1.9rem minmax(0, 1fr) minmax(0, 1.06fr) 2.6rem;
     padding: 10px 0 10px 4px;
   }
   .vnum { font-size: 11.5px; padding-top: 2px; }
@@ -550,20 +598,20 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
   .he { padding-left: 16px; line-height: 1.66; }
   .he-ref-note { padding-left: 16px; font-size: 10px; }
   html[data-lang="he"] .he-ref-note { padding-left: 0; }
-  .bm { width: 32px; height: 32px; margin-top: -4px; font-size: 15px; }
+  .bm { width: 40px; height: 40px; margin-top: -4px; font-size: 17px; }
 
   html[data-lang="ko"] .verse,
   html[data-lang="he"] .verse,
   html[data-lang="ko"] .colheads,
   html[data-lang="he"] .colheads {
-    grid-template-columns: 1.9rem minmax(0, 1fr) 2.2rem;
+    grid-template-columns: 1.9rem minmax(0, 1fr) 2.6rem;
   }
 
   .ppt-stage {
     padding: 2.4vh max(10vw, calc(12px + env(safe-area-inset-right))) 4.6vh max(10vw, calc(12px + env(safe-area-inset-left)));
   }
   .ppt-ref { left: max(2.2vw, env(safe-area-inset-left)); }
-  .ppt-page, .ppt-tr { right: max(2.2vw, env(safe-area-inset-right)); }
+  .ppt-tr { right: max(2.2vw, env(safe-area-inset-right)); }
 }
 
 /* PC / 태블릿 넓은 화면 (>= 1024px & 높이 >= 541px): 좌측 사이드바 상시 표시 */
@@ -583,6 +631,18 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
   .topbar-inner { padding: 14px 32px; }
   .content { padding-left: 32px; padding-right: 32px; }
   .chapter-head { padding-top: 22px; }
+}
+
+/* 넓은 화면 (>= 1100px): 상단 바를 한 줄로 통합해 본문 세로 공간 확보 (좁은 화면의 2줄 구조는 유지) */
+@media (min-width: 1100px) {
+  .topbar-inner {
+    flex-direction: row; align-items: center; gap: 8px;
+    padding: 8px 24px;
+  }
+  .bar-primary { flex: 0 0 auto; gap: 6px; }
+  .bar-primary .spacer { display: none; }
+  .bar-tools { flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-end; gap: 5px; min-width: 0; }
+  .content { padding-left: 24px; padding-right: 24px; }
 }
 
 @media (min-width: 1400px) {
@@ -653,8 +713,15 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
   overflow-y: auto; overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .22) #000;
   padding: calc(36px + env(safe-area-inset-top)) max(6vw, calc(16px + env(safe-area-inset-right))) calc(88px + env(safe-area-inset-bottom)) max(6vw, calc(16px + env(safe-area-inset-left)));
 }
+.ppt-stage::-webkit-scrollbar { width: 10px; height: 10px; }
+.ppt-stage::-webkit-scrollbar-track { background: #000; }
+.ppt-stage::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 999px; border: 2px solid #000; }
+.ppt-stage::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .34); }
+.ppt-stage::-webkit-scrollbar-corner { background: #000; }
 .ppt-holder { width: 100%; max-width: 1120px; margin: 0 auto; }
 .ppt-slide {
   width: 100%; min-width: 0;
@@ -710,6 +777,31 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
 .ppt-slide[data-lang="he"] .ppt-vnum { padding-top: 1.9em; }
 .ppt-sentinel { height: 1px; width: 100%; }
 
+/* PPT 좌우 배치 — 툴바의 '좌우 배치' 토글(기본 상하) · 모바일 가로모드는 자동으로 좌우 */
+.ppt-overlay[data-layout="h"] .ppt-holder { max-width: 1440px; }
+.ppt-overlay[data-layout="h"] .ppt-verse {
+  grid-template-columns: 2.1em minmax(0, 1fr) minmax(0, 1.06fr);
+  column-gap: .75em;
+}
+.ppt-overlay[data-layout="h"] .ppt-he {
+  grid-column: 3; grid-row: 1; margin-top: 0;
+  border-left: 1px solid rgba(255, 255, 255, .14); padding-left: .75em;
+}
+.ppt-overlay[data-layout="h"] .ppt-ref-note {
+  grid-column: 3; grid-row: 2; margin-top: 0;
+  border-left: 1px solid rgba(255, 255, 255, .14); padding-left: .75em;
+}
+.ppt-overlay[data-layout="h"] .ppt-slide[data-lang="ko"] .ppt-verse,
+.ppt-overlay[data-layout="h"] .ppt-slide[data-lang="he"] .ppt-verse {
+  grid-template-columns: 2.1em minmax(0, 1fr);
+}
+.ppt-overlay[data-layout="h"] .ppt-slide[data-lang="he"] .ppt-he {
+  grid-column: 2; border-left: 0; padding-left: 0;
+}
+.ppt-overlay[data-layout="h"] .ppt-slide[data-lang="he"] .ppt-ref-note {
+  grid-column: 2; grid-row: 2; border-left: 0; padding-left: 0;
+}
+
 .ppt-corner {
   position: absolute; z-index: 2; pointer-events: none;
   font-size: clamp(10px, 1.1vw, 13px); line-height: 1.2; font-weight: 700;
@@ -721,7 +813,10 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
   padding: 3px 9px; border-radius: 999px;
   background: rgba(0, 0, 0, .75); border: 1px solid rgba(255, 255, 255, .14);
   color: var(--ppt-accent);
+  transition: opacity .2s ease;
 }
+/* 장 제목이 화면 상단 근처에 있을 때는 같은 내용의 참조 배지를 흐리게 숨긴다 */
+.ppt-ref.is-quiet { opacity: 0; }
 .ppt-tr {
   top: calc(12px + env(safe-area-inset-top));
   right: max(14px, env(safe-area-inset-right));
@@ -768,18 +863,8 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
   .ppt-stage {
     padding: calc(32px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   }
-  .ppt-verse {
-    grid-template-columns: 2.1em minmax(0, 1fr) minmax(0, 1.06fr);
-    column-gap: .75em;
-    padding: .42em 0;
-  }
-  .ppt-he { grid-column: 3; grid-row: 1; margin-top: 0; border-left: 1px solid rgba(255, 255, 255, .14); padding-left: .75em; }
-  .ppt-ref-note { grid-column: 3; grid-row: 2; margin-top: 0; border-left: 1px solid rgba(255, 255, 255, .14); padding-left: .75em; }
-  .ppt-slide[data-lang="ko"] .ppt-verse,
-  .ppt-slide[data-lang="he"] .ppt-verse { grid-template-columns: 2.1em minmax(0, 1fr); }
-  .ppt-slide[data-lang="he"] .ppt-he { grid-column: 2; border-left: 0; padding-left: 0; }
-  .ppt-slide[data-lang="he"] .ppt-ref-note { grid-column: 2; grid-row: 2; border-left: 0; padding-left: 0; }
-  .ppt-btn { min-height: 32px; padding: 0 8px; font-size: 11.5px; }
+  .ppt-verse { padding: .42em 0; }
+  .ppt-btn { min-height: 40px; padding: 0 10px; font-size: 12px; }
 }
 
 /* ── 10. 움직임 최소화 설정 ─────────────────────────────────── */

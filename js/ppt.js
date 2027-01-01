@@ -20,6 +20,7 @@
     blackout: $('pptBlackout'),
     toast: $('pptToast'),
     niqBtn: $('pptNiq'),
+    layoutBtn: $('pptLayout'),
     darkBtn: $('pptDark'),
     wakeBtn: $('pptWake'),
     fullBtn: $('pptFull')
@@ -28,6 +29,8 @@
   var PPT_CTRL_MS = 2800;
   var FONT_MIN = -4;
   var FONT_MAX = 8;
+  var STORE_LAYOUT = 'hhb.ppt.layout.v1';
+  var LANDSCAPE_MQ = '(orientation: landscape) and (max-height: 600px), (orientation: landscape) and (pointer: coarse) and (max-width: 1024px)';
 
   var state = {
     open: false,
@@ -45,6 +48,47 @@
   var saveTimer = null;
 
   var pptToast = C.createToast(els.toast, 1300);
+
+  /* ── 1-a. 본문 배치(상하/좌우): 고른 값은 localStorage에 저장, 저장값이 없으면 모바일 가로모드만 좌우 ── */
+  function readStoredLayout() {
+    try {
+      var v = window.localStorage.getItem(STORE_LAYOUT);
+      return (v === 'h' || v === 'v') ? v : null;
+    } catch (e) { return null; }
+  }
+  function writeStoredLayout(v) {
+    try { window.localStorage.setItem(STORE_LAYOUT, v); } catch (e) {}
+  }
+  function isCompactLandscape() {
+    try { return window.matchMedia(LANDSCAPE_MQ).matches; } catch (e) { return false; }
+  }
+  function effectiveLayout() {
+    var stored = readStoredLayout();
+    if (stored) return stored;
+    return isCompactLandscape() ? 'h' : 'v';
+  }
+  function syncLayoutBtn(layout) {
+    if (!els.layoutBtn) return;
+    var h = (layout || effectiveLayout()) === 'h';
+    els.layoutBtn.textContent = '좌우 배치 ' + (h ? 'ON' : 'OFF');
+    setToggle(els.layoutBtn, h);
+  }
+  function applyLayout() {
+    var layout = effectiveLayout();
+    els.overlay.setAttribute('data-layout', layout);
+    syncLayoutBtn(layout);
+  }
+  function toggleLayout() {
+    var next = effectiveLayout() === 'h' ? 'v' : 'h';
+    writeStoredLayout(next);
+    var ch = state.chapter;
+    var v = state.verse || 1;
+    applyLayout();
+    window.requestAnimationFrame(function () {
+      if (state.open) scrollPptToVerse(ch, v);
+    });
+    pptToast(next === 'h' ? '좌우 배치 — 한글 옆에 히브리어' : '상하 배치 — 한글 아래에 히브리어');
+  }
 
   /* ── 1-b. 화면 꺼짐 방지(Wake Lock) · 브라우저 전체화면(Fullscreen) ── */
   var wake = { enabled: true, sentinel: null, pending: false, failed: false };
@@ -222,6 +266,7 @@
       els.niqBtn.textContent = '니쿠드 ' + (state.niqqud ? 'ON' : 'OFF');
       setToggle(els.niqBtn, state.niqqud);
     }
+    syncLayoutBtn();
     if (els.darkBtn) setToggle(els.darkBtn, state.blackout);
     if (els.wakeBtn) {
       var wOn = wake.enabled && wakeSupported() && !wake.failed;
@@ -324,8 +369,22 @@
     }, 220);
   }
 
+  /* 장 제목(.ppt-ch-head)이 화면 상단 근처에 있을 때는 좌상단 참조 배지를 숨긴다 */
+  function updateRefVisibility() {
+    if (!els.ref) return;
+    var quiet = false;
+    var stageTop = els.stage.getBoundingClientRect().top;
+    var heads = els.slide.querySelectorAll('.ppt-ch-head');
+    for (var i = 0; i < heads.length; i++) {
+      var r = heads[i].getBoundingClientRect();
+      if (r.bottom > stageTop && r.top < stageTop + 110) { quiet = true; break; }
+    }
+    els.ref.classList.toggle('is-quiet', quiet);
+  }
+
   function syncVisibleRef() {
     if (!state.open) return;
+    updateRefVisibility();
     var rows = els.slide.querySelectorAll('.ppt-verse');
     if (!rows.length) return;
     var stageTop = els.stage.getBoundingClientRect().top + 48;
@@ -378,6 +437,7 @@
     document.body.classList.add('ppt-on');
     els.blackout.classList.remove('show');
 
+    applyLayout();
     syncCtrl();
     renderChapters(ch, ch);
     els.stage.scrollTop = 0;
@@ -521,6 +581,7 @@
       else if (act === 'fontUp') changeFont(1);
       else if (act === 'lang') setLang(b.getAttribute('data-val'));
       else if (act === 'niq') toggleNiq();
+      else if (act === 'layout') toggleLayout();
       else if (act === 'wake') toggleWake();
       else if (act === 'fullscreen') toggleFullscreen();
       else if (act === 'blackout') setBlackout(!state.blackout);
@@ -564,6 +625,23 @@
 
     document.addEventListener('fullscreenchange', syncFullBtn);
     document.addEventListener('webkitfullscreenchange', syncFullBtn);
+
+    // 저장된 배치 선택이 없을 때만: 화면 회전·창 크기 변화에 따라 모바일 가로모드 좌우 배치를 자동 적용
+    try {
+      var lmq = window.matchMedia(LANDSCAPE_MQ);
+      var onLandscapeChange = function () {
+        if (readStoredLayout()) return;
+        if (!state.open) return;
+        var ch = state.chapter;
+        var v = state.verse || 1;
+        applyLayout();
+        window.requestAnimationFrame(function () {
+          if (state.open) scrollPptToVerse(ch, v);
+        });
+      };
+      if (lmq.addEventListener) lmq.addEventListener('change', onLandscapeChange);
+      else if (lmq.addListener) lmq.addListener(onLandscapeChange);
+    } catch (e) {}
   }
 
   /* ── 6. 공개 API ── */

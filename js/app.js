@@ -31,6 +31,7 @@
     niqqud: true,
     fontStep: 0,
     filter: false,
+    testament: 'NT',
     bookmarks: {}
   };
 
@@ -207,11 +208,13 @@
   var $ = C.byId;
   var els = {
     side: $('side'), sideBackdrop: $('sideBackdrop'), sideToggle: $('sideToggle'), sideClose: $('sideClose'),
-    sideBookName: $('sideBookName'), sideSubRange: $('sideSubRange'), sideSubHe: $('sideSubHe'), sideSubBadge: $('sideSubBadge'), bookSwitch: $('bookSwitch'),
+    sideBookName: $('sideBookName'), sideSubRange: $('sideSubRange'), sideSubHe: $('sideSubHe'),
+    bookPickToggle: $('bookPickToggle'), bookPickPanel: $('bookPickPanel'), bookPickCurrent: $('bookPickCurrent'),
+    testamentTabs: $('testamentTabs'), bookSwitch: $('bookSwitch'),
     chapterGrid: $('chapterGrid'), bookmarkList: $('bookmarkList'), bmListEmpty: $('bmListEmpty'), bmCount: $('bmCount'),
     infoOpenSide: $('infoOpenSide'),
     topbar: $('topbar'), bookBtn: $('bookBtn'), bookNameTop: $('bookNameTop'), bookChLabel: $('bookChLabel'), verseCount: $('verseCount'),
-    badgeTranslation: $('badgeTranslation'), pptOpen: $('pptOpen'),
+    pptOpen: $('pptOpen'),
     colHeBadge: $('colHeBadge'), colHeLabel: $('colHeLabel'), pptTrBadge: $('pptTrBadge'), pptTrLabel: $('pptTrLabel'),
     infoWlcSec: $('infoWlcSec'), infoDelitzschSec: $('infoDelitzschSec'), infoHeName: $('infoHeName'),
     niqToggle: $('niqToggle'), fontDown: $('fontDown'), fontUp: $('fontUp'), fontLevel: $('fontLevel'), bmFilter: $('bmFilter'), bmFilterLabel: $('bmFilterLabel'),
@@ -932,8 +935,7 @@
     if (els.sideBookName) els.sideBookName.textContent = name;
     if (els.sideSubRange) els.sideSubRange.textContent = (total === 1 ? '1장' : '1~' + total + '장') + (partial ? ' (전 ' + totalAll + '장 중)' : '');
     if (els.sideSubHe) els.sideSubHe.textContent = heName;
-    if (els.sideSubBadge) { els.sideSubBadge.textContent = heBadge; els.sideSubBadge.title = heBadgeTitle; }
-    if (els.badgeTranslation) { els.badgeTranslation.textContent = heBadge; els.badgeTranslation.title = heBadgeTitle; }
+    if (els.bookPickCurrent) els.bookPickCurrent.textContent = name;
     if (els.colHeBadge) { els.colHeBadge.textContent = heBadge; els.colHeBadge.title = heBadgeTitle; }
     if (els.colHeLabel) els.colHeLabel.textContent = heDetail;
     if (els.pptTrBadge) { els.pptTrBadge.textContent = heBadge; els.pptTrBadge.title = heBadgeTitle; }
@@ -951,6 +953,23 @@
     if (els.infoCountHe && c.he_verses != null) els.infoCountHe.textContent = Number(c.he_verses).toLocaleString('ko-KR');
   }
 
+  function entryTestament(entry) {
+    return (entry && entry.testament === 'OT') ? 'OT' : 'NT';
+  }
+
+  /* 현재 책이 속한 권역(구약/신약) */
+  function bookTestament(book) {
+    var meta = book && book.book;
+    if (meta && (meta.testament === 'OT' || meta.testament === 'NT')) return meta.testament;
+    if (state.index && Array.isArray(state.index.books)) {
+      var slug = meta && meta.slug;
+      for (var i = 0; i < state.index.books.length; i++) {
+        if (state.index.books[i].slug === slug) return entryTestament(state.index.books[i]);
+      }
+    }
+    return 'NT';
+  }
+
   function buildBookSwitch() {
     if (!els.bookSwitch || !state.index) return;
     var frag = document.createDocumentFragment();
@@ -962,6 +981,7 @@
         type: 'button',
         className: 'book-switch-btn',
         'data-book-slug': entry.slug,
+        'data-testament': entryTestament(entry),
         'aria-pressed': 'false',
         'aria-label': entry.name + ' (' + (partial ? entry.chapters + '장 수록 / 전 ' + totalAll + '장' : entry.chapters + '장 수록') + ')'
       }, [
@@ -971,6 +991,44 @@
     });
     els.bookSwitch.textContent = '';
     els.bookSwitch.appendChild(frag);
+    updateTestamentCounts();
+    syncTestamentTabs();
+  }
+
+  function updateTestamentCounts() {
+    if (!els.testamentTabs || !state.index) return;
+    var counts = { OT: 0, NT: 0 };
+    state.index.books.forEach(function (entry) { counts[entryTestament(entry)]++; });
+    var tabs = els.testamentTabs.querySelectorAll('.testament-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      var key = tabs[i].getAttribute('data-testament') === 'OT' ? 'OT' : 'NT';
+      var countNode = tabs[i].querySelector('.testament-count');
+      if (countNode) countNode.textContent = String(counts[key] || 0);
+    }
+  }
+
+  /* 구약/신약 탭 상태와 권역별 책 목록 표시를 맞춘다 */
+  function syncTestamentTabs() {
+    if (els.testamentTabs) {
+      var tabs = els.testamentTabs.querySelectorAll('.testament-tab');
+      for (var i = 0; i < tabs.length; i++) {
+        setPressed(tabs[i], tabs[i].getAttribute('data-testament') === state.testament);
+      }
+    }
+    if (els.bookSwitch) {
+      var btns = els.bookSwitch.querySelectorAll('button[data-book-slug]');
+      for (var j = 0; j < btns.length; j++) {
+        btns[j].hidden = btns[j].getAttribute('data-testament') !== state.testament;
+      }
+      els.bookSwitch.setAttribute('aria-label', (state.testament === 'OT' ? '구약' : '신약') + ' 책 선택');
+    }
+  }
+
+  function setTestament(testament) {
+    if (testament !== 'OT' && testament !== 'NT') return;
+    if (state.testament === testament) return;
+    state.testament = testament;
+    syncTestamentTabs();
   }
 
   function syncBookSwitch() {
@@ -982,14 +1040,34 @@
     }
   }
 
+  function setBookPickOpen(open) {
+    if (!els.bookPickPanel || !els.bookPickToggle) return;
+    els.bookPickPanel.hidden = !open;
+    els.bookPickToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  /* 가로 스크롤 보조 바(.bar-tools)의 잘린 쪽을 페이드로 표시 */
+  function updateBarOverflow() {
+    var bar = document.querySelector('.bar-tools');
+    if (!bar) return;
+    var max = bar.scrollWidth - bar.clientWidth;
+    var overflowing = max > 1;
+    var left = overflowing && bar.scrollLeft > 1;
+    var right = overflowing && bar.scrollLeft < max - 1;
+    bar.classList.toggle('fade-left', left);
+    bar.classList.toggle('fade-right', right);
+  }
+
   /* 불러온 책을 화면에 적용한다. initial=true이면 새로고침 복원(PPT 포함)까지 한다. */
   function activateBook(book, opts) {
     opts = opts || {};
     state.book = book;
     state.verseMap = indexVerseMap(book);
+    state.testament = bookTestament(book);
     applyBookChrome();
     buildChapterGrid();
     syncBookSwitch();
+    syncTestamentTabs();
     var saved = applyStoredPosition(book.book.slug);
     state.chapter = saved ? Math.max(1, Math.min(book.book.chapters, saved.ch)) : 1;
     applySettings();
@@ -1104,13 +1182,31 @@
       io.observe(els.scrollSentinel);
     }
 
-    // 책 선택 (마태복음 · 마가복음 …)
+    // 책 선택 접기/펼치기 · 구약/신약 탭 · 책 버튼
+    if (els.bookPickToggle) {
+      els.bookPickToggle.addEventListener('click', function () {
+        setBookPickOpen(els.bookPickPanel.hidden);
+      });
+    }
+    if (els.testamentTabs) {
+      els.testamentTabs.addEventListener('click', function (e) {
+        var tab = e.target.closest ? e.target.closest('.testament-tab') : null;
+        if (!tab) return;
+        setTestament(tab.getAttribute('data-testament'));
+      });
+    }
     if (els.bookSwitch) {
       els.bookSwitch.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('button[data-book-slug]') : null;
         if (!b) return;
         switchBook(b.getAttribute('data-book-slug'));
       });
+    }
+
+    // 보조 도구 바 가로 스크롤 페이드 힌트
+    var barTools = document.querySelector('.bar-tools');
+    if (barTools) {
+      barTools.addEventListener('scroll', updateBarOverflow, { passive: true });
     }
 
     // 장 그리드
@@ -1214,7 +1310,7 @@
     var resizeTimer = null;
     window.addEventListener('resize', function () {
       if (resizeTimer) window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(refreshLayout, 80);
+      resizeTimer = window.setTimeout(function () { refreshLayout(); updateBarOverflow(); }, 80);
     });
 
     try {
@@ -1227,11 +1323,12 @@
         if (isDesktop()) closeSide();
         updateSideInert();
         updateStickyHeights();
+        updateBarOverflow();
       }, 120);
     });
 
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
-      document.fonts.ready.then(function () { updateStickyHeights(); });
+      document.fonts.ready.then(function () { updateStickyHeights(); updateBarOverflow(); });
     }
   }
 
@@ -1281,5 +1378,6 @@
   bind();
   updateSideInert();
   updateStickyHeights();
+  updateBarOverflow();
   loadData();
 })();
