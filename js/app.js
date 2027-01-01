@@ -256,7 +256,7 @@
       persistPosition();
       closeSide();
       showToast(book.book.name);
-      announce(book.book.name + '으로 이동');
+      announce(C.withRo(book.book.name) + ' 이동');
     }).catch(function () {
       bookSwitching = false;
       showToast('책을 불러오지 못했습니다');

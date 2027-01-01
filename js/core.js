@@ -23,6 +23,18 @@
     return LANG_LABELS[lang] || LANG_LABELS.both;
   }
 
+  /* 한국어 조사 '로/으로' 선택: 마지막 글자에 받침이 없거나 ㄹ 받침이면 '로', 그 밖의 받침이면 '으로' */
+  function withRo(word) {
+    var s = String(word);
+    var ch = s.charAt(s.length - 1);
+    var code = ch.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      var jong = (code - 0xAC00) % 28;
+      return s + (jong === 0 || jong === 8 ? '로' : '으로');
+    }
+    return s + '로';
+  }
+
   function chunk(list, size) {
     var out = [];
     for (var i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
@@ -105,6 +117,7 @@
     byId: byId,
     stripNiqqud: stripNiqqud,
     langLabel: langLabel,
+    withRo: withRo,
     chunk: chunk,
     el: el,
     verseLines: verseLines,
