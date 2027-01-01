@@ -5,15 +5,24 @@
 
    목차
      1. 디자인 토큰
-     2. 기본 요소 · 공통 배지
-     3. 레이아웃 · 사이드 패널
+     2. 기본 요소 · 공통 유틸
+     3. 레이아웃 · 사이드 패널 (장 선택 · 책 선택 · 책갈피)
      4. 상단 고정 바
-     5. 본문 (장 머리 · 절 목록)
+     5. 본문 (장 머리 · 절 목록 · 표시 언어)
      6. 바닥 고지
-     7. 반응형 브레이크포인트 (600 / 900 / 1024 / 1400 / <=379)
-     8. 정보 모달 · 토스트
-     9. PPT 모드
-    10. 움직임 최소화
+     7. 정보 모달 · 토스트
+     8. PPT 모드
+     9. 반응형 — 화면 크기·방향별 덮어쓰기
+       9-1. 모바일 (<= 639px) · 상단 보조 바 가로 스크롤
+       9-2. 태블릿 (>= 600px)
+       9-3. 절 수 표시 (>= 640px)
+       9-4. 2단 대조 (>= 900px 또는 가로 >= 600px)
+       9-5. 모바일 가로모드 (landscape & 낮은 높이 / 터치 가로 <= 1024px)
+       9-6. PC 상시 사이드바 (>= 1024px & 높이 >= 541px)
+       9-7. 넓은 화면 1줄 상단 바 (>= 1100px)
+       9-8. 대형 화면 (>= 1400px)
+       9-9. 초협소 모바일 (<= 379px)
+       9-10. 움직임 최소화 (prefers-reduced-motion)
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── 1. 디자인 토큰 ─────────────────────────────────────────── */
@@ -50,7 +59,7 @@
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
-/* ── 2. 기본 요소 · 공통 배지 ───────────────────────────────── */
+/* ── 2. 기본 요소 · 공통 유틸 ───────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
@@ -186,6 +195,7 @@ a { color: var(--accent); }
 .book-switch-btn > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .book-switch-meta { font-family: var(--mono); font-size: 10.5px; font-weight: 700; opacity: .72; }
 
+/* 장 선택 · 책갈피 */
 .side-sec { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .side-sec-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
 .bm-count {
@@ -244,10 +254,6 @@ a { color: var(--accent); }
   display: flex; flex-direction: column; gap: 6px; min-width: 0;
 }
 .bar-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-@media (max-width: 639px) {
-  .bar-row:not(.bar-primary) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
-  .bar-row:not(.bar-primary)::-webkit-scrollbar { display: none; }
-}
 .bar-primary { flex-wrap: nowrap; }
 .spacer { flex: 1 1 0; min-width: 0; }
 
@@ -284,7 +290,6 @@ a { color: var(--accent); }
 .caret { color: var(--muted); font-size: 10px; }
 
 .verse-count { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; display: none; }
-@media (min-width: 640px) { .verse-count { display: inline; } }
 
 .ppt-open {
   min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--accent);
@@ -476,189 +481,7 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
 .foot-line { margin: 0 0 6px; }
 .foot-line strong { color: #E6E7EB; font-weight: 700; }
 
-/* ── 7. 반응형 브레이크포인트 ──────────────────────────────── */
-
-/* 태블릿 (>= 600px): 여백·글자 크기 완만한 확대 */
-@media (min-width: 600px) {
-  :root { --ko-base: 16.5px; --he-base: 21.5px; }
-  .verse { grid-template-columns: 2.4rem minmax(0, 1fr) 2.5rem; column-gap: 8px; padding: 16px 4px; }
-  .content { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
-}
-
-/* PC / 가로모드 (>= 900px 또는 가로모드 >= 600px): 2단 좌우 1:1 대조 */
-@media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
-  :root { --ko-base: 17.5px; --he-base: 23px; }
-
-  .colheads {
-    display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr) minmax(0, 1.08fr) 2.75rem;
-    align-items: center;
-    position: sticky; top: var(--hdr-h, 96px); z-index: 20;
-    padding: 12px 0 11px 6px; margin: 0;
-    background: #000; border-bottom: 1px solid var(--line-strong);
-    font-size: 12.5px; font-weight: 700; letter-spacing: .01em; color: var(--muted);
-    line-height: 1.45;
-  }
-  .colheads .ch-num { font-family: var(--mono); font-size: 11.5px; color: var(--accent); }
-  .colheads .ch-ko { padding-right: 34px; }
-  .colheads .ch-he {
-    border-left: 1px solid var(--line); padding-left: 34px;
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;
-  }
-
-  .verse {
-    grid-template-columns: 2.75rem minmax(0, 1fr) minmax(0, 1.08fr) 2.75rem;
-    grid-template-rows: auto;
-    column-gap: 0; row-gap: 0;
-    padding: 28px 0 28px 6px;
-  }
-  .vnum { padding-top: 5px; font-size: 13.5px; }
-  .ko { padding-right: 34px; line-height: 1.8; }
-  .he { grid-column: 3; grid-row: 1; border-left: 1px solid var(--line); padding-left: 34px; line-height: 1.9; }
-  .he-ref-note { grid-column: 3; grid-row: 2; padding-left: 34px; padding-top: 2px; }
-  .bm { grid-column: 4; margin-top: -8px; }
-
-  /* 한글만 / 히브리어만: 단일 본문 열 */
-  html[data-lang="ko"] .verse,
-  html[data-lang="he"] .verse { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
-  html[data-lang="ko"] .bm,
-  html[data-lang="he"] .bm { grid-column: 3; }
-  html[data-lang="ko"] .colheads,
-  html[data-lang="he"] .colheads { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
-
-  /* 한글만 */
-  html[data-lang="ko"] .ko { padding-right: 0; }
-  html[data-lang="ko"] .colheads .ch-ko { padding-right: 0; }
-  html[data-lang="ko"] .colheads .ch-he { display: none; }
-
-  /* 히브리어만 */
-  html[data-lang="he"] .he { grid-column: 2; border-left: 0; padding-left: 0; }
-  html[data-lang="he"] .he-ref-note { grid-column: 2; grid-row: 2; padding-left: 0; }
-  html[data-lang="he"] .colheads .ch-ko { display: none; }
-  html[data-lang="he"] .colheads .ch-he { grid-column: 2; border-left: 0; padding-left: 0; }
-}
-
-/* 모바일 가로모드 (모바일 Chrome/Safari 가로 회전 대응: 초슬림 1줄 상단 바 유지·스크롤 시 상단 고정·콤팩트 폰트) */
-@media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (pointer: coarse) and (max-width: 1024px) {
-  :root { --ko-base: 14px; --he-base: 18px; }
-
-  .topbar { position: sticky; top: 0; z-index: 40; }
-  .topbar-inner {
-    flex-direction: row; align-items: center; gap: 5px;
-    padding: 2px max(10px, env(safe-area-inset-right)) 2px max(10px, env(safe-area-inset-left));
-  }
-  .bar-primary { flex: 0 0 auto; gap: 4px; }
-  .bar-primary .spacer,
-  .bar-primary .verse-count { display: none; }
-  .bar-tools {
-    flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-start;
-    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 5px;
-  }
-  .bar-row.bar-tools { padding-bottom: 0; }
-  /* 남는 공간이 있으면 오른쪽 정렬, 내용이 넘치면 자동으로 0이 되어 왼쪽부터 스크롤된다 */
-  .bar-tools > :first-child { margin-left: auto; }
-  .bar-tools::-webkit-scrollbar { display: none; }
-
-  /* 터치 타겟 최소 40px · 상단 바는 패딩 4px + 40px = 48px 1줄 유지 */
-  .icon-btn { width: 40px; height: 40px; flex: 0 0 40px; font-size: 15px; border-radius: 8px; }
-  .book-btn { min-height: 40px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
-  .ppt-open { min-height: 40px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
-  .seg { padding: 1px; border-radius: 9px; }
-  .seg-btn { min-height: 40px; min-width: 40px; padding: 0 7px; font-size: 11.5px; border-radius: 7px; }
-  .font-ctrl { padding: 1px; border-radius: 9px; }
-  .font-ctrl .tool { min-height: 40px; min-width: 40px; padding: 0 6px; font-size: 11.5px; border-radius: 7px; }
-  .font-level { min-width: 34px; font-size: 10px; }
-  .tool { min-height: 40px; padding: 0 8px; font-size: 11.5px; border-radius: 8px; }
-
-  .content {
-    padding-left: max(14px, env(safe-area-inset-left));
-    padding-right: max(14px, env(safe-area-inset-right));
-  }
-  .chapter-head { padding: 6px 2px 4px; gap: 8px; }
-  .chapter-title { font-size: 15px; }
-  .chapter-meta { margin-top: 1px; font-size: 11px; }
-  .nav-btn { min-width: 40px; min-height: 40px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
-  .chapter-divider { margin-top: 12px; padding: 10px 2px 6px; }
-  .chapter-divider-title { font-size: 14.5px; }
-
-  .colheads {
-    grid-template-columns: 1.9rem minmax(0, 1fr) minmax(0, 1.06fr) 2.6rem;
-    padding: 5px 0 5px 4px;
-    font-size: 10.5px;
-  }
-  .colheads .ch-ko { padding-right: 16px; }
-  .colheads .ch-he { padding-left: 16px; }
-
-  .verse {
-    grid-template-columns: 1.9rem minmax(0, 1fr) minmax(0, 1.06fr) 2.6rem;
-    padding: 10px 0 10px 4px;
-  }
-  .vnum { font-size: 11.5px; padding-top: 2px; }
-  .ko { padding-right: 16px; line-height: 1.56; }
-  .he { padding-left: 16px; line-height: 1.66; }
-  .he-ref-note { padding-left: 16px; font-size: 10px; }
-  html[data-lang="he"] .he-ref-note { padding-left: 0; }
-  .bm { width: 40px; height: 40px; margin-top: -4px; font-size: 17px; }
-
-  html[data-lang="ko"] .verse,
-  html[data-lang="he"] .verse,
-  html[data-lang="ko"] .colheads,
-  html[data-lang="he"] .colheads {
-    grid-template-columns: 1.9rem minmax(0, 1fr) 2.6rem;
-  }
-
-  .ppt-stage {
-    padding: 2.4vh max(10vw, calc(12px + env(safe-area-inset-right))) 4.6vh max(10vw, calc(12px + env(safe-area-inset-left)));
-  }
-  .ppt-ref { left: max(2.2vw, env(safe-area-inset-left)); }
-  .ppt-tr { right: max(2.2vw, env(safe-area-inset-right)); }
-}
-
-/* PC / 태블릿 넓은 화면 (>= 1024px & 높이 >= 541px): 좌측 사이드바 상시 표시 */
-@media (min-width: 1024px) and (min-height: 541px) {
-  .app { display: grid; grid-template-columns: 276px minmax(0, 1fr); }
-
-  .side {
-    position: sticky; top: 0; height: 100vh; height: 100dvh; width: auto;
-    transform: none; visibility: visible; transition: none; z-index: 30;
-    padding: 24px 18px calc(20px + env(safe-area-inset-bottom)); gap: 22px;
-  }
-  .chapter-grid { gap: 8px; }
-  .side-close { display: none; }
-  .side-backdrop { display: none; }
-  #sideToggle { display: none; }
-
-  .topbar-inner { padding: 14px 32px; }
-  .content { padding-left: 32px; padding-right: 32px; }
-  .chapter-head { padding-top: 22px; }
-}
-
-/* 넓은 화면 (>= 1100px): 상단 바를 한 줄로 통합해 본문 세로 공간 확보 (좁은 화면의 2줄 구조는 유지) */
-@media (min-width: 1100px) {
-  .topbar-inner {
-    flex-direction: row; align-items: center; gap: 8px;
-    padding: 8px 24px;
-  }
-  .bar-primary { flex: 0 0 auto; gap: 6px; }
-  .bar-primary .spacer { display: none; }
-  .bar-tools { flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-end; gap: 5px; min-width: 0; }
-  .content { padding-left: 24px; padding-right: 24px; }
-}
-
-@media (min-width: 1400px) {
-  :root { --ko-base: 18.5px; --he-base: 24.5px; }
-  .verse { padding-top: 22px; padding-bottom: 22px; }
-}
-
-/* 좁은 모바일 조정 */
-@media (max-width: 379px) {
-  .book-btn { padding: 0 9px; font-size: 14px; }
-  .ppt-open { padding: 0 9px; font-size: 12px; }
-  .seg-btn { padding: 0 7px; font-size: 12px; }
-  .tool { padding: 0 8px; font-size: 12px; }
-}
-
-/* ── 8. 정보 모달 · 토스트 ──────────────────────────────────── */
+/* ── 7. 정보 모달 · 토스트 ──────────────────────────────────── */
 .modal-back {
   position: fixed; inset: 0; z-index: 90;
   display: flex; align-items: center; justify-content: center;
@@ -689,7 +512,7 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ── 9. PPT 모드 · 교회 TV/프로젝터 송출용 풀스크린 연속 스크롤 ── */
+/* ── 8. PPT 모드 · 교회 TV/프로젝터 송출용 풀스크린 연속 스크롤 ── */
 .ppt-overlay {
   --ppt-he-serif: "Noto Serif Hebrew", "SBL Hebrew", "Ezra SIL", "Frank Ruhl Libre", "Cardo", "Times New Roman", "FreeSerif", ui-serif, serif;
   --ppt-bg: var(--bg);
@@ -858,7 +681,151 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
 }
 .ppt-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* ── 9. 반응형 — 화면 크기·방향별 덮어쓰기 ────────────────────
+   브레이크포인트 순서는 캐스케이드(뒤에 선언된 규칙 우선)에 의존한다.
+   여러 조건이 동시에 맞을 때 나중 블록이 이겨야 하므로 순서를 바꾸지 않는다. */
+
+/* 9-1. 모바일 (<= 639px): 상단 보조 도구 바를 한 줄 가로 스크롤로 */
+@media (max-width: 639px) {
+  .bar-row:not(.bar-primary) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .bar-row:not(.bar-primary)::-webkit-scrollbar { display: none; }
+}
+
+/* 9-2. 태블릿 (>= 600px): 여백·글자 크기 완만한 확대 */
+@media (min-width: 600px) {
+  :root { --ko-base: 16.5px; --he-base: 21.5px; }
+  .verse { grid-template-columns: 2.4rem minmax(0, 1fr) 2.5rem; column-gap: 8px; padding: 16px 4px; }
+  .content { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+}
+
+/* 9-3. 절 수 표시 (>= 640px) */
+@media (min-width: 640px) {
+  .verse-count { display: inline; }
+}
+
+/* 9-4. PC / 가로모드 (>= 900px 또는 가로모드 >= 600px): 2단 좌우 1:1 대조 */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
+  :root { --ko-base: 17.5px; --he-base: 23px; }
+
+  .colheads {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) minmax(0, 1.08fr) 2.75rem;
+    align-items: center;
+    position: sticky; top: var(--hdr-h, 96px); z-index: 20;
+    padding: 12px 0 11px 6px; margin: 0;
+    background: #000; border-bottom: 1px solid var(--line-strong);
+    font-size: 12.5px; font-weight: 700; letter-spacing: .01em; color: var(--muted);
+    line-height: 1.45;
+  }
+  .colheads .ch-num { font-family: var(--mono); font-size: 11.5px; color: var(--accent); }
+  .colheads .ch-ko { padding-right: 34px; }
+  .colheads .ch-he {
+    border-left: 1px solid var(--line); padding-left: 34px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;
+  }
+
+  .verse {
+    grid-template-columns: 2.75rem minmax(0, 1fr) minmax(0, 1.08fr) 2.75rem;
+    grid-template-rows: auto;
+    column-gap: 0; row-gap: 0;
+    padding: 28px 0 28px 6px;
+  }
+  .vnum { padding-top: 5px; font-size: 13.5px; }
+  .ko { padding-right: 34px; line-height: 1.8; }
+  .he { grid-column: 3; grid-row: 1; border-left: 1px solid var(--line); padding-left: 34px; line-height: 1.9; }
+  .he-ref-note { grid-column: 3; grid-row: 2; padding-left: 34px; padding-top: 2px; }
+  .bm { grid-column: 4; margin-top: -8px; }
+
+  /* 한글만 / 히브리어만: 단일 본문 열 */
+  html[data-lang="ko"] .verse,
+  html[data-lang="he"] .verse { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
+  html[data-lang="ko"] .bm,
+  html[data-lang="he"] .bm { grid-column: 3; }
+  html[data-lang="ko"] .colheads,
+  html[data-lang="he"] .colheads { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
+
+  /* 한글만 */
+  html[data-lang="ko"] .ko { padding-right: 0; }
+  html[data-lang="ko"] .colheads .ch-ko { padding-right: 0; }
+  html[data-lang="ko"] .colheads .ch-he { display: none; }
+
+  /* 히브리어만 */
+  html[data-lang="he"] .he { grid-column: 2; border-left: 0; padding-left: 0; }
+  html[data-lang="he"] .he-ref-note { grid-column: 2; grid-row: 2; padding-left: 0; }
+  html[data-lang="he"] .colheads .ch-ko { display: none; }
+  html[data-lang="he"] .colheads .ch-he { grid-column: 2; border-left: 0; padding-left: 0; }
+}
+
+/* 9-5. 모바일 가로모드 (모바일 Chrome/Safari 가로 회전 대응): 초슬림 1줄 상단 바 유지·스크롤 시 상단 고정·콤팩트 폰트 + PPT 모드 조정 */
 @media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (pointer: coarse) and (max-width: 1024px) {
+  :root { --ko-base: 14px; --he-base: 18px; }
+
+  .topbar { position: sticky; top: 0; z-index: 40; }
+  .topbar-inner {
+    flex-direction: row; align-items: center; gap: 5px;
+    padding: 2px max(10px, env(safe-area-inset-right)) 2px max(10px, env(safe-area-inset-left));
+  }
+  .bar-primary { flex: 0 0 auto; gap: 4px; }
+  .bar-primary .spacer,
+  .bar-primary .verse-count { display: none; }
+  .bar-tools {
+    flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-start;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 5px;
+  }
+  .bar-row.bar-tools { padding-bottom: 0; }
+  /* 남는 공간이 있으면 오른쪽 정렬, 내용이 넘치면 자동으로 0이 되어 왼쪽부터 스크롤된다 */
+  .bar-tools > :first-child { margin-left: auto; }
+  .bar-tools::-webkit-scrollbar { display: none; }
+
+  /* 터치 타겟 최소 40px · 상단 바는 패딩 4px + 40px = 48px 1줄 유지 */
+  .icon-btn { width: 40px; height: 40px; flex: 0 0 40px; font-size: 15px; border-radius: 8px; }
+  .book-btn { min-height: 40px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+  .ppt-open { min-height: 40px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
+  .seg { padding: 1px; border-radius: 9px; }
+  .seg-btn { min-height: 40px; min-width: 40px; padding: 0 7px; font-size: 11.5px; border-radius: 7px; }
+  .font-ctrl { padding: 1px; border-radius: 9px; }
+  .font-ctrl .tool { min-height: 40px; min-width: 40px; padding: 0 6px; font-size: 11.5px; border-radius: 7px; }
+  .font-level { min-width: 34px; font-size: 10px; }
+  .tool { min-height: 40px; padding: 0 8px; font-size: 11.5px; border-radius: 8px; }
+
+  .content {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .chapter-head { padding: 6px 2px 4px; gap: 8px; }
+  .chapter-title { font-size: 15px; }
+  .chapter-meta { margin-top: 1px; font-size: 11px; }
+  .nav-btn { min-width: 40px; min-height: 40px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
+  .chapter-divider { margin-top: 12px; padding: 10px 2px 6px; }
+  .chapter-divider-title { font-size: 14.5px; }
+
+  .colheads {
+    grid-template-columns: 1.9rem minmax(0, 1fr) minmax(0, 1.06fr) 2.6rem;
+    padding: 5px 0 5px 4px;
+    font-size: 10.5px;
+  }
+  .colheads .ch-ko { padding-right: 16px; }
+  .colheads .ch-he { padding-left: 16px; }
+
+  .verse {
+    grid-template-columns: 1.9rem minmax(0, 1fr) minmax(0, 1.06fr) 2.6rem;
+    padding: 10px 0 10px 4px;
+  }
+  .vnum { font-size: 11.5px; padding-top: 2px; }
+  .ko { padding-right: 16px; line-height: 1.56; }
+  .he { padding-left: 16px; line-height: 1.66; }
+  .he-ref-note { padding-left: 16px; font-size: 10px; }
+  html[data-lang="he"] .he-ref-note { padding-left: 0; }
+  .bm { width: 40px; height: 40px; margin-top: -4px; font-size: 17px; }
+
+  html[data-lang="ko"] .verse,
+  html[data-lang="he"] .verse,
+  html[data-lang="ko"] .colheads,
+  html[data-lang="he"] .colheads {
+    grid-template-columns: 1.9rem minmax(0, 1fr) 2.6rem;
+  }
+
+  /* PPT 모드: 글자 크기·여백·버튼 터치 타겟 조정 */
   .ppt-overlay { --ppt-size: 18px; }
   .ppt-stage {
     padding: calc(32px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
@@ -867,7 +834,52 @@ html[data-lang="he"] .he-ref-note { grid-row: 2; }
   .ppt-btn { min-height: 40px; padding: 0 10px; font-size: 12px; }
 }
 
-/* ── 10. 움직임 최소화 설정 ─────────────────────────────────── */
+/* 9-6. PC / 태블릿 넓은 화면 (>= 1024px & 높이 >= 541px): 좌측 사이드바 상시 표시 */
+@media (min-width: 1024px) and (min-height: 541px) {
+  .app { display: grid; grid-template-columns: 276px minmax(0, 1fr); }
+
+  .side {
+    position: sticky; top: 0; height: 100vh; height: 100dvh; width: auto;
+    transform: none; visibility: visible; transition: none; z-index: 30;
+    padding: 24px 18px calc(20px + env(safe-area-inset-bottom)); gap: 22px;
+  }
+  .chapter-grid { gap: 8px; }
+  .side-close { display: none; }
+  .side-backdrop { display: none; }
+  #sideToggle { display: none; }
+
+  .topbar-inner { padding: 14px 32px; }
+  .content { padding-left: 32px; padding-right: 32px; }
+  .chapter-head { padding-top: 22px; }
+}
+
+/* 9-7. 넓은 화면 (>= 1100px): 상단 바를 한 줄로 통합해 본문 세로 공간 확보 (좁은 화면의 2줄 구조는 유지) */
+@media (min-width: 1100px) {
+  .topbar-inner {
+    flex-direction: row; align-items: center; gap: 8px;
+    padding: 8px 24px;
+  }
+  .bar-primary { flex: 0 0 auto; gap: 6px; }
+  .bar-primary .spacer { display: none; }
+  .bar-tools { flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-end; gap: 5px; min-width: 0; }
+  .content { padding-left: 24px; padding-right: 24px; }
+}
+
+/* 9-8. 대형 화면 (>= 1400px) */
+@media (min-width: 1400px) {
+  :root { --ko-base: 18.5px; --he-base: 24.5px; }
+  .verse { padding-top: 22px; padding-bottom: 22px; }
+}
+
+/* 9-9. 초협소 모바일 (<= 379px): 버튼 글자·여백 축소 (9-5 모바일 가로모드보다 뒤에 선언해 우선 적용) */
+@media (max-width: 379px) {
+  .book-btn { padding: 0 9px; font-size: 14px; }
+  .ppt-open { padding: 0 9px; font-size: 12px; }
+  .seg-btn { padding: 0 7px; font-size: 12px; }
+  .tool { padding: 0 8px; font-size: 12px; }
+}
+
+/* 9-10. 움직임 최소화 설정 */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
   html { scroll-behavior: auto !important; }
