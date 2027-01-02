@@ -1,0 +1,208 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Verify and stage Pages artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify data (data/index.json + all 66 data/books/*.json)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify_all.py
+
+      - name: Check JS syntax and manifest JSON
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          js_files=(js/*.js sw.js)
+          if [[ ${#js_files[@]} -eq 0 ]]; then
+            echo "FAIL: no JS files found" >&2
+            exit 1
+          fi
+          for f in "${js_files[@]}"; do
+            if [[ ! -f "$f" ]]; then
+              echo "FAIL: required JS file missing: $f" >&2
+              exit 1
+            fi
+            node --check "$f"
+            echo "PASS: node --check $f"
+          done
+          python3 -m json.tool manifest.json > /dev/null
+          echo "PASS: manifest.json valid JSON"
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Stage static web assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          cp index.html manifest.json sw.js _site/
+          cp -R css js icons data _site/
+
+      - name: Verify staged artifact contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import sys
+
+          stage = pathlib.Path("_site")
+          if not stage.is_dir():
+              sys.exit("FAIL: _site staging directory missing")
+
+          allowed_top = {"index.html", "manifest.json", "sw.js", "css", "js", "icons", "data"}
+          actual_top = {p.name for p in stage.iterdir()}
+          if actual_top != allowed_top:
+              sys.exit(
+                  f"FAIL: staged top-level entries mismatch: expected {sorted(allowed_top)}, got {sorted(actual_top)}"
+              )
+
+          required_files = {
+              "index.html",
+              "manifest.json",
+              "sw.js",
+              "css/oled.css",
+              "js/core.js",
+              "js/store.js",
+              "js/sidebar.js",
+              "js/reader.js",
+              "js/app.js",
+              "js/ppt.js",
+              "icons/icon.svg",
+              "icons/icon-192.png",
+              "icons/icon-512.png",
+              "data/index.json",
+          }
+
+          manifest = json.loads((stage / "manifest.json").read_text(encoding="utf-8"))
+          for icon in manifest.get("icons", []):
+              src = icon.get("src", "").removeprefix("./")
+              if src:
+                  required_files.add(src)
+
+          index_data = json.loads((stage / "data/index.json").read_text(encoding="utf-8"))
+          books = index_data.get("books", [])
+          if len(books) != 66:
+              sys.exit(f"FAIL: expected 66 books in data/index.json, got {len(books)}")
+          for b in books:
+              required_files.add(b["path"].removeprefix("./"))
+
+          sw_text = (stage / "sw.js").read_text(encoding="utf-8")
+          if not re.search(r"var\s+ASSET_VER\s*=\s*'([^']+)'", sw_text):
+              sys.exit("FAIL: ASSET_VER not found in sw.js")
+          shell_m = re.search(r"var\s+SHELL_URLS\s*=\s*\[(.*?)\];", sw_text, re.S)
+          if not shell_m:
+              sys.exit("FAIL: SHELL_URLS not found in sw.js")
+          for raw_url in re.findall(r"'([^']+)'", shell_m.group(1)):
+              rel = raw_url.split("?", 1)[0].removeprefix("./")
+              if rel:
+                  required_files.add(rel)
+
+          html_text = (stage / "index.html").read_text(encoding="utf-8")
+          for attr_val in re.findall(r'''(?:href|src)=["']([^"']+)["']''', html_text):
+              if attr_val.startswith(("http://", "https://", "data:", "#")):
+                  continue
+              rel = attr_val.split("?", 1)[0].removeprefix("./")
+              if rel:
+                  required_files.add(rel)
+
+          missing = []
+          for rel in sorted(required_files):
+              fp = stage / rel
+              if not fp.is_file() or fp.stat().st_size == 0:
+                  missing.append(rel)
+          if missing:
+              sys.exit(f"FAIL: missing or empty required staged files: {missing}")
+
+          allowed_exts = {
+              "css": {".css"},
+              "js": {".js"},
+              "icons": {".png", ".svg"},
+              "data": {".json"},
+          }
+          forbidden_patterns = [
+              ("personal_path_mac", re.compile(r"/Users/[A-Za-z0-9._-]+")),
+              ("personal_path_linux", re.compile(r"/home/[A-Za-z0-9._-]+")),
+              ("personal_path_win", re.compile(r"[A-Za-z]:[\\/]+Users[\\/][A-Za-z0-9._-]+")),
+              ("github_token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
+              ("api_secret_key", re.compile(r"\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b")),
+              ("aws_access_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+              ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+              ("private_key_header", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----")),
+          ]
+
+          staged_files = []
+          issues = []
+          for p in sorted(stage.rglob("*")):
+              rel = p.relative_to(stage)
+              if p.is_symlink():
+                  issues.append((str(rel), "symlink_not_allowed", ""))
+                  continue
+              if any(part.startswith(".") for part in rel.parts):
+                  issues.append((str(rel), "hidden_path_not_allowed", ""))
+                  continue
+              if p.is_dir():
+                  continue
+              staged_files.append(str(rel))
+              top = rel.parts[0]
+              if top in allowed_exts and p.suffix.lower() not in allowed_exts[top]:
+                  issues.append((str(rel), "unexpected_extension", p.suffix))
+              raw = p.read_bytes()
+              if b"\x00" in raw:
+                  continue
+              text = raw.decode("utf-8", errors="ignore")
+              for name, pat in forbidden_patterns:
+                  for m in pat.finditer(text):
+                      issues.append((str(rel), name, m.group(0)))
+
+          if issues:
+              for rel, kind, detail in issues:
+                  print(f"FAIL [{kind}] _site/{rel}: {detail}", file=sys.stderr)
+              sys.exit(f"FAIL: {len(issues)} staged artifact issue(s) found")
+
+          print(f"PASS: staged artifact verified ({len(staged_files)} files, {len(required_files)} required checked, 0 issues)")
+          PY
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
