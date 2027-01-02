@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#000000"/>
+  <rect x="56" y="56" width="400" height="400" rx="84" fill="none" stroke="#E9B96C" stroke-width="14"/>
+  <text x="256" y="336" font-size="256" text-anchor="middle" fill="#E9B96C" font-family="'Noto Serif Hebrew', 'Times New Roman', serif">א</text>
+</svg>

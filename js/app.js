@@ -522,6 +522,19 @@
     announce: announce
   };
 
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    var proto = window.location && window.location.protocol;
+    if (proto !== 'https:' && proto !== 'http:') return;
+    var doRegister = function () {
+      try {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      } catch (e) {}
+    };
+    if (document.readyState === 'complete') doRegister();
+    else window.addEventListener('load', doRegister, { once: true });
+  }
+
   loadSettings();
   loadBookmarks();
   loadPositionStore();
@@ -531,4 +544,5 @@
   updateStickyHeights();
   updateBarOverflow();
   loadData();
+  registerServiceWorker();
 })();
